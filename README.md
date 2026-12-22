@@ -135,6 +135,7 @@ The [CI workflow](.github/workflows/ci.yml) verifies these draft checks on PHP
 
 ## Documentation
 
+- [Conformance blueprint for coding agents](docs/how-to/conformance-blueprint.md)
 - [KC-AI-010 — AI Platform](docs/specifications/KC-AI-010.md)
 - [KC-AI-009 — AI Observability](docs/specifications/KC-AI-009.md)
 - [Accounting and streaming](docs/accounting-and-streaming.md)
@@ -142,6 +143,8 @@ The [CI workflow](.github/workflows/ci.yml) verifies these draft checks on PHP
 - [Cross-component invariants](docs/architecture/INVARIANTS.md)
 - [Candidate capability boundaries](docs/architecture/CANDIDATE_PORTS.md)
 - [ADR-001 — Specification-first boundaries](docs/adr/ADR-001-specification-first.md)
+- [ADR-002 — Owners of shared mechanisms](docs/adr/ADR-002-shared-mechanism-owners.md)
+- [ADR-003 — Admission baseline](docs/adr/ADR-003-admission-baseline.md)
 - [Traceability](tests/traceability.csv)
 - [Portfolio index](https://github.com/KaririCode-PHP/ai-platform/blob/main/docs/architecture/PORTFOLIO.md)
 - [Admission plan](docs/quality/ADMISSION.md)
