@@ -14,5 +14,7 @@ for released APIs and Conventional Commits.
   delivery slices, negative tests, Devkit gate and open decisions.
 - Accept ADR-002: strict JSON, the authorization port and streaming over POST go
   to the components that own them.
+- Accept ADR-003: one admission baseline for the levels, error codes,
+  documentation layout and security scan of the four AI packages.
 
 No runtime API, public package or formal conformity level is released.
