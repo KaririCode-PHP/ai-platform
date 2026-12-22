@@ -553,7 +553,8 @@ written. P0 packages come first: `mcp` and `ai-platform`, then `ai-agent` (P1), 
 
 ### 8.1 mcp
 
-Specification: [KC-AI-007][kc-007], [trust boundaries][trust], [ADR-001][adr-mcp].
+Specification: [KC-AI-007][kc-007], [trust boundaries][trust]. Records: [ADR-001][adr-mcp],
+[ADR-002][adr-codec] and [ADR-003][adr-key].
 
 | Slice | Content | Requirements | Negative tests |
 |---|---|---|---|
@@ -576,7 +577,8 @@ Specification: [KC-AI-007][kc-007], [trust boundaries][trust], [ADR-001][adr-mcp
 
 ### 8.2 ai-platform
 
-Specification: [KC-AI-010][kc-010], [KC-AI-009][kc-009], [accounting and streaming][accounting].
+Specification: [KC-AI-010][kc-010], [KC-AI-009][kc-009], [accounting and streaming][accounting]. Records:
+[ADR-002][adr-shared] and [ADR-003][adr-baseline].
 
 | Slice | Content | Requirements | Negative tests |
 |---|---|---|---|
@@ -594,7 +596,8 @@ Specification: [KC-AI-010][kc-010], [KC-AI-009][kc-009], [accounting and streami
 
 ### 8.3 ai-agent
 
-Specification: [KC-AI-011][kc-011], [KC-AI-008][kc-008], [invocation lifecycle][lifecycle].
+Specification: [KC-AI-011][kc-011], [KC-AI-008][kc-008], [invocation lifecycle][lifecycle]. Record:
+[ADR-001][adr-waiting].
 
 | Slice | Content | Requirements | Negative tests |
 |---|---|---|---|
@@ -611,7 +614,7 @@ Specification: [KC-AI-011][kc-011], [KC-AI-008][kc-008], [invocation lifecycle][
 
 ### 8.4 ai-knowledge
 
-Specification: [KC-AI-012][kc-012].
+Specification: [KC-AI-012][kc-012]. Record: [ADR-001][adr-search].
 
 | Slice | Content | Requirements | Negative tests |
 |---|---|---|---|
@@ -972,30 +975,33 @@ repeats it; and what still needs a reviewer.
 
 ## 15. Decisions
 
-The maintainer accepted these decisions on 2026-12-22. A decision binds a package through a decision record,
-so a slice waits until the records it needs are written ([§12.1](#121-entry-gate-of-a-package)).
+The maintainer accepted these decisions on 2026-12-22. The record of each one binds the packages, and this
+table only points to it. A slice that depends on a decision without a record waits for one
+([§12.1](#121-entry-gate-of-a-package)).
 
 | ID | Decision | Needed by | Record |
 |---|---|---|---|
-| D-01 | `mcp` speaks the protocol with a codec of its own in `Core/`. The official PHP SDK 0.10.0 requires 14 packages directly, against the zero-dependency rule (Spec §21, A03), so it is only a peer in M0. Devkit already serves this revision with `kariricode/contract` as its only package | M1 | In `mcp`, not written yet |
+| D-01 | `mcp` speaks the protocol with a codec of its own in `Core/`. The official PHP SDK 0.10.0 requires 14 packages directly, against the zero-dependency rule (Spec §21, A03), so it is only a peer in M0. Devkit already serves this revision with `kariricode/contract` as its only package | M1 | [mcp ADR-002][adr-codec] |
 | D-02 | `kariricode/serializer` owns the strict JSON reader and the RFC 8785 canonicalization | M1, P1, A1 | [ADR-002][adr-shared] |
 | D-03 | `Authorizer` is proposed to Contract. Until Contract accepts it, each package has an adapter in `Integration/` | M1, A1 | [ADR-002][adr-shared] |
-| D-04 | The idempotency key of a `tools/call` is a `_meta` key under the prefix `org.kariricode/`, and every tool with an effect requires it. The protocol treats such a key as an [extension][mcp-extensions], which both sides declare | M1 | In `mcp`, not written yet |
+| D-04 | The idempotency key of a `tools/call` is a `_meta` key under the prefix `org.kariricode/`, and every tool with an effect requires it. The protocol treats such a key as an [extension][mcp-extensions], which both sides declare | M1 | [mcp ADR-003][adr-key] |
 | D-05 | Streaming over POST is a transport of `kariricode/service-client`, in a minor release | P4 | [ADR-002][adr-shared] |
 | D-06 | The four error-code blocks of [§7.3](#73-failures-and-expected-outcomes) | Every first slice | [ADR-003][adr-baseline] |
 | D-07 | ARFA level 1 and ASVS L2, with L3 as the target of tenant isolation. `kcode spec:check` fails without both levels | Every first slice | [ADR-003][adr-baseline] |
-| D-08 | Waiting for an approval or a reconciliation is not a persisted state of a run: it is derived from the open approval and reconciliation records | A3, A4 | In `ai-agent`, not written yet |
-| D-09 | Vector search is exact first. A tenant that outgrows it gets its own partition | K4 | In `ai-knowledge`, not written yet |
+| D-08 | Waiting for an approval or a reconciliation is not a persisted state of a run: it is derived from the approval records and from the invocations in `unknown` | A3, A4 | [ai-agent ADR-001][adr-waiting] |
+| D-09 | Vector search is exact first. A tenant that outgrows it gets its own partition | K4 | [ai-knowledge ADR-001][adr-search] |
 | D-10 | Specifications live in `docs/spec/` (Spec §17.2), and every decision record has the five sections | Every first slice | [ADR-003][adr-baseline] |
 | D-11 | The maintainer writes the owner configuration and policy of `kcode security:scan`, outside the scanned tree | Every release | [ADR-003][adr-baseline] |
 
 Two of them have a cost to know before the first slice:
 
 - **D-01** takes an alternative that [mcp ADR-001][adr-mcp] rejects without evidence against the SDK. The
-  dependency graph is that evidence. Interoperability is still to prove: a codec that fails the schema, the
-  conformance framework or the exchange with the SDK in M0 reopens the decision.
+  dependency graph is that evidence. Two events reopen the decision: a codec that fails the schema, the
+  conformance framework or the exchange with the SDK in M0, and the first release of `mcp/schema`, the
+  message types that the SDK is splitting into a package of their own.
 - **D-04** limits who can call a tool with an effect. A client that does not declare the extension, as a
-  generic client will not, gets `MissingRequiredClientCapabilityError`, and nothing is dispatched.
+  generic client will not, gets `MissingRequiredClientCapabilityError`, and nothing is dispatched. No
+  KaririCode specification covers an MCP client yet, so a consumer that needs such a tool writes its own.
 
 ## 16. References
 
@@ -1006,7 +1012,9 @@ Two of them have a cost to know before the first slice:
 - MCP 2026-07-28: [versioning][mcp-versioning], [extensions][mcp-extensions], [stdio][mcp-stdio],
   [authorization][mcp-auth] and [conformance framework][mcp-conformance].
 - [OWASP ASVS 5.0][asvs] and [OWASP Top 10 for Agentic Applications 2026][asi].
-- Decision records of this repository: [ADR-002][adr-shared] and [ADR-003][adr-baseline].
+- Decision records: ai-platform [ADR-002][adr-shared] and [ADR-003][adr-baseline], mcp
+  [ADR-002][adr-codec] and [ADR-003][adr-key], ai-agent [ADR-001][adr-waiting] and ai-knowledge
+  [ADR-001][adr-search].
 - RFC [7662][rfc7662], [8707][rfc8707], [8785][rfc8785], [9068][rfc9068], [9207][rfc9207] and
   [9728][rfc9728].
 - [pgvector 1.0.0][pgvector] and [PostgreSQL row security policies][pg-rls].
@@ -1024,6 +1032,10 @@ Two of them have a cost to know before the first slice:
 [adr-mcp]: https://github.com/KaririCode-PHP/mcp/blob/38b5f17393c404cc80e2babc35de79c27398819a/docs/adr/ADR-001-protocol-adapter.md
 [adr-shared]: ../adr/ADR-002-shared-mechanism-owners.md
 [adr-baseline]: ../adr/ADR-003-admission-baseline.md
+[adr-codec]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-002-protocol-codec.md
+[adr-key]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-003-idempotency-key.md
+[adr-waiting]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/docs/adr/ADR-001-derived-waiting.md
+[adr-search]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f8211ff4750ae6e459fb4424f704e35be4c99168/docs/adr/ADR-001-exact-search-first.md
 [invariants]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/INVARIANTS.md
 [ports]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/CANDIDATE_PORTS.md
 [platform-decisions]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/RESEARCH-DECISIONS.md

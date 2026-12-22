@@ -16,5 +16,7 @@ for released APIs and Conventional Commits.
   to the components that own them.
 - Accept ADR-003: one admission baseline for the levels, error codes,
   documentation layout and security scan of the four AI packages.
+- Link the eleven decisions of the blueprint to the records that bind them, here and
+  in `mcp`, `ai-agent` and `ai-knowledge`.
 
 No runtime API, public package or formal conformity level is released.
