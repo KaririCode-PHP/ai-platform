@@ -12,5 +12,7 @@ for released APIs and Conventional Commits.
 - Document the applicable KaririCode Specification and evidence requirements.
 - Add the conformance blueprint v0.3.1 for coding agents: reuse map, code rules,
   delivery slices, negative tests, Devkit gate and open decisions.
+- Accept ADR-002: strict JSON, the authorization port and streaming over POST go
+  to the components that own them.
 
 No runtime API, public package or formal conformity level is released.
