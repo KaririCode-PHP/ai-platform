@@ -32,20 +32,20 @@ any transport selection.
 
 | Requirement family | Owner | Canonical specification |
 | --- | --- | --- |
-| KC-AI-001 | DevKit | [Agentic guidance](../specifications/KC-AI-001.md) |
-| KC-AI-002 | DevKit | [Versioned skills](../specifications/KC-AI-002.md) |
-| KC-AI-003 | DevKit and Documentation | [Engineering knowledge API](../specifications/KC-AI-003.md) |
-| KC-AI-004 | DevKit | [Development MCP](../specifications/KC-AI-004.md) |
-| KC-AI-005 | CLI and Runtime | [Runtime inspector](../specifications/KC-AI-005.md) |
-| KC-AI-006 | DevKit | [Agent evaluations](../specifications/KC-AI-006.md) |
+| KC-AI-001 | DevKit | [Agentic guidance](../spec/KC-AI-001.md) |
+| KC-AI-002 | DevKit | [Versioned skills](../spec/KC-AI-002.md) |
+| KC-AI-003 | DevKit and Documentation | [Engineering knowledge API](../spec/KC-AI-003.md) |
+| KC-AI-004 | DevKit | [Development MCP](../spec/KC-AI-004.md) |
+| KC-AI-005 | CLI and Runtime | [Runtime inspector](../spec/KC-AI-005.md) |
+| KC-AI-006 | DevKit | [Agent evaluations](../spec/KC-AI-006.md) |
 | KC-AI-007 | MCP | [Application MCP](https://github.com/KaririCode-PHP/mcp) |
-| KC-AI-008 | Authorization and Contract | [Agent authorization](../specifications/KC-AI-008.md) |
-| KC-AI-009 | Observability and AI Platform | [AI observability](../specifications/KC-AI-009.md) |
-| KC-AI-010 | AI Platform | [AI platform](../specifications/KC-AI-010.md) |
+| KC-AI-008 | Authorization and Contract | [Agent authorization](../spec/KC-AI-008.md) |
+| KC-AI-009 | Observability and AI Platform | [AI observability](../spec/KC-AI-009.md) |
+| KC-AI-010 | AI Platform | [AI platform](../spec/KC-AI-010.md) |
 | KC-AI-011 | AI Agent | [Agent orchestration](https://github.com/KaririCode-PHP/ai-agent) |
 | KC-AI-012 | AI Knowledge | [AI knowledge](https://github.com/KaririCode-PHP/ai-knowledge) |
-| KC-AI-013 | Documentation and CLI | [Agent documentation](../specifications/KC-AI-013.md) |
-| KC-AI-014 | DevKit and Authorization | [Agentic security assurance](../specifications/KC-AI-014.md) |
+| KC-AI-013 | Documentation and CLI | [Agent documentation](../spec/KC-AI-013.md) |
+| KC-AI-014 | DevKit and Authorization | [Agentic security assurance](../spec/KC-AI-014.md) |
 
 The proposals owned by existing components are retained here for coordination.
 They do not authorize unsolicited changes to those repositories or claim their

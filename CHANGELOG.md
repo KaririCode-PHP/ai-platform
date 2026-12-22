@@ -19,4 +19,9 @@ for released APIs and Conventional Commits.
 - Link the eleven decisions of the blueprint to the records that bind them, here and
   in `mcp`, `ai-agent` and `ai-knowledge`.
 
+### Changed
+
+- Move `docs/specifications/` to `docs/spec/`, the folder that KaririCode
+  Specification §17.2 gives to specifications.
+
 No runtime API, public package or formal conformity level is released.

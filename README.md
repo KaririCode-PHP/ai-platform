@@ -136,8 +136,8 @@ The [CI workflow](.github/workflows/ci.yml) verifies these draft checks on PHP
 ## Documentation
 
 - [Conformance blueprint for coding agents](docs/how-to/conformance-blueprint.md)
-- [KC-AI-010 — AI Platform](docs/specifications/KC-AI-010.md)
-- [KC-AI-009 — AI Observability](docs/specifications/KC-AI-009.md)
+- [KC-AI-010 — AI Platform](docs/spec/KC-AI-010.md)
+- [KC-AI-009 — AI Observability](docs/spec/KC-AI-009.md)
 - [Accounting and streaming](docs/accounting-and-streaming.md)
 - [Portfolio and all fourteen specification families](docs/architecture/PORTFOLIO.md)
 - [Cross-component invariants](docs/architecture/INVARIANTS.md)
