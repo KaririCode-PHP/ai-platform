@@ -13,7 +13,7 @@ component specifications.
 | Standards | [KaririCode Specification 4.9.0][spec] (`d65c082`) with ARFA 1.3; OWASP ASVS 5.0 |
 | Contracts | `kariricode/contract` 2.17.2 (`4a3263e`), `kariricode/exception` 2.2.2 |
 | Toolchain | KaririCode Devkit 1.11.0, PHAR SHA-256 `82047183eab9347d7a4f982b4caa67a4221c275b5a44e360f3b6154638729dcd` |
-| Component drafts | `mcp` `38b5f17`, `ai-platform` `1272e3b`, `ai-agent` `5751d4d`, `ai-knowledge` `f44785e` |
+| Component drafts | `mcp` `9efe6d0`, `ai-platform` `5703b17`, `ai-agent` `7a08561`, `ai-knowledge` `f8211ff` |
 
 **Precedence.** When two sources disagree, the first one listed wins:
 
@@ -313,11 +313,10 @@ An exception is a `final` class with a private constructor, one code and named c
 fixed. It carries typed `readonly` data, never a prompt, an argument, a token or a tenant's data. It is
 built where it is thrown: no `fail()` or `malformed()` helper returns one.
 
-On 2026-12-22 the [code registry][codes] listed 5600–5999, 6500–6999 and 7500–8099 as free. The claims
-(D-06) are `mcp` 5600–5699 with prefix `MCP`, `ai-platform` 5700–5799 with `AIP`, `ai-agent`
-5800–5899 with `AIA` and `ai-knowledge` 5900–5999 with `AIK`. A claim is a pull request to
-`kariricode/exception`, merged before the first coded exception is released. Examples use 7200–7299, which
-the registry reserves for them.
+The [code registry][codes] holds one block per package (D-06): `mcp` 5600–5699 with prefix `MCP`,
+`ai-platform` 5700–5799 with `AIP`, `ai-agent` 5800–5899 with `AIA` and `ai-knowledge` 5900–5999 with
+`AIK`. `kariricode/exception` 2.2.2 does not have these rows yet, so a test that reads the registry from
+`vendor/` waits for its next release. Examples use 7200–7299, which the registry reserves for them.
 
 ### 7.4 Configuration and wiring
 
@@ -857,7 +856,7 @@ The first runtime pull request of a package needs all of these:
    *Decision*, *Consequences*, *Alternatives Considered* and *References*. The maintainer accepts it, not the
    agent.
 4. **The decisions of [§15](#15-decisions)** that the slice needs, each with its record written.
-5. **A code block** claimed in `kariricode/exception`.
+5. **A code block** in the registry of `kariricode/exception`. The four packages have theirs.
 6. **The package files** of Spec §31, with `"type": "library"` and the scripts and tools of
    [§11](#11-quality-gate-with-devkit).
 7. **A threat model** of the slice in `SECURITY.md`.
@@ -1024,36 +1023,36 @@ Two of them have a cost to know before the first slice:
 [contract-provider]: https://github.com/KaririCode-PHP/contract/blob/4a3263ef4f2353ec5f5e23020032aa49c144fd51/src/DI/ServiceProvider.php
 [devkit]: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.11.0
 [codes]: https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
-[repo-mcp]: https://github.com/KaririCode-PHP/mcp/tree/38b5f17393c404cc80e2babc35de79c27398819a
-[repo-platform]: https://github.com/KaririCode-PHP/ai-platform/tree/1272e3bd55495e2d6f56e290e013f49fdd94e7c4
-[repo-agent]: https://github.com/KaririCode-PHP/ai-agent/tree/5751d4da7982a45cec27f18652544e0f029867f2
-[repo-knowledge]: https://github.com/KaririCode-PHP/ai-knowledge/tree/f44785e697fa8eebdc77b5f6956e7e6477f98cae
-[adr-spec-first]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/adr/ADR-001-specification-first.md
-[adr-mcp]: https://github.com/KaririCode-PHP/mcp/blob/38b5f17393c404cc80e2babc35de79c27398819a/docs/adr/ADR-001-protocol-adapter.md
+[repo-mcp]: https://github.com/KaririCode-PHP/mcp/tree/9efe6d0c1e6e851c557043270ce7ca163d5a2d27
+[repo-platform]: https://github.com/KaririCode-PHP/ai-platform/tree/5703b1782d12db830e6006c244a1b0e44474029f
+[repo-agent]: https://github.com/KaririCode-PHP/ai-agent/tree/7a08561f0e0b045b1fa4a861a29a9684ac7276c0
+[repo-knowledge]: https://github.com/KaririCode-PHP/ai-knowledge/tree/f8211ff4750ae6e459fb4424f704e35be4c99168
+[adr-spec-first]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/adr/ADR-001-specification-first.md
+[adr-mcp]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-001-protocol-adapter.md
 [adr-shared]: ../adr/ADR-002-shared-mechanism-owners.md
 [adr-baseline]: ../adr/ADR-003-admission-baseline.md
 [adr-codec]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-002-protocol-codec.md
 [adr-key]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-003-idempotency-key.md
 [adr-waiting]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/docs/adr/ADR-001-derived-waiting.md
 [adr-search]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f8211ff4750ae6e459fb4424f704e35be4c99168/docs/adr/ADR-001-exact-search-first.md
-[invariants]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/INVARIANTS.md
-[ports]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/CANDIDATE_PORTS.md
-[platform-decisions]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/RESEARCH-DECISIONS.md
-[platform-ci]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/.github/workflows/ci.yml
-[accounting]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/accounting-and-streaming.md
-[crosswalk]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/specifications/v0.3-negative-crosswalk.md
-[kc-008]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/specifications/KC-AI-008.md
-[kc-009]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/specifications/KC-AI-009.md
-[kc-010]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/specifications/KC-AI-010.md
-[kc-007]: https://github.com/KaririCode-PHP/mcp/blob/38b5f17393c404cc80e2babc35de79c27398819a/docs/specifications/KC-AI-007.md
-[trust]: https://github.com/KaririCode-PHP/mcp/blob/38b5f17393c404cc80e2babc35de79c27398819a/docs/architecture/TRUST_BOUNDARIES.md
-[kc-011]: https://github.com/KaririCode-PHP/ai-agent/blob/5751d4da7982a45cec27f18652544e0f029867f2/docs/specifications/KC-AI-011.md
-[lifecycle]: https://github.com/KaririCode-PHP/ai-agent/blob/5751d4da7982a45cec27f18652544e0f029867f2/docs/architecture/INVOCATION_LIFECYCLE.md
-[invocation-schema]: https://github.com/KaririCode-PHP/ai-agent/blob/5751d4da7982a45cec27f18652544e0f029867f2/schemas/invocation.json
-[agent-negatives]: https://github.com/KaririCode-PHP/ai-agent/blob/5751d4da7982a45cec27f18652544e0f029867f2/tests/negative-cases.md
-[kc-012]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f44785e697fa8eebdc77b5f6956e7e6477f98cae/docs/specifications/KC-AI-012.md
-[knowledge-decisions]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f44785e697fa8eebdc77b5f6956e7e6477f98cae/docs/architecture/RESEARCH-DECISIONS.md
-[knowledge-negatives]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f44785e697fa8eebdc77b5f6956e7e6477f98cae/tests/negative-cases.md
+[invariants]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/architecture/INVARIANTS.md
+[ports]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/architecture/CANDIDATE_PORTS.md
+[platform-decisions]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/architecture/RESEARCH-DECISIONS.md
+[platform-ci]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/.github/workflows/ci.yml
+[accounting]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/accounting-and-streaming.md
+[crosswalk]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/specifications/v0.3-negative-crosswalk.md
+[kc-008]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/specifications/KC-AI-008.md
+[kc-009]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/specifications/KC-AI-009.md
+[kc-010]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/specifications/KC-AI-010.md
+[kc-007]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/specifications/KC-AI-007.md
+[trust]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/architecture/TRUST_BOUNDARIES.md
+[kc-011]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/docs/specifications/KC-AI-011.md
+[lifecycle]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/docs/architecture/INVOCATION_LIFECYCLE.md
+[invocation-schema]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/schemas/invocation.json
+[agent-negatives]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/tests/negative-cases.md
+[kc-012]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f8211ff4750ae6e459fb4424f704e35be4c99168/docs/specifications/KC-AI-012.md
+[knowledge-decisions]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f8211ff4750ae6e459fb4424f704e35be4c99168/docs/architecture/RESEARCH-DECISIONS.md
+[knowledge-negatives]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f8211ff4750ae6e459fb4424f704e35be4c99168/tests/negative-cases.md
 [mcp-versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
 [mcp-extensions]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#extension-negotiation
 [mcp-stdio]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio
