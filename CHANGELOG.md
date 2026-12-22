@@ -10,5 +10,7 @@ for released APIs and Conventional Commits.
 - Establish the English v0.3.0 draft specifications, acceptance oracles and
   component ownership before runtime implementation.
 - Document the applicable KaririCode Specification and evidence requirements.
+- Add the conformance blueprint v0.3.1 for coding agents: reuse map, code rules,
+  delivery slices, negative tests, Devkit gate and open decisions.
 
 No runtime API, public package or formal conformity level is released.
