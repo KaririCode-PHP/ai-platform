@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kariricode.org/schemas/ai/budget.v0.3.0.json",
+  "title": "KaririCode AI Budget Reservation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reservation_id",
+    "tenant_id",
+    "invocation_id",
+    "currency",
+    "price_revision",
+    "limit_micros",
+    "spent_micros",
+    "reserved_micros",
+    "reservation_ceiling_micros",
+    "committed_micros",
+    "status",
+    "reconciliation_required",
+    "updated_at"
+  ],
+  "properties": {
+    "reservation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "invocation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "minLength": 3,
+      "maxLength": 3
+    },
+    "price_revision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "limit_micros": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "spent_micros": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "reserved_micros": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "reservation_ceiling_micros": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "committed_micros": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 9223372036854775807
+    },
+    "status": {
+      "enum": [
+        "reserved",
+        "committed",
+        "released",
+        "held_unknown"
+      ]
+    },
+    "reconciliation_required": {
+      "type": "boolean"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "reserved"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "committed_micros": {
+            "const": null
+          },
+          "reconciliation_required": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "held_unknown"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "committed_micros": {
+            "const": null
+          },
+          "reconciliation_required": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "committed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "committed_micros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9223372036854775807
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "released"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "committed_micros": {
+            "const": null
+          },
+          "reconciliation_required": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+requirement,test,oracle,status
+KC-AI-001-R01,KC-AI-001-T01,Discover commands from installed binary; unknown major rejected,NOT_RUN
+KC-AI-001-R02,KC-AI-001-T02,Exit 0 with passed=false remains failed gate,NOT_RUN
+KC-AI-001-R03,KC-AI-001-T03,Skill version mismatch blocks automatic guidance,NOT_RUN
+KC-AI-002-R01,KC-AI-002-T01,Two exports of same release have identical SHA-256,NOT_RUN
+KC-AI-002-R02,KC-AI-002-T02,Untrusted workspace refuses executable guidance,NOT_RUN
+KC-AI-002-R03,KC-AI-002-T03,Compare workspace before and after export; no changes,NOT_RUN
+KC-AI-003-R01,KC-AI-003-T01,Resolve pinned revision and verify bytes against digest,NOT_RUN
+KC-AI-003-R02,KC-AI-003-T02,"Absent record yields UNKNOWN, not FAIL",NOT_RUN
+KC-AI-003-R03,KC-AI-003-T03,Unapproved origin rejected before network access,NOT_RUN
+KC-AI-004-R01,KC-AI-004-T01,stdio handshake fixture; stdout contains protocol only,NOT_RUN
+KC-AI-004-R02,KC-AI-004-T02,Unknown tool and shell metacharacters rejected without child execution,NOT_RUN
+KC-AI-004-R03,KC-AI-004-T03,Deadline and byte limit terminate child and mark truncated,NOT_RUN
+KC-AI-004-R04,KC-AI-004-T04,Cancellation yields explicit terminal status or unsupported capability,NOT_RUN
+KC-AI-005-R01,KC-AI-005-T01,Secret canary absent from serialized snapshot,NOT_RUN
+KC-AI-005-R02,KC-AI-005-T02,Missing scope rejected before inspection,NOT_RUN
+KC-AI-005-R03,KC-AI-005-T03,Discovery fixture constructor counter remains zero,NOT_RUN
+KC-AI-006-R01,KC-AI-006-T01,Judge score cannot override failed deterministic gate,NOT_RUN
+KC-AI-006-R02,KC-AI-006-T02,Dataset and model revisions present in every result,NOT_RUN
+KC-AI-006-R03,KC-AI-006-T03,Repeated trials report sample count and interval; no unsupported certainty,NOT_RUN
+KC-AI-007-R01,KC-AI-007-T01,Pinned SDK passes supported protocol fixture suite,NOT_RUN
+KC-AI-007-R02,KC-AI-007-T02,Unknown tool denied without reflection invocation,NOT_RUN
+KC-AI-007-R03,KC-AI-007-T03,Malformed arguments or output rejected,NOT_RUN
+KC-AI-007-R04,KC-AI-007-T04,Denied identity produces zero side effects,NOT_RUN
+KC-AI-007-R05,KC-AI-007-T05,stdio conformance passes before remote transport admission,NOT_RUN
+KC-AI-008-R01,KC-AI-008-T01,Missing or mismatched binding denies execution,NOT_RUN
+KC-AI-008-R02,KC-AI-008-T02,Null identity or tenant denied,NOT_RUN
+KC-AI-008-R03,KC-AI-008-T03,Revocation between approval and execution denies,NOT_RUN
+KC-AI-008-R04,KC-AI-008-T04,Changed argument digest invalidates approval,NOT_RUN
+KC-AI-009-R01,KC-AI-009-T01,Every inference emits operation and usage status,NOT_RUN
+KC-AI-009-R02,KC-AI-009-T02,Prompt and credential canaries absent by default,NOT_RUN
+KC-AI-009-R03,KC-AI-009-T03,10k distinct request IDs do not become metric labels,NOT_RUN
+KC-AI-009-R04,KC-AI-009-T04,Estimated usage never labelled billed,NOT_RUN
+KC-AI-010-R01,KC-AI-010-T01,Fake chat and embedding implementations pass port tests,NOT_RUN
+KC-AI-010-R02,KC-AI-010-T02,Unsupported capability fails before outbound request,NOT_RUN
+KC-AI-010-R03,KC-AI-010-T03,Mutation of input cannot alter stored request,NOT_RUN
+KC-AI-010-R04,KC-AI-010-T04,Cancellation closes stream; bounded buffer,NOT_RUN
+KC-AI-010-R05,KC-AI-010-T05,Invalid structured response cannot reach consumer as valid,NOT_RUN
+KC-AI-010-R06,KC-AI-010-T06,Concurrent reservations never exceed limit,NOT_RUN
+KC-AI-010-R07,KC-AI-010-T07,Two adapters pass same fixture suite,NOT_RUN
+KC-AI-011-R01,KC-AI-011-T01,Illegal transitions rejected; terminal states absorbing,NOT_RUN
+KC-AI-011-R02,KC-AI-011-T02,Model proposal cannot directly call handler,NOT_RUN
+KC-AI-011-R03,KC-AI-011-T03,Crash after checkpoint resumes with same invocation ID,NOT_RUN
+KC-AI-011-R04,KC-AI-011-T04,Missing approval prevents effect,NOT_RUN
+KC-AI-011-R05,KC-AI-011-T05,"Unknown outcome enters reconciliation, never blind retry",NOT_RUN
+KC-AI-012-R01,KC-AI-012-T01,Chunk provenance links document revision and embedding model,NOT_RUN
+KC-AI-012-R02,KC-AI-012-T02,Cross-tenant retrieval returns zero unauthorized hits,NOT_RUN
+KC-AI-012-R03,KC-AI-012-T03,Different dimensions or model revisions rejected,NOT_RUN
+KC-AI-012-R04,KC-AI-012-T04,Deleted document cannot appear after committed tombstone,NOT_RUN
+KC-AI-012-R05,KC-AI-012-T05,Citation resolves to authorized source revision,NOT_RUN
+KC-AI-013-R01,KC-AI-013-T01,Human and machine output share revision and source digest,NOT_RUN
+KC-AI-013-R02,KC-AI-013-T02,Examples run in clean checkout,NOT_RUN
+KC-AI-013-R03,KC-AI-013-T03,Missing prerequisite reported before execution,NOT_RUN
+KC-AI-013-R04,KC-AI-013-T04,Every documented command resolves in installed CLI,NOT_RUN
+KC-AI-014-R01,KC-AI-014-T01,Changed artifact bytes fail verification,NOT_RUN
+KC-AI-014-R02,KC-AI-014-T02,Producer cannot self-approve mandatory independent gate,NOT_RUN
+KC-AI-014-R03,KC-AI-014-T03,Missing required gate blocks admission,NOT_RUN
+KC-AI-014-R04,KC-AI-014-T04,Assumption cannot be promoted without independent evidence,NOT_RUN

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KaririCode AI Engineering Evidence (draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "requirement": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artifact_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "NOT_RUN",
+        "UNKNOWN"
+      ]
+    },
+    "verifier": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "commit",
+    "requirement",
+    "artifact_digest",
+    "tool_version",
+    "scope",
+    "status",
+    "verifier"
+  ],
+  "$id": "https://kariricode.org/schemas/ai/engineering-evidence.v0.3.0.json"
+}
