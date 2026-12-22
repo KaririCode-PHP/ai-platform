@@ -1,0 +1,20 @@
+{
+  "usage_id": "usage_example_01",
+  "tenant_id": "tenant_example",
+  "invocation_id": "invocation_example_01",
+  "provider": "synthetic-provider",
+  "model": "example-chat",
+  "model_revision": "model-example-01",
+  "price_revision": "price-example-01",
+  "currency": "USD",
+  "input_tokens": 1200,
+  "output_tokens": 350,
+  "max_output_tokens_ceiling": 1024,
+  "cost_micros": 30000,
+  "accounting_status": "authoritative",
+  "provider_reported": true,
+  "cost_provenance": "provider_reported",
+  "abort_reason": "none",
+  "finish_reason": "stop",
+  "recorded_at": "2026-12-22T10:15:04Z"
+}

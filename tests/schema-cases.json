@@ -1,0 +1,297 @@
+[
+  {
+    "id": "reserved",
+    "schema": "budget",
+    "valid": true
+  },
+  {
+    "id": "held-unknown",
+    "schema": "budget",
+    "valid": true,
+    "patch": {
+      "status": "held_unknown",
+      "reconciliation_required": true
+    }
+  },
+  {
+    "id": "committed",
+    "schema": "budget",
+    "valid": true,
+    "patch": {
+      "spent_micros": 55000,
+      "reserved_micros": 0,
+      "committed_micros": 30000,
+      "status": "committed"
+    }
+  },
+  {
+    "id": "released",
+    "schema": "budget",
+    "valid": true,
+    "patch": {
+      "reserved_micros": 0,
+      "status": "released"
+    }
+  },
+  {
+    "id": "actual-overrun",
+    "schema": "budget",
+    "valid": true,
+    "patch": {
+      "spent_micros": 1125000,
+      "reserved_micros": 0,
+      "committed_micros": 1100000,
+      "status": "committed",
+      "reconciliation_required": true
+    }
+  },
+  {
+    "id": "negative-held-unknown-release",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "status": "held_unknown"
+    }
+  },
+  {
+    "id": "negative-fractional-money",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "reservation_ceiling_micros": 80000.1
+    }
+  },
+  {
+    "id": "negative-coerced-money",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "reservation_ceiling_micros": "80000"
+    }
+  },
+  {
+    "id": "negative-uncommitted-amount",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "committed_micros": 0
+    }
+  },
+  {
+    "id": "negative-bad-currency",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "currency": "usd"
+    }
+  },
+  {
+    "id": "negative-committed-without-amount",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "status": "committed"
+    }
+  },
+  {
+    "id": "negative-missing-price-revision",
+    "schema": "budget",
+    "valid": false,
+    "remove": [
+      "price_revision"
+    ]
+  },
+  {
+    "id": "negative-integer-overflow",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "reservation_ceiling_micros": 9223372036854775808
+    }
+  },
+  {
+    "id": "authoritative-provider-reported",
+    "schema": "usage",
+    "valid": true
+  },
+  {
+    "id": "authoritative-zero",
+    "schema": "usage",
+    "valid": true,
+    "patch": {
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cost_micros": 0
+    }
+  },
+  {
+    "id": "unknown-aborted-stream",
+    "schema": "usage",
+    "valid": true,
+    "patch": {
+      "input_tokens": null,
+      "output_tokens": null,
+      "cost_micros": null,
+      "accounting_status": "unknown",
+      "provider_reported": false,
+      "cost_provenance": "unknown",
+      "abort_reason": "client_disconnect",
+      "finish_reason": null
+    }
+  },
+  {
+    "id": "estimated-cost",
+    "schema": "usage",
+    "valid": true,
+    "patch": {
+      "cost_provenance": "estimated"
+    }
+  },
+  {
+    "id": "billed-cost-counts-unknown",
+    "schema": "usage",
+    "valid": true,
+    "patch": {
+      "input_tokens": null,
+      "output_tokens": null,
+      "accounting_status": "unknown",
+      "cost_provenance": "billed"
+    }
+  },
+  {
+    "id": "negative-authoritative-null",
+    "schema": "usage",
+    "valid": false,
+    "patch": {
+      "output_tokens": null
+    }
+  },
+  {
+    "id": "negative-authoritative-unreported",
+    "schema": "usage",
+    "valid": false,
+    "patch": {
+      "provider_reported": false
+    }
+  },
+  {
+    "id": "negative-coerced-token-count",
+    "schema": "usage",
+    "valid": false,
+    "patch": {
+      "input_tokens": "1200"
+    }
+  },
+  {
+    "id": "negative-billed-unreported",
+    "schema": "usage",
+    "valid": false,
+    "patch": {
+      "accounting_status": "unknown",
+      "provider_reported": false,
+      "cost_provenance": "billed"
+    }
+  },
+  {
+    "id": "negative-unknown-cost-synthetic-zero",
+    "schema": "usage",
+    "valid": false,
+    "patch": {
+      "cost_micros": 0,
+      "cost_provenance": "unknown"
+    }
+  },
+  {
+    "id": "negative-extra-property",
+    "schema": "usage",
+    "valid": false,
+    "patch": {
+      "raw_prompt": "synthetic unexpected field"
+    }
+  },
+  {
+    "id": "negative-invalid-date",
+    "schema": "usage",
+    "valid": false,
+    "patch": {
+      "recorded_at": "not-a-date"
+    }
+  },
+  {
+    "id": "negative-missing-token-status",
+    "schema": "usage",
+    "valid": false,
+    "remove": [
+      "accounting_status"
+    ]
+  },
+  {
+    "id": "synthetic-not-run",
+    "schema": "engineering-evidence",
+    "valid": true
+  },
+  {
+    "id": "negative-missing-commit",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "remove": [
+      "commit"
+    ]
+  },
+  {
+    "id": "negative-missing-requirement",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "remove": [
+      "requirement"
+    ]
+  },
+  {
+    "id": "negative-missing-artifact_digest",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "remove": [
+      "artifact_digest"
+    ]
+  },
+  {
+    "id": "negative-missing-tool_version",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "remove": [
+      "tool_version"
+    ]
+  },
+  {
+    "id": "negative-missing-scope",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "remove": [
+      "scope"
+    ]
+  },
+  {
+    "id": "negative-missing-status",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "remove": [
+      "status"
+    ]
+  },
+  {
+    "id": "negative-missing-verifier",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "remove": [
+      "verifier"
+    ]
+  },
+  {
+    "id": "negative-truncated-digest",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": "abc"
+    }
+  }
+]

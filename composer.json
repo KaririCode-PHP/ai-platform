@@ -1,0 +1,18 @@
+{
+    "name": "kariricode/ai-platform",
+    "description": "Draft specifications for KaririCode\\AI\\Platform (no runtime implementation).",
+    "type": "project",
+    "license": "MIT",
+    "homepage": "https://kariricode.org/",
+    "support": {
+        "issues": "https://github.com/KaririCode-PHP/ai-platform/issues",
+        "source": "https://github.com/KaririCode-PHP/ai-platform"
+    },
+    "require": {
+        "php": "^8.4"
+    },
+    "scripts": {
+        "docs:lint": "kcode docs:lint",
+        "security:secrets": "kcode secret:scan"
+    }
+}
