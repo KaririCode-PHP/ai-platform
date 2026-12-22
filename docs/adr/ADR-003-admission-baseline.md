@@ -2,12 +2,12 @@
 
 - Status: Accepted
 - Date: 2026-12-22
+- Amended: 2026-12-22. Decision 1 now waits for evidence
 
 ## Context
 
-The first runtime pull request of a package declares its levels, claims its
-error codes, follows the documentation layout and is scanned under somebody's
-policy. Four packages that settle this one by one would diverge. The KaririCode
+A package that starts its runtime aims at some level, claims its error codes,
+follows the documentation layout and is scanned under somebody's policy. Four packages that settle this one by one would diverge. The KaririCode
 Specification 4.9.0 already fixes part of the answer:
 
 - A component declares an ARFA level and an ASVS level (§4), and
@@ -19,10 +19,11 @@ Specification 4.9.0 already fixes part of the answer:
 
 ## Decision
 
-1. **Levels.** Each package declares ARFA 1.3 level 1 and ASVS 5.0 level 2 in
-   `extra.kariricode` of its `composer.json`, in its first runtime pull request.
-   Level 3 is the target for tenant isolation, as §22 says, and no package
-   declares it yet.
+1. **Levels.** Each package aims at ARFA 1.3 level 1 and ASVS 5.0 level 2, and at
+   level 3 for tenant isolation, as §22 says. It declares a level in
+   `extra.kariricode` of its `composer.json` only after the maintainer approves
+   the evidence for that level. Neither the first runtime pull request nor the
+   end of a slice is evidence.
 2. **Error codes.** Each package claims one block in the registry of
    `kariricode/exception`:
 
@@ -43,8 +44,9 @@ Specification 4.9.0 already fixes part of the answer:
 ## Consequences
 
 - The declared status does not change today. The README files keep "No level
-  declared" until the runtime pull request, and a declaration is not evidence
-  of conformity.
+  declared" until the maintainer approves the evidence.
+- Until then `kcode spec:check` fails on these two points. A package runs it
+  apart from its other gates, and any other failure of it still fails the build.
 - ASVS level 2 contains level 1: 253 requirements in total. `SECURITY.md` maps
   the ones that apply, each with the test that verifies it.
 - A block is taken only when its claim is merged in `kariricode/exception`.
@@ -61,6 +63,10 @@ Specification 4.9.0 already fixes part of the answer:
   code needs (§4). `kariricode/sse`, `kariricode/websocket` and
   `kariricode/service-client` declare level 1. A package whose own code comes to
   need a worker runtime declares 3.
+- **Declare the levels in the first runtime pull request.** This record said so
+  at first. Rejected: the declaration would come before any test of the
+  requirements that it stands for. Criterion C9 of slice M1 of `mcp` sets the
+  order.
 - **ASVS level 1.** Rejected: these packages decide access across tenants, and
   the cross-tenant requirement, V8.4.1, is level 2.
 - **ASVS level 3 for every requirement.** Rejected for now: 92 more
