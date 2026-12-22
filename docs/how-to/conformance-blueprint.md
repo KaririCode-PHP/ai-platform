@@ -690,8 +690,9 @@ with pinned tools. The agent cannot write those documents for the owner. Without
 `incomplete`, exit status 2, and `incomplete` never passes (Spec §24.1). The agent reports it that way.
 
 `SECURITY.md` keeps the five parts of Spec §24.5: supported versions, private reporting, threat model,
-ASVS map and supply chain. The map lists a requirement only with the test that verifies it. The planned
-level is ASVS L2 for the four packages, with L3 as the target of tenant isolation (D-07).
+ASVS map and supply chain. The map lists a requirement only with the test that verifies it. The target
+is ASVS L2 for the four packages, with L3 for tenant isolation. A package declares a level only after the
+maintainer approves its evidence (D-07).
 
 ## 10. Negative tests
 
@@ -738,7 +739,7 @@ the check could not complete; PHPUnit, PHPStan, Psalm and PHP-CS-Fixer keep thei
 
 | Script | Command | Passes when |
 |---|---|---|
-| `spec-check` | `kcode spec:check` | The levels and the root configuration are declared as Spec §4 and §29.1 ask |
+| `spec-check` | `kcode spec:check` | The levels and the root configuration are declared as Spec §4 and §29.1 ask. It stays out of `check` until the levels are declared (D-07), and until then it may fail on those two points only |
 | `cs-check` | `kcode cs:fix --check` | `@PER-CS3x0` has nothing to fix |
 | `phpstan` | `kcode run phpstan analyse` | `level: max`, strict rules, cognitive complexity up to 15, no baseline, no inline override |
 | `psalm` | `kcode run psalm` | `errorLevel="1"`, no baseline |
@@ -793,7 +794,6 @@ failure, for a package that declares `"spec": "4.9.0"`. Do not declare 4.8.1 to 
         ],
         "sbom": "kcode sbom sbom.cdx.json",
         "check": [
-            "@spec-check",
             "@cs-check",
             "@phpstan",
             "@psalm",
@@ -992,7 +992,7 @@ table only points to it. A slice that depends on a decision without a record wai
 | D-04 | The idempotency key of a `tools/call` is a `_meta` key under the prefix `org.kariricode/`, and every tool with an effect requires it. The protocol treats such a key as an [extension][mcp-extensions], which both sides declare | M1 | [mcp ADR-003][adr-key] |
 | D-05 | Streaming over POST is a transport of `kariricode/service-client`, in a minor release | P4 | [ADR-002][adr-shared] |
 | D-06 | The four error-code blocks of [§7.3](#73-failures-and-expected-outcomes) | Every first slice | [ADR-003][adr-baseline] |
-| D-07 | ARFA level 1 and ASVS L2, with L3 as the target of tenant isolation. `kcode spec:check` fails without both levels | Every first slice | [ADR-003][adr-baseline] |
+| D-07 | The target is ARFA level 1 and ASVS L2, with L3 for tenant isolation. A package declares a level only after the maintainer approves its evidence, and `kcode spec:check` fails on both until then | The declaration of a level | [ADR-003][adr-baseline] |
 | D-08 | Waiting for an approval or a reconciliation is not a persisted state of a run: it is derived from the approval records and from the invocations in `unknown` | A3, A4 | [ai-agent ADR-001][adr-waiting] |
 | D-09 | Vector search is exact first. A tenant that outgrows it gets its own partition | K4 | [ai-knowledge ADR-001][adr-search] |
 | D-10 | Specifications live in `docs/spec/` (Spec §17.2), and every decision record has the five sections | Every first slice | [ADR-003][adr-baseline] |

@@ -24,6 +24,8 @@ for released APIs and Conventional Commits.
 - Move `docs/specifications/` to `docs/spec/`, the folder that KaririCode
   Specification §17.2 gives to specifications.
 - Give ADR-001 the five sections of a decision record. Its decision is the same.
+- Amend ADR-003 and D-07: a package declares its ARFA and ASVS levels only after the
+  maintainer approves their evidence, and not in its first runtime pull request.
 - Point the blueprint to `kariricode/serializer` 3.3.0 for strict JSON and
   canonical text, and allow that one concrete component in `require`, as ADR-002
   decides.
