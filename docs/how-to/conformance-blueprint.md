@@ -12,6 +12,7 @@ component specifications.
 | Applies to | `kariricode/mcp`, `kariricode/ai-platform`, `kariricode/ai-agent`, `kariricode/ai-knowledge` |
 | Standards | [KaririCode Specification 4.9.0][spec] (`d65c082`) with ARFA 1.3; OWASP ASVS 5.0 |
 | Contracts | `kariricode/contract` 2.17.2 (`4a3263e`), `kariricode/exception` 2.2.2 |
+| Strict JSON | `kariricode/serializer` 3.3.0 (`0e0b60c`) |
 | Toolchain | KaririCode Devkit 1.11.0, PHAR SHA-256 `82047183eab9347d7a4f982b4caa67a4221c275b5a44e360f3b6154638729dcd` |
 | Component drafts | `mcp` `9efe6d0`, `ai-platform` `5703b17`, `ai-agent` `7a08561`, `ai-knowledge` `f8211ff` |
 
@@ -91,6 +92,9 @@ flowchart TD
     KN --> CT
     PL --> CT
     MC["mcp"] --> CT
+    AG --> SR["serializer"]
+    PL --> SR
+    MC --> SR
     IN["Integration/ of each package"] -.-> EX["authorization, tenancy, service-client, orm, queue, observability"]
 ```
 
@@ -109,9 +113,12 @@ store and the emergency stop.
 | `ai-knowledge` | Lineage, ingestion, tenant-scoped retrieval, evidence, citations | Embedding inference, completion of a run |
 
 **Dependencies.** `require` holds `php`, `kariricode/contract`, `kariricode/exception` and the `psr/*`
-interfaces an edge implements. A concrete KaririCode component is reached from `Integration/`, declared
-in `suggest` and installed for tests through `require-dev`. Maintainer rule, stricter than Spec §19.6:
-`require-dev` lists KaririCode packages only, and the tools are pinned in `devkit.php`.
+interfaces an edge implements. In `mcp`, `ai-platform` and `ai-agent` it also holds
+`kariricode/serializer` `^3.3`, the only concrete component there: its reader decides what is refused, so
+an application cannot bind a laxer one (D-02). Any other concrete KaririCode component is reached from
+`Integration/`, declared in `suggest` and installed for tests through `require-dev`. Maintainer rule,
+stricter than Spec §19.6: `require-dev` lists KaririCode packages only, and the tools are pinned in
+`devkit.php`.
 
 ## 4. Reuse map
 
@@ -135,15 +142,14 @@ constraints below were read in the `main` branch of each component on 2026-12-22
 | SQL | `kariricode/database` | Bound parameters only |
 | Ingestion | `kariricode/dataflow`: `Source`, `Stage`, `Sink`, `DeadLetterRoutingSink` | The tenant travels with each record |
 | Input schema of a tool | `kariricode/openapi`: `SchemaGenerator` | It generates JSON Schema from a typed input class; it validates nothing |
-| Payload to typed input | `kariricode/serializer`, `kariricode/mapper` | Both refuse coercion. Decoding goes through `json_decode()`, which keeps the last of two equal keys |
+| Strict JSON, and the text a digest covers | `kariricode/serializer`: `StrictJsonReader`, `CanonicalJson` | Digest what `StrictJsonReader` returns, because a PHP array cannot tell `{}` from `[]`. An integer that a double does not keep is refused, so a larger identifier travels as a string |
+| Payload to typed input | `kariricode/serializer`, `kariricode/mapper` | Both refuse coercion. The `json` format keeps the last of two equal keys unless `strict` is set |
 | Breaker and limiter | Contract `Resilience\CircuitBreaker`, `Resilience\RateLimiter` | A limiter bounds accepted calls; it does not replace the budget |
 | Traces, metrics, logs | `kariricode/observability`, `kariricode/logging` | No guard limits label cardinality: the package uses closed label sets |
 
 **What no component provides.** A search of `src/` in 58 public component repositories on 2026-12-22
 found none of these:
 
-- a JSON reader that refuses duplicate keys, and RFC 8785 canonicalization. Three packages need both,
-  so `kariricode/serializer` gets them instead of three copies (D-02);
 - OAuth token introspection (RFC 7662), protected resource metadata (RFC 9728) and the `iss` check of
   an authorization response (RFC 9207);
 - a vector index adapter;
@@ -981,7 +987,7 @@ table only points to it. A slice that depends on a decision without a record wai
 | ID | Decision | Needed by | Record |
 |---|---|---|---|
 | D-01 | `mcp` speaks the protocol with a codec of its own in `Core/`. The official PHP SDK 0.10.0 requires 14 packages directly, against the zero-dependency rule (Spec §21, A03), so it is only a peer in M0. Devkit already serves this revision with `kariricode/contract` as its only package | M1 | [mcp ADR-002][adr-codec] |
-| D-02 | `kariricode/serializer` owns the strict JSON reader and the RFC 8785 canonicalization | M1, P1, A1 | [ADR-002][adr-shared] |
+| D-02 | `kariricode/serializer` owns the strict JSON reader and the RFC 8785 canonicalization. Release 3.3.0 has both ([its ADR-010][adr-json]) | M1, P1, A1 | [ADR-002][adr-shared] |
 | D-03 | `Authorizer` is proposed to Contract. Until Contract accepts it, each package has an adapter in `Integration/` | M1, A1 | [ADR-002][adr-shared] |
 | D-04 | The idempotency key of a `tools/call` is a `_meta` key under the prefix `org.kariricode/`, and every tool with an effect requires it. The protocol treats such a key as an [extension][mcp-extensions], which both sides declare | M1 | [mcp ADR-003][adr-key] |
 | D-05 | Streaming over POST is a transport of `kariricode/service-client`, in a minor release | P4 | [ADR-002][adr-shared] |
@@ -1012,8 +1018,8 @@ Two of them have a cost to know before the first slice:
   [authorization][mcp-auth] and [conformance framework][mcp-conformance].
 - [OWASP ASVS 5.0][asvs] and [OWASP Top 10 for Agentic Applications 2026][asi].
 - Decision records: ai-platform [ADR-002][adr-shared] and [ADR-003][adr-baseline], mcp
-  [ADR-002][adr-codec] and [ADR-003][adr-key], ai-agent [ADR-001][adr-waiting] and ai-knowledge
-  [ADR-001][adr-search].
+  [ADR-002][adr-codec] and [ADR-003][adr-key], ai-agent [ADR-001][adr-waiting], ai-knowledge
+  [ADR-001][adr-search] and serializer [ADR-010][adr-json].
 - RFC [7662][rfc7662], [8707][rfc8707], [8785][rfc8785], [9068][rfc9068], [9207][rfc9207] and
   [9728][rfc9728].
 - [pgvector 1.0.0][pgvector] and [PostgreSQL row security policies][pg-rls].
@@ -1035,6 +1041,7 @@ Two of them have a cost to know before the first slice:
 [adr-key]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-003-idempotency-key.md
 [adr-waiting]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/docs/adr/ADR-001-derived-waiting.md
 [adr-search]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f8211ff4750ae6e459fb4424f704e35be4c99168/docs/adr/ADR-001-exact-search-first.md
+[adr-json]: https://github.com/KaririCode-PHP/serializer/blob/0e0b60c4c934fe565af17bbe3b0ccec122b3ac6b/docs/adr/ADR-010-strict-json-and-one-canonical-text.md
 [invariants]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/architecture/INVARIANTS.md
 [ports]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/architecture/CANDIDATE_PORTS.md
 [platform-decisions]: https://github.com/KaririCode-PHP/ai-platform/blob/5703b1782d12db830e6006c244a1b0e44474029f/docs/architecture/RESEARCH-DECISIONS.md

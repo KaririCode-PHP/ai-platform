@@ -24,5 +24,8 @@ for released APIs and Conventional Commits.
 - Move `docs/specifications/` to `docs/spec/`, the folder that KaririCode
   Specification §17.2 gives to specifications.
 - Give ADR-001 the five sections of a decision record. Its decision is the same.
+- Point the blueprint to `kariricode/serializer` 3.3.0 for strict JSON and
+  canonical text, and allow that one concrete component in `require`, as ADR-002
+  decides.
 
 No runtime API, public package or formal conformity level is released.
