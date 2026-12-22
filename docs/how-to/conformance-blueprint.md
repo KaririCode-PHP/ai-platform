@@ -7,7 +7,7 @@ component specifications.
 
 | Field | Value |
 |---|---|
-| Status | Proposed. It claims no runtime code, API, release, ARFA level or ASVS level |
+| Status | Proposed, with the decisions of [§15](#15-decisions) accepted. It claims no runtime code, API, release, ARFA level or ASVS level |
 | Date | 2026-12-22 |
 | Applies to | `kariricode/mcp`, `kariricode/ai-platform`, `kariricode/ai-agent`, `kariricode/ai-knowledge` |
 | Standards | [KaririCode Specification 4.9.0][spec] (`d65c082`) with ARFA 1.3; OWASP ASVS 5.0 |
@@ -25,8 +25,8 @@ component specifications.
 The agent records the conflict in the component's decision records. When the conflict changes what the
 code would do, the agent stops ([§12.3](#123-stop-conditions)).
 
-**What to read.** For one slice, §1, §4 to §7, the package's part of §8, and §10 to §12 are enough. The
-other sections are reference.
+**What to read.** For one slice, §1, §4 to §7, the package's part of §8, §10 to §12 and the rows of §15 that
+name the slice are enough. The other sections are reference.
 
 MUST, MUST NOT, SHOULD and MAY are read as in BCP 14. In this document "Spec §N" is a section of the
 KaririCode Specification and "§N" alone is a section of this document.
@@ -47,7 +47,7 @@ KaririCode Specification and "§N" alone is a section of this document.
 - [12. Execution order for an agent](#12-execution-order-for-an-agent)
 - [13. Performance and retrieval evidence](#13-performance-and-retrieval-evidence)
 - [14. Report and quality record](#14-report-and-quality-record)
-- [15. Open decisions](#15-open-decisions)
+- [15. Decisions](#15-decisions)
 - [16. References](#16-references)
 
 ## 1. Starting point
@@ -121,7 +121,7 @@ constraints below were read in the `main` branch of each component on 2026-12-22
 | Need | Reuse | Constraint |
 |---|---|---|
 | Actor, roles, scopes | Contract `Security\Identity`, read from `Context\ContextStorage` | An anonymous identity is denied, never treated as a grant |
-| Authorization decision | `kariricode/authorization`: `Authorizer`, `Policy`, `AuthorizationResult` | `Authorizer` is local to its package: reach it from `Integration/` (D-03) |
+| Authorization decision | `kariricode/authorization`: `Authorizer`, `Policy`, `AuthorizationResult` | `Authorizer` is local to its package: reach it from `Integration/` until Contract accepts the port (D-03) |
 | Emergency stop | `AlwaysDenyPolicy` | It wins under `DenyOverrides` and `AllOf`. Under `GrantOverrides` and `AnyOf` another grant still wins, so tools MUST NOT use those two |
 | Bearer token | `kariricode/authenticator`: `JwtValidator`, `JwtValidationPolicy`, `RevocationList` | `issuer`, `audiences` and `tokenType` are not checked unless set: refuse to build without the three |
 | Step-up before a high-impact effect | `kariricode/authenticator`: `AuthenticationLevel` | It compares levels only. The age of the login is the `auth_time` claim of the identity, and the approval record belongs to the package |
@@ -143,7 +143,7 @@ constraints below were read in the `main` branch of each component on 2026-12-22
 found none of these:
 
 - a JSON reader that refuses duplicate keys, and RFC 8785 canonicalization. Three packages need both,
-  so they get one owner instead of three copies (D-02);
+  so `kariricode/serializer` gets them instead of three copies (D-02);
 - OAuth token introspection (RFC 7662), protected resource metadata (RFC 9728) and the `iss` check of
   an authorization response (RFC 9207);
 - a vector index adapter;
@@ -313,8 +313,8 @@ An exception is a `final` class with a private constructor, one code and named c
 fixed. It carries typed `readonly` data, never a prompt, an argument, a token or a tenant's data. It is
 built where it is thrown: no `fail()` or `malformed()` helper returns one.
 
-On 2026-12-22 the [code registry][codes] listed 5600–5999, 6500–6999 and 7500–8099 as free. The proposed
-claims (D-06) are `mcp` 5600–5699 with prefix `MCP`, `ai-platform` 5700–5799 with `AIP`, `ai-agent`
+On 2026-12-22 the [code registry][codes] listed 5600–5999, 6500–6999 and 7500–8099 as free. The claims
+(D-06) are `mcp` 5600–5699 with prefix `MCP`, `ai-platform` 5700–5799 with `AIP`, `ai-agent`
 5800–5899 with `AIA` and `ai-knowledge` 5900–5999 with `AIK`. A claim is a pull request to
 `kariricode/exception`, merged before the first coded exception is released. Examples use 7200–7299, which
 the registry reserves for them.
@@ -557,7 +557,7 @@ Specification: [KC-AI-007][kc-007], [trust boundaries][trust], [ADR-001][adr-mcp
 
 | Slice | Content | Requirements | Negative tests |
 |---|---|---|---|
-| M0 | Compatibility proof kept outside the package manifest: the revision `2026-07-28` over stdio, checked against the official schema, the [conformance framework][mcp-conformance] and the official PHP SDK as a peer | R01, R05 | None; it decides D-01 |
+| M0 | Compatibility proof of our codec, kept outside the package manifest: the revision `2026-07-28` over stdio, checked against the official schema, the [conformance framework][mcp-conformance] and the official PHP SDK as a peer | R01, R05 | None; a failure reopens D-01 |
 | M1 | A stdio server for that revision only: `server/discover`, `tools/list` and `tools/call` over registered tools | R02 to R10, R12 | NEG-03, NEG-04, NEG-08, NEG-09, REUSE-NEG-05 |
 | M2 | An opt-in profile for named revisions up to `2025-11-25` | R06 | A refused authorization never triggers a fallback |
 | M3 | Streamable HTTP, as an OAuth resource server | R07, R11 | NEG-01, REUSE-NEG-03 |
@@ -570,7 +570,9 @@ Specification: [KC-AI-007][kc-007], [trust boundaries][trust], [ADR-001][adr-mcp
   sends selects a registered tool or nothing: no reflection, dynamic call or file access from it.
 - Roots, sampling and logging are deprecated in that revision, and resources and prompts stay disabled.
 - stdio lets a client repeat an in-flight request after the server process dies. A tool with an effect
-  therefore needs a key that survives the process (D-04).
+  therefore needs a key that survives the process (D-04). Each call carries it in `params._meta`, as an
+  [extension][mcp-extensions] that `server/discover` advertises and the client declares in its capabilities.
+  The JSON-RPC `id` is no substitute, because it is unique only while its response is pending.
 
 ### 8.2 ai-platform
 
@@ -851,7 +853,7 @@ The first runtime pull request of a package needs all of these:
 3. **An accepted decision record** with the sections that the conformance suites check: *Context*,
    *Decision*, *Consequences*, *Alternatives Considered* and *References*. The maintainer accepts it, not the
    agent.
-4. **The decisions of [§15](#15-open-decisions)** that block the slice, closed.
+4. **The decisions of [§15](#15-decisions)** that the slice needs, each with its record written.
 5. **A code block** claimed in `kariricode/exception`.
 6. **The package files** of Spec §31, with `"type": "library"` and the scripts and tools of
    [§11](#11-quality-gate-with-devkit).
@@ -879,7 +881,7 @@ The first runtime pull request of a package needs all of these:
 The agent stops, reports and waits when:
 
 - a source of higher precedence contradicts the task;
-- the slice depends on an open decision;
+- the slice depends on a decision that is open or has no record;
 - a check would pass only with a lower threshold, a baseline, a narrower scope or a suppression;
 - a required check is `incomplete`;
 - the work needs a real credential, a paid provider call or production data;
@@ -968,23 +970,32 @@ A release carries `docs/quality/QD-V490-COMPLIANCE.md` (Spec §29.4): one row pe
 budget, the measured value and the result; the accepted baselines with their reasons; the CI run that
 repeats it; and what still needs a reviewer.
 
-## 15. Open decisions
+## 15. Decisions
 
-The maintainer decides. A recommendation is not a decision.
+The maintainer accepted these decisions on 2026-12-22. A decision binds a package through a decision record,
+so a slice waits until the records it needs are written ([§12.1](#121-entry-gate-of-a-package)).
 
-| ID | Question | Blocks | Recommendation |
+| ID | Decision | Needed by | Record |
 |---|---|---|---|
-| D-01 | Which code speaks MCP? The official PHP SDK 0.10.0 requires 14 packages directly, against the zero-dependency rule (Spec §21, A03) | M1 | A codec of our own in `Core/`, with the SDK as an interoperability peer in M0 only. Devkit already serves this revision with `kariricode/contract` as its only package |
-| D-02 | Who owns the strict JSON reader and the RFC 8785 canonicalization that three packages need? | M1, P1, A1 | `kariricode/serializer` |
-| D-03 | Does `Authorizer` move to Contract, now that `mcp` and `ai-agent` both need it? | M1, A1 | Propose it; until then, an adapter in `Integration/` |
-| D-04 | Which field carries the idempotency key of a `tools/call`? The `2026-07-28` schema has only the hint `idempotentHint` | M1 | A `_meta` key under a prefix that KaririCode owns, required for each tool with an effect |
-| D-05 | Where does streaming over POST live? | P4 | A transport in `kariricode/service-client`, in a minor release |
-| D-06 | The four error-code blocks of [§7.3](#73-failures-and-expected-outcomes) | Every first slice | The proposed claims |
-| D-07 | The declared levels. `kcode spec:check` fails without both, so this closes before the first runtime pull request | Every first slice | ARFA level 1 and ASVS L2, with L3 as the target of tenant isolation |
-| D-08 | Is waiting for an approval or a reconciliation a persisted state of a run? | A3, A4 | No: derive it from the open approval and reconciliation records |
-| D-09 | Tenant isolation of vectors: one partition per tenant, or a shared index with a filter? | K4 | Exact search first, then partitions where a tenant outgrows it |
-| D-10 | `docs/specifications/` in the four repositories against `docs/spec/` in Spec §17.2, and decision records without the five sections | Every first slice | Align both before runtime code |
-| D-11 | Who writes the owner configuration and policy of `kcode security:scan`? | Every release | The maintainer, outside the scanned tree |
+| D-01 | `mcp` speaks the protocol with a codec of its own in `Core/`. The official PHP SDK 0.10.0 requires 14 packages directly, against the zero-dependency rule (Spec §21, A03), so it is only a peer in M0. Devkit already serves this revision with `kariricode/contract` as its only package | M1 | In `mcp`, not written yet |
+| D-02 | `kariricode/serializer` owns the strict JSON reader and the RFC 8785 canonicalization | M1, P1, A1 | [ADR-002][adr-shared] |
+| D-03 | `Authorizer` is proposed to Contract. Until Contract accepts it, each package has an adapter in `Integration/` | M1, A1 | [ADR-002][adr-shared] |
+| D-04 | The idempotency key of a `tools/call` is a `_meta` key under the prefix `org.kariricode/`, and every tool with an effect requires it. The protocol treats such a key as an [extension][mcp-extensions], which both sides declare | M1 | In `mcp`, not written yet |
+| D-05 | Streaming over POST is a transport of `kariricode/service-client`, in a minor release | P4 | [ADR-002][adr-shared] |
+| D-06 | The four error-code blocks of [§7.3](#73-failures-and-expected-outcomes) | Every first slice | [ADR-003][adr-baseline] |
+| D-07 | ARFA level 1 and ASVS L2, with L3 as the target of tenant isolation. `kcode spec:check` fails without both levels | Every first slice | [ADR-003][adr-baseline] |
+| D-08 | Waiting for an approval or a reconciliation is not a persisted state of a run: it is derived from the open approval and reconciliation records | A3, A4 | In `ai-agent`, not written yet |
+| D-09 | Vector search is exact first. A tenant that outgrows it gets its own partition | K4 | In `ai-knowledge`, not written yet |
+| D-10 | Specifications live in `docs/spec/` (Spec §17.2), and every decision record has the five sections | Every first slice | [ADR-003][adr-baseline] |
+| D-11 | The maintainer writes the owner configuration and policy of `kcode security:scan`, outside the scanned tree | Every release | [ADR-003][adr-baseline] |
+
+Two of them have a cost to know before the first slice:
+
+- **D-01** takes an alternative that [mcp ADR-001][adr-mcp] rejects without evidence against the SDK. The
+  dependency graph is that evidence. Interoperability is still to prove: a codec that fails the schema, the
+  conformance framework or the exchange with the SDK in M0 reopens the decision.
+- **D-04** limits who can call a tool with an effect. A client that does not declare the extension, as a
+  generic client will not, gets `MissingRequiredClientCapabilityError`, and nothing is dispatched.
 
 ## 16. References
 
@@ -992,9 +1003,10 @@ The maintainer decides. A recommendation is not a decision.
   [exception code registry][codes].
 - Component drafts: [mcp][repo-mcp], [ai-platform][repo-platform], [ai-agent][repo-agent] and
   [ai-knowledge][repo-knowledge].
-- MCP 2026-07-28: [versioning][mcp-versioning], [stdio][mcp-stdio], [authorization][mcp-auth] and
-  [conformance framework][mcp-conformance].
+- MCP 2026-07-28: [versioning][mcp-versioning], [extensions][mcp-extensions], [stdio][mcp-stdio],
+  [authorization][mcp-auth] and [conformance framework][mcp-conformance].
 - [OWASP ASVS 5.0][asvs] and [OWASP Top 10 for Agentic Applications 2026][asi].
+- Decision records of this repository: [ADR-002][adr-shared] and [ADR-003][adr-baseline].
 - RFC [7662][rfc7662], [8707][rfc8707], [8785][rfc8785], [9068][rfc9068], [9207][rfc9207] and
   [9728][rfc9728].
 - [pgvector 1.0.0][pgvector] and [PostgreSQL row security policies][pg-rls].
@@ -1010,6 +1022,8 @@ The maintainer decides. A recommendation is not a decision.
 [repo-knowledge]: https://github.com/KaririCode-PHP/ai-knowledge/tree/f44785e697fa8eebdc77b5f6956e7e6477f98cae
 [adr-spec-first]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/adr/ADR-001-specification-first.md
 [adr-mcp]: https://github.com/KaririCode-PHP/mcp/blob/38b5f17393c404cc80e2babc35de79c27398819a/docs/adr/ADR-001-protocol-adapter.md
+[adr-shared]: ../adr/ADR-002-shared-mechanism-owners.md
+[adr-baseline]: ../adr/ADR-003-admission-baseline.md
 [invariants]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/INVARIANTS.md
 [ports]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/CANDIDATE_PORTS.md
 [platform-decisions]: https://github.com/KaririCode-PHP/ai-platform/blob/1272e3bd55495e2d6f56e290e013f49fdd94e7c4/docs/architecture/RESEARCH-DECISIONS.md
@@ -1029,6 +1043,7 @@ The maintainer decides. A recommendation is not a decision.
 [knowledge-decisions]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f44785e697fa8eebdc77b5f6956e7e6477f98cae/docs/architecture/RESEARCH-DECISIONS.md
 [knowledge-negatives]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f44785e697fa8eebdc77b5f6956e7e6477f98cae/tests/negative-cases.md
 [mcp-versioning]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning
+[mcp-extensions]: https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning#extension-negotiation
 [mcp-stdio]: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio
 [mcp-auth]: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
 [mcp-conformance]: https://github.com/modelcontextprotocol/conformance
