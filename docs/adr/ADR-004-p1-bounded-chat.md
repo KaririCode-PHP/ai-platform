@@ -1,6 +1,6 @@
 # ADR-004: Admit a bounded, synthetic chat slice before provider integration
 
-- Status: Proposed — maintainer acceptance required before runtime implementation
+- Status: Accepted by the maintainer on 2026-12-24 (America/Recife)
 - Date: 2026-12-25
 
 ## Context
@@ -19,11 +19,11 @@ fixture oracle is more general than this runtime numeric representation.
 
 ## Decision
 
-1. Propose a separate `examples/labs/model-response-validation` consumer, using
+1. Use a separate `examples/labs/model-response-validation` consumer, using
    a deterministic, in-process fake provider and a synthetic book
    classification response. No network, real credential, tool execution,
    database mutation or model-generated authority. Do not change the existing
-   books lab or examples 04 and 05. The lab is proposed, not yet implemented.
+   books lab or examples 04 and 05. The lab is accepted as the first consumer, not yet implemented.
 2. Admit only synchronous, structured chat with an explicit immutable request,
    an explicit capability set and a typed result. Capabilities are checked
    before dispatch. An unsupported feature produces a Result, not an exception.
@@ -35,7 +35,7 @@ fixture oracle is more general than this runtime numeric representation.
    an exactly integral decimal or exponent as an integer. Do not cast parsed
    floats to integers or rely on canonicalization to recover a discarded
    lexeme. Publish the lexical restriction beside the schema.
-4. Propose the smallest closed schema vocabulary needed by the consumer:
+4. Use the smallest closed schema vocabulary needed by the consumer:
    object with required known fields, bounded strings and native integers.
    Reuse the shared reader and the official Contract types where their
    semantics suffice. Do not copy MCP's schema compiler or create a general
@@ -61,7 +61,8 @@ fixture oracle is more general than this runtime numeric representation.
 - If the consumer requires a schema outside this deliberately closed subset,
   the owner of that mechanism must be decided independently before extending
   the runtime; no parallel generic validator is introduced.
-- This record cannot authorize its own implementation. The package entry gate
+- The maintainer explicitly accepted this decision and the named synthetic
+  consumer on 2026-12-24, with no production provider or effects. The package entry gate
   and the six production-readiness gates remain distinct.
 
 ## Alternatives Considered

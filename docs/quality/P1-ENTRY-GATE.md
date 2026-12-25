@@ -1,17 +1,18 @@
 # Entry gate of slice P1
 
-Date: 2026-12-25. Status: **PROPOSED — BLOCKED for runtime**.
+Date: 2026-12-25. Status: **ACCEPTED — package configuration prepared, runtime evidence NOT_RUN**.
+Maintainer accepted ADR-004 and the named consumer on 2026-12-24 (America/Recife).
 Reviewed AI Platform main: `e586a15bdffea0a6d5b5a3339b249dd22ea61ca6`.
 This is an entry-gate review, not a runtime or release admission.
 
 | Item (blueprint §12.1) | Disposition |
 | --- | --- |
-| 1. Named consumer | Proposed: a new Examples model-response-validation lab, independent of the existing books HTTP/MCP lab |
+| 1. Named consumer | Accepted: a new Examples model-response-validation lab, independent of the existing books HTTP/MCP lab |
 | 2. Current reuse review | Reviewed below; new types are proposals, not API |
-| 3. Accepted ADR | [ADR-004](../adr/ADR-004-p1-bounded-chat.md) proposed; requires maintainer acceptance |
+| 3. Accepted ADR | [ADR-004](../adr/ADR-004-p1-bounded-chat.md) accepted by the maintainer |
 | 4. Required decisions | D-02, D-06, D-07, D-10 and D-11 have accepted records; D-05 remains P4 |
 | 5. Exception block | Claimed: AIP 5700–5799, exception main `4af2cad`; signed 2.2.2 precedes this registry update |
-| 6. Package files | Draft project currently has no runtime package; configuration candidate calibrated separately below; complete package-gate evidence pending |
+| 6. Package files | Library manifest, locks and root configurations present; calibrated below; actual runtime gates NOT_RUN |
 | 7. Threat model | Planned controls in [SECURITY.md](../../SECURITY.md#p1-threat-model); no runtime evidence |
 
 ## Revisions and release identity
@@ -55,7 +56,7 @@ normative; the PHAR bundles the older 4.8.1 checker.
 
 The source of the exception code block is the [registry](https://github.com/KaririCode-PHP/exception/blob/4af2cad190566ca6bbdbc2de50b678b0df350af8/CODE-BLOCKS.md).
 The official [book lab](https://github.com/KaririCode-PHP/examples/tree/57a2150fabf5e11a74e46d3e1f3db6f91f9ee1b1/labs/books-http-mcp)
-already checks authorization and idempotency. The proposed new lab consumes
+already checks authorization and idempotency. The accepted new lab will consume
 chat results without calling or modifying it; a later separate slice must
 demonstrate any interaction with the existing authorized tool boundary.
 
@@ -92,7 +93,8 @@ On PHP 8.4.29, DevKit 1.12.1 successfully provisioned 113 toolchain packages.
 Style, PHPStan max, Psalm 1, complexity, algorithmic cost, PHPUnit with
 coverage (1 test, 2 assertions), mutation (3 of 3 killed), strict Composer
 validation, both lock audits (zero known advisories), documentation
-lint/reference checks, secret self-test and scan, and SBOM generation passed.
+lint/reference checks, secret self-test and scan, and SBOM generation passed. On PHP 8.5.14, the same disposable
+configuration passed analysis, unit tests and style.
 Psalm initially could not create its cache in the read-only home directory;
 setting a writable XDG cache directory resolved it without changing the
 analysis configuration. The artificial probe is tooling calibration, not a
@@ -101,8 +103,8 @@ measurement of P1.
 The Spec check reported only the two undeclared levels and the known
 4.9.0/4.8.1 checker warning. Owner-controlled security scanning, runtime
 conformance, independent review and actual package admission remain pending.
-The proposed root files are not yet promoted to this draft branch. On the
-accepted runtime branch, repeat the applicable gates against its exact locks
+The calibrated root files are committed; no synthetic class or test was
+committed. On the runtime branch, repeat the applicable gates against its exact locks
 and actual implementation, including PHP 8.5 and all required evidence.
 
 ## Planned acceptance oracles
@@ -122,12 +124,13 @@ All remain NOT_RUN until a runtime implementation and conformance suite exist.
 | P1-C09 | §29 / §32 | Pinned package locks, PHP 8.4/8.5, all applicable DevKit gates and candidate-bound evidence; no ARFA/ASVS declaration without acceptance |
 
 R01 embedding is P5, R06/R09/R10 are P2, R04/R11/R12 are P3,
-and R07 is P4. No partial P1 result is a release candidate.
+and R07 is P4. No partial P1 result is a release candidate. Runtime request-path performance
+lanes must be measured under Spec §13.4 before admission.
 
 ## Next step
 
-Obtain maintainer acceptance of ADR-004 and the named consumer, resolve and
-validate the library package files with the pinned toolchain, then write the
-red conformance tests before runtime code. The independent security policy is
+The maintainer has accepted ADR-004 and the named consumer. The library
+package files were resolved with the pinned toolchain. Write the red
+conformance tests before runtime code. The independent security policy is
 still owned by the maintainer under ADR-003. Do not publish a runtime, declare
 levels, or admit a release with missing evidence.
