@@ -5,6 +5,8 @@ from __future__ import annotations
 from copy import deepcopy
 from importlib.metadata import version
 import json
+from decimal import Decimal, InvalidOperation
+from math import isfinite
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
@@ -27,9 +29,23 @@ def reject_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON constant: {value}")
 
 
+def finite_number(value: str) -> int | Decimal:
+    # Preserve exact numeric values until schema validation; do not let binary
+    # rounding move a fraction onto a valid integer or conceal a range violation.
+    try:
+        number = Decimal(value)
+    except InvalidOperation as error:
+        raise ValueError("JSON number outside supported decimal representation") from error
+    if not isfinite(float(number)):
+        raise ValueError("JSON number outside supported finite representation")
+    # Draft 2020-12 accepts mathematically integral decimal/exponent values.
+    return int(number) if number == number.to_integral_value() else number
+
+
 def strict_json(text: str) -> object:
     return json.loads(
-        text, object_pairs_hook=unique_object, parse_constant=reject_constant
+        text, object_pairs_hook=unique_object, parse_constant=reject_constant,
+        parse_float=finite_number
     )
 
 
@@ -74,9 +90,36 @@ def main() -> None:
                 raise AssertionError(f"Invalid fixture accepted: {identifier}")
         print(f"PASS {name}/{case['id']}")
 
+    # Insert the exact source token before parsing; a float literal would
+    # already round these counterexamples to a valid integer.
+    numeric_cases = (
+        ("budget", "reservation_ceiling_micros", "15.0000000000000001"),
+        ("budget", "spent_micros", "-1e-999"),
+        ("budget", "reserved_micros", "1e-999"),
+        ("usage", "cost_micros", "29999.999999999999999999"),
+        ("usage", "input_tokens", "1199.999999999999999999"),
+        ("usage", "output_tokens", "350.000000000000000001"),
+    )
+    for name, field, token in numeric_cases:
+        raw = json.dumps(dict(examples[name], **{field: "__numeric_token__"}))
+        payload = strict_json(raw.replace('"__numeric_token__"', token))
+        try:
+            validators[name].validate(payload)
+        except ValidationError:
+            print(f"PASS {name}/{field}/{token}")
+        else:
+            raise AssertionError(f"Invalid exact numeric fixture accepted: {name} {field} {token}")
+
+    for token in ("15.0", "15e0"):
+        raw = json.dumps(dict(examples["budget"], reservation_ceiling_micros="__numeric_token__"))
+        validators["budget"].validate(strict_json(raw.replace('"__numeric_token__"', token)))
+        print(f"PASS budget/exact-integral/{token}")
+
     for label, payload in (
         ("duplicate-key", '{"tenant_id":"alpha","tenant_id":"beta"}'),
         ("non-json-number", '{"cost_micros":NaN}'),
+        ("positive-overflow", '{"cost_micros":1e999}'),
+        ("negative-overflow", '{"cost_micros":-1e999}'),
     ):
         try:
             strict_json(payload)
@@ -87,7 +130,7 @@ def main() -> None:
 
     print(
         f"PASS {len(NAMES)} schemas, {len(cases)} fixture cases and "
-        f"2 strict parser cases; jsonschema {version('jsonschema')}"
+        f"6 exact numeric counterexamples, 2 integral controls, 4 strict parser cases; jsonschema {version('jsonschema')}"
     )
     print("Runtime semantics and release admission: NOT_RUN.")
 
