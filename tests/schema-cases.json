@@ -293,5 +293,117 @@
     "patch": {
       "artifact_digest": "abc"
     }
+  },
+  {
+    "id": "negative-commit-trailing-linefeed",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    }
+  },
+  {
+    "id": "negative-commit-trailing-crlf",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n"
+    }
+  },
+  {
+    "id": "negative-commit-leading-space",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "commit": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "negative-commit-trailing-space",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa "
+    }
+  },
+  {
+    "id": "negative-commit-uppercase",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "commit": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  },
+  {
+    "id": "negative-commit-short",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "negative-commit-long",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "negative-artifact_digest-trailing-linefeed",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    }
+  },
+  {
+    "id": "negative-artifact_digest-trailing-crlf",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n"
+    }
+  },
+  {
+    "id": "negative-artifact_digest-leading-space",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": " aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "negative-artifact_digest-trailing-space",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa "
+    }
+  },
+  {
+    "id": "negative-artifact_digest-uppercase",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  },
+  {
+    "id": "negative-artifact_digest-short",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "id": "negative-artifact_digest-long",
+    "schema": "engineering-evidence",
+    "valid": false,
+    "patch": {
+      "artifact_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
   }
 ]

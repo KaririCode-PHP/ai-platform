@@ -13,7 +13,7 @@ component specifications.
 | Standards | [KaririCode Specification 4.9.0][spec] (`d65c082`) with ARFA 1.3; OWASP ASVS 5.0 |
 | Contracts | `kariricode/contract` 2.17.2 (`4a3263e`), `kariricode/exception` 2.2.2 |
 | Strict JSON | `kariricode/serializer` 3.3.0 (`0e0b60c`) |
-| Toolchain | KaririCode Devkit 1.11.0, PHAR SHA-256 `82047183eab9347d7a4f982b4caa67a4221c275b5a44e360f3b6154638729dcd` |
+| Toolchain | KaririCode Devkit 1.12.1, PHAR SHA-256 `e7c564952a0228fef8ac0a44e822c047ee2dce76ae76c5fa28a7df16475c42b2` (draft CI pin updated on 2026-12-25) |
 | Component drafts | `mcp` `9efe6d0`, `ai-platform` `5703b17`, `ai-agent` `7a08561`, `ai-knowledge` `f8211ff` |
 
 **Precedence.** When two sources disagree, the first one listed wins:
@@ -755,8 +755,9 @@ the check could not complete; PHPUnit, PHPStan, Psalm and PHP-CS-Fixer keep thei
 | `security` | Both lock audits, `kcode secret:scan` with its self-test, then `kcode security:scan` | The security gate ends `passed` ([§9.4](#94-security-gate-and-security-file)) |
 | `sbom` | `kcode sbom sbom.cdx.json` | Every requirement resolves in the locks |
 
-Devkit 1.11.0 bundles the manifest of Specification 4.8.1. It therefore reports one warning, not a
-failure, for a package that declares `"spec": "4.9.0"`. Do not declare 4.8.1 to silence it.
+Devkit 1.11.0 and the verified 1.12.1 release bundle the manifest of Specification 4.8.1.
+The 4.9.0 normative source still takes precedence. Do not declare 4.8.1 to silence a warning,
+and do not treat the bundled manifest alone as complete verification of Specification 4.9.0.
 
 ### 11.2 Composer scripts
 
@@ -1027,7 +1028,7 @@ Two of them have a cost to know before the first slice:
 [spec]: https://github.com/KaririCode-PHP/specification/tree/d65c082fabee0f950452ce92a07cff472a04cc9e
 [contract]: https://github.com/KaririCode-PHP/contract/tree/4a3263ef4f2353ec5f5e23020032aa49c144fd51
 [contract-provider]: https://github.com/KaririCode-PHP/contract/blob/4a3263ef4f2353ec5f5e23020032aa49c144fd51/src/DI/ServiceProvider.php
-[devkit]: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.11.0
+[devkit]: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.12.1
 [codes]: https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
 [repo-mcp]: https://github.com/KaririCode-PHP/mcp/tree/9efe6d0c1e6e851c557043270ce7ca163d5a2d27
 [repo-platform]: https://github.com/KaririCode-PHP/ai-platform/tree/5703b1782d12db830e6006c244a1b0e44474029f

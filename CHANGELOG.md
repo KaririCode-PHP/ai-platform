@@ -30,4 +30,11 @@ for released APIs and Conventional Commits.
   canonical text, and allow that one concrete component in `require`, as ADR-002
   decides.
 
+- Pin draft CI to the verified DevKit 1.12.1 release.
+
+### Fixed
+
+- Reject non-exact commit identifiers and artifact digests in engineering
+  evidence, including a terminal linefeed accepted by some regex engines.
+
 No runtime API, public package or formal conformity level is released.
