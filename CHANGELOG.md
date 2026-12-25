@@ -26,6 +26,9 @@ for released APIs and Conventional Commits.
 
 ### Changed
 
+- Align the shared mechanism ADR and blueprint with the accepted AI Knowledge
+  lineage canonicalization decision for K1; no runtime admission is implied.
+
 - Move `docs/specifications/` to `docs/spec/`, the folder that KaririCode
   Specification §17.2 gives to specifications.
 - Give ADR-001 the five sections of a decision record. Its decision is the same.
