@@ -37,4 +37,7 @@ for released APIs and Conventional Commits.
 - Reject non-exact commit identifiers and artifact digests in engineering
   evidence, including a terminal linefeed accepted by some regex engines.
 
+- Preserve exact numeric values in the draft budget and usage oracle, preventing
+  fractional micro-units or token counts from rounding into valid integers.
+
 No runtime API, public package or formal conformity level is released.
