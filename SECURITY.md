@@ -14,3 +14,24 @@ not change the applicable license or legal obligations.
 No runtime version is supported yet. No ASVS level is declared; a draft schema
 is not certification. Runtime releases require independent evidence, the
 official security gate and the release-admission process.
+
+## P1 threat model
+
+Planned, not verified. The first slice uses only a deterministic fake provider,
+no production secrets, payment, outbound network or tool execution. The model
+response is untrusted even if its transport was accepted.
+
+| Threat | Planned control | Evidence |
+| --- | --- | --- |
+| Unsupported feature or forged authority | Check explicit capabilities before dispatch; no model output grants a scope | P1-C02, P1-C08 — NOT_RUN |
+| Malformed, duplicated or coercive fields | Strict reader, closed schema, native integer type and semantic rules | P1-C04, P1-C06, P1-C07 — NOT_RUN |
+| Oversized, incomplete or wrong-revision response | Check bytes, depth, transport and terminal completion before decoding | P1-C05 — NOT_RUN |
+| Disclosure through errors | Fixed failure messages and no raw prompt, response or secret | P1-C08 — NOT_RUN |
+| Tampered dependencies or evidence | Pinned locks, verified DevKit, audits, SBOM and candidate-bound evidence | P1-C09 — NOT_RUN |
+
+Applicable ASVS 5.0 review targets include V1.5.3 and V2.2.1 (strict input
+validation), V2.3.1 (terminal/semantic validation), and V8.3.1/V8.4.1 where a
+later authenticated tenant or effect boundary is used. The mapping is a plan,
+not verified coverage. The independent reviewer must confirm applicability.
+The owner-controlled scan configuration and policy remain external; neither
+an agent nor this repository can grant its own exception.

@@ -108,7 +108,8 @@ mandatory dependencies on them.
 | Draft fixture checks | See [local verification](docs/quality/DRAFT-VALIDATION.md) |
 | Runtime quality, security and performance | NOT_RUN |
 
-See the [admission plan](docs/quality/ADMISSION.md). Documentation and schema
+See the [admission plan](docs/quality/ADMISSION.md) and the proposed
+[P1 entry gate](docs/quality/P1-ENTRY-GATE.md). Documentation and schema
 validation are not runtime certification.
 
 ## Compatibility

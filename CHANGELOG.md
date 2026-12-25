@@ -7,6 +7,9 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Propose the P1 entry gate, including the named synthetic consumer, current
+  signed-release reuse review, native integer boundary and planned negative tests.
+
 - Establish the English v0.3.0 draft specifications, acceptance oracles and
   component ownership before runtime implementation.
 - Document the applicable KaririCode Specification and evidence requirements.
