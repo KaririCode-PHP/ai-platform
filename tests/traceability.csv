@@ -16,3 +16,4 @@ KC-AI-010-R09,KC-AI-010-T09,Unknown external usage retains reservation until aut
 KC-AI-010-R10,KC-AI-010-T10,Fractional micro-units rejected; overrun preserved and subsequent reservation denied,NOT_RUN
 KC-AI-010-R11,KC-AI-010-T11,Partial tool calls and exhausted streams cannot reach tool executor,NOT_RUN
 KC-AI-010-R12,KC-AI-010-T12,Missing final provider usage yields unknown accounting without guessed token counts,NOT_RUN
+KC-AI-010-R08,PLATFORM-NEG-08-UNICODE,Reject malformed Unicode before draft shape validation,SCHEMA_ONLY
