@@ -43,6 +43,9 @@ jobs:
         run: |
           curl --retry 3 --retry-all-errors --retry-max-time 60 --connect-timeout 10 --max-time 30 -fsSL "https://github.com/KaririCode-PHP/devkit/releases/download/v${KCODE_VERSION}/kcode.phar" -o "$RUNNER_TEMP/kcode.phar"
           echo "${KCODE_SHA256}  $RUNNER_TEMP/kcode.phar" | sha256sum -c -
+          php "$RUNNER_TEMP/kcode.phar" --no-docker init
+          composer audit --locked --working-dir=.kcode --abandoned=fail --no-plugins --no-scripts
+          php "$RUNNER_TEMP/kcode.phar" --no-docker secret:scan --self-test
           php "$RUNNER_TEMP/kcode.phar" --no-docker docs:lint
           php "$RUNNER_TEMP/kcode.phar" --no-docker secret:scan
           php "$RUNNER_TEMP/kcode.phar" --no-docker docs:examples:run --json

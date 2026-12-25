@@ -7,6 +7,11 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Accept the P1 entry gate, including the named synthetic consumer, current
+  signed-release reuse review, native integer boundary and planned negative tests.
+- Prepare the library manifest, dependency and DevKit locks, and Spec §31
+  root quality configurations without adding runtime classes.
+
 - Establish the English v0.3.0 draft specifications, acceptance oracles and
   component ownership before runtime implementation.
 - Document the applicable KaririCode Specification and evidence requirements.

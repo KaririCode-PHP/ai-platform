@@ -56,9 +56,9 @@ git clone https://github.com/KaririCode-PHP/ai-platform.git
 cd ai-platform
 ```
 
-While the initial proposal is under review, check out its pull request branch
-to access the draft files. The Composer manifest identifies the specification project for local tooling;
-it deliberately exports no runtime namespace.
+The pre-release library manifest and development locks prepare the accepted
+P1 slice. No runtime classes or published Composer package exist yet.
+The namespace is reserved for the future implementation.
 
 ## Usage
 
@@ -108,7 +108,8 @@ mandatory dependencies on them.
 | Draft fixture checks | See [local verification](docs/quality/DRAFT-VALIDATION.md) |
 | Runtime quality, security and performance | NOT_RUN |
 
-See the [admission plan](docs/quality/ADMISSION.md). Documentation and schema
+See the [admission plan](docs/quality/ADMISSION.md) and the accepted
+[P1 entry gate](docs/quality/P1-ENTRY-GATE.md). Documentation and schema
 validation are not runtime certification.
 
 ## Compatibility
