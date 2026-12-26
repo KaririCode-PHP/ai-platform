@@ -7,6 +7,7 @@ namespace KaririCode\AI\Platform\Tests\Unit\Budget;
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetLedger;
+use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
 use PHPUnit\Framework\TestCase;
 
@@ -16,7 +17,7 @@ final class BudgetLedgerTest extends TestCase
     {
         $reservation = self::reservation(ceiling: 0);
         foreach ([false, true, null, 1.0, 0.001, '0', -1] as $bad) {
-            self::assertNull(Reservation::create(tenant: 'a', id: 'r', invocation: 'i', currency: 'USD', priceRevision: 'v1', ceiling: $bad));
+            self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'v1'), id: 'r', invocation: 'i', ceiling: $bad));
             self::assertNull(BudgetEntry::commit($reservation, $bad));
         }
         $zero = BudgetEntry::commit($reservation, 0);
@@ -28,10 +29,10 @@ final class BudgetLedgerTest extends TestCase
     public function testIdentityBounds(): void
     {
         foreach (['usd', 'US', 'EURO', "USD\n"] as $currency) {
-            self::assertNull(Reservation::create(tenant: 'a', id: 'r', invocation: 'i', currency: $currency, priceRevision: 'v1', ceiling: 0));
+            self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: $currency, priceRevision: 'v1'), id: 'r', invocation: 'i', ceiling: 0));
         }
         foreach (['', "\xFF", str_repeat('a', 129)] as $bad) {
-            self::assertNull(Reservation::create(tenant: 'a', id: $bad, invocation: 'i', currency: 'USD', priceRevision: 'v1', ceiling: 1));
+            self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'v1'), id: $bad, invocation: 'i', ceiling: 1));
         }
         self::assertSame(128, mb_strlen(self::reservation(id: str_repeat('é', 128))->id, 'UTF-8'));
     }
@@ -98,7 +99,7 @@ final class BudgetLedgerTest extends TestCase
 
     private static function reservation(string $tenant = 'a', string $id = '1', string $invocation = 'i', string $currency = 'USD', string $price = 'v1', int $ceiling = 40): Reservation
     {
-        $request = Reservation::create(tenant: $tenant, id: $id, invocation: $invocation, currency: $currency, priceRevision: $price, ceiling: $ceiling);
+        $request = Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: $currency, priceRevision: $price), id: $id, invocation: $invocation, ceiling: $ceiling);
         self::assertNotNull($request);
 
         return $request;
@@ -106,6 +107,6 @@ final class BudgetLedgerTest extends TestCase
 
     private static function ledger(int $limit = 100, int $spent = 0, int $reserved = 0, bool $blocked = false): BudgetLedger
     {
-        return new BudgetLedger(tenant: 'a', currency: 'USD', priceRevision: 'v1', limit: $limit, spent: $spent, reserved: $reserved, blocked: $blocked);
+        return new BudgetLedger(scope: new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'v1'), limit: $limit, spent: $spent, reserved: $reserved, blocked: $blocked);
     }
 }

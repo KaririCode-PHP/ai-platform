@@ -6,6 +6,7 @@ declare(strict_types=1);
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetLedger;
+use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
 
@@ -32,31 +33,31 @@ function connectBudget(string $dsn): PDO
 
 function budgetRequest(string $tenant, string $id): Reservation
 {
-    return Reservation::create(tenant: $tenant, id: $id, invocation: 'call-' . $id, currency: 'USD', priceRevision: 'one', ceiling: 60);
+    return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), id: $id, invocation: 'call-' . $id, ceiling: 60);
 }
 
 function budgetWrite(string $dsn, BudgetEntry $next, bool $abort = false): BudgetDecision
 {
     $db = connectBudget($dsn);
     $request = $next->reservation;
-    $key = [$request->tenant, $request->id];
+    $key = [$request->scope->tenant, $request->id];
     $db->beginTransaction();
 
     try {
         // Acquire the account lock before reading any reservation, including a missing one.
         $lock = $db->prepare('UPDATE proof_account SET blocked=blocked WHERE tenant=?');
-        $lock->execute([$request->tenant]);
+        $lock->execute([$request->scope->tenant]);
         verifyBudget(1 === $lock->rowCount(), 'missing tenant');
         $account = $db->prepare('SELECT spent, reserved, blocked FROM proof_account WHERE tenant=?');
-        $account->execute([$request->tenant]);
+        $account->execute([$request->scope->tenant]);
         [$spent, $reserved, $blocked] = $account->fetch(PDO::FETCH_NUM);
-        $ledger = new BudgetLedger(tenant: $request->tenant, currency: 'USD', priceRevision: 'one', limit: 100, spent: (int) $spent, reserved: (int) $reserved, blocked: (bool) $blocked);
+        $ledger = new BudgetLedger(scope: new BudgetScope(tenant: $request->scope->tenant, currency: 'USD', priceRevision: 'one'), limit: 100, spent: (int) $spent, reserved: (int) $reserved, blocked: (bool) $blocked);
         $read = $db->prepare('SELECT * FROM proof_entry WHERE tenant=? AND id=?');
         $read->execute($key);
         $row = $read->fetch(PDO::FETCH_ASSOC);
         $current = null;
         if (false !== $row) {
-            $stored = Reservation::create(tenant: $row['tenant'], id: $row['id'], invocation: $row['invocation'], currency: $row['currency'], priceRevision: $row['price'], ceiling: (int) $row['ceiling']);
+            $stored = Reservation::create(scope: new BudgetScope(tenant: $row['tenant'], currency: $row['currency'], priceRevision: $row['price']), id: $row['id'], invocation: $row['invocation'], ceiling: (int) $row['ceiling']);
             $current = match (BudgetState::from($row['state'])) {
                 BudgetState::Reserved => BudgetEntry::reserve($stored),
                 BudgetState::HeldUnknown => BudgetEntry::hold($stored),
@@ -68,7 +69,7 @@ function budgetWrite(string $dsn, BudgetEntry $next, bool $abort = false): Budge
         if (BudgetDecision::Apply === $decision) {
             if (null === $current) {
                 $db->prepare('INSERT INTO proof_entry VALUES (?,?,?,?,?,?,?,NULL)')->execute([
-                    ...$key, $request->invocation, $request->currency, $request->priceRevision, $request->ceiling, $next->state->value,
+                    ...$key, $request->invocation, $request->scope->currency, $request->scope->priceRevision, $request->ceiling, $next->state->value,
                 ]);
             } else {
                 $db->prepare('UPDATE proof_entry SET state=?, actual=? WHERE tenant=? AND id=?')->execute([$next->state->value, $next->actual, ...$key]);
@@ -82,7 +83,7 @@ function budgetWrite(string $dsn, BudgetEntry $next, bool $abort = false): Budge
                 BudgetState::Released, BudgetState::Committed => -$request->ceiling,
             };
             $db->prepare('UPDATE proof_account SET spent=spent+?, reserved=reserved+?, blocked=? WHERE tenant=?')
-                ->execute([$next->actual ?? 0, $delta, (int) ($blocked || $next->overrun()), $request->tenant]);
+                ->execute([$next->actual ?? 0, $delta, (int) ($blocked || $next->overrun()), $request->scope->tenant]);
         }
         $db->commit();
 

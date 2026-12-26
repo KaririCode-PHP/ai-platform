@@ -14,9 +14,7 @@ namespace KaririCode\AI\Platform\Budget;
 final readonly class BudgetLedger
 {
     public function __construct(
-        private string $tenant,
-        private string $currency,
-        private string $priceRevision,
+        private BudgetScope $scope,
         private int $limit,
         private int $spent,
         private int $reserved,
@@ -26,7 +24,7 @@ final readonly class BudgetLedger
     public function decide(BudgetEntry $next, ?BudgetEntry $current): BudgetDecision
     {
         $request = $next->reservation;
-        if ($request->tenant !== $this->tenant || $request->currency !== $this->currency) {
+        if ($request->scope->tenant !== $this->scope->tenant || $request->scope->currency !== $this->scope->currency) {
             return BudgetDecision::Denied;
         }
         if (null === $current) {
@@ -47,7 +45,7 @@ final readonly class BudgetLedger
 
     private function admit(BudgetEntry $next): BudgetDecision
     {
-        if (BudgetState::Reserved !== $next->state || $this->blocked || $this->priceRevision !== $next->reservation->priceRevision) {
+        if (BudgetState::Reserved !== $next->state || $this->blocked || $this->scope->priceRevision !== $next->reservation->scope->priceRevision) {
             return BudgetDecision::Denied;
         }
 

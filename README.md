@@ -58,7 +58,7 @@ cd ai-platform
 
 The pre-release library manifest and development locks prepare the accepted
 P1 slice. The bounded structured-response chat boundary is under development. See the
-[P1 pipeline review](docs/quality/P1-CHAT-PIPELINE.md). No admitted
+[P1 pipeline review](docs/quality/P1-CHAT-PIPELINE.md). The [P2 budget experiment](docs/quality/P2-BUDGET-EXPERIMENT.md) exercises internal reservation decisions under contention. No admitted
 runtime package or published Composer package exists yet.
 
 ## Usage

@@ -8,34 +8,32 @@ namespace KaririCode\AI\Platform\Budget;
 final readonly class Reservation
 {
     private function __construct(
-        public string $tenant,
+        public BudgetScope $scope,
         public string $id,
         public string $invocation,
-        public string $currency,
-        public string $priceRevision,
         public int $ceiling,
     ) {}
 
     /** Currency membership and the price catalog are checked by the host. */
-    public static function create(string $tenant, string $id, string $invocation, string $currency, string $priceRevision, mixed $ceiling): ?self
+    public static function create(BudgetScope $scope, string $id, string $invocation, mixed $ceiling): ?self
     {
-        if (!\is_int($ceiling) || $ceiling < 0 || 1 !== preg_match('/^[A-Z]{3}$/D', $currency)) {
+        if (!\is_int($ceiling) || $ceiling < 0 || 1 !== preg_match('/^[A-Z]{3}$/D', $scope->currency)) {
             return null;
         }
 
-        foreach ([$tenant, $id, $invocation, $priceRevision] as $identifier) {
+        foreach ([$scope->tenant, $id, $invocation, $scope->priceRevision] as $identifier) {
             if ('' === $identifier || !mb_check_encoding($identifier, 'UTF-8') || mb_strlen($identifier, 'UTF-8') > 128) {
                 return null;
             }
         }
 
-        return new self(tenant: $tenant, id: $id, invocation: $invocation, currency: $currency, priceRevision: $priceRevision, ceiling: $ceiling);
+        return new self(scope: $scope, id: $id, invocation: $invocation, ceiling: $ceiling);
     }
 
     public function matches(self $other): bool
     {
-        return $this->tenant === $other->tenant && $this->id === $other->id
-            && $this->invocation === $other->invocation && $this->currency === $other->currency
-            && $this->priceRevision === $other->priceRevision && $this->ceiling === $other->ceiling;
+        return $this->scope->tenant === $other->scope->tenant && $this->id === $other->id
+            && $this->invocation === $other->invocation && $this->scope->currency === $other->scope->currency
+            && $this->scope->priceRevision === $other->scope->priceRevision && $this->ceiling === $other->ceiling;
     }
 }
