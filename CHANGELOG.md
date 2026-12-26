@@ -4,6 +4,8 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+
+- Exercise every byte split of UTF-8 and escaped surrogate pairs across interleaved proposals.
 - Preserve individually observed final usage and output overruns without changing NEG-07 null accounting counts or unknown charge handling.
 - Compose bounded interleaved argument buffers with cumulative stream capacity and all-or-nothing terminal parsing.
 - Verify the signed DevKit tag and build provenance with a SHA-256-pinned independent CLI before any development gate.

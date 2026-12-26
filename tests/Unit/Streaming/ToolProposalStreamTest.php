@@ -165,4 +165,26 @@ final class ToolProposalStreamTest extends TestCase
     {
         return new ToolProposalStream(maxBytes: 8, maxEvents: 4, proposalLimits: new ToolProposalLimits(count: 2, argumentBytes: 2), deadlineNanoseconds: 10);
     }
+
+    public function testEveryByteSplitPreservesUnicodeAndSlotIsolation(): void
+    {
+        $json = '{"city":"São Luís","symbol":"\uD83D\uDE80"}';
+        $size = strlen($json);
+        for ($cut = 1; $cut < $size; ++$cut) {
+            $stream = new ToolProposalStream(
+                maxBytes: $size + 3,
+                maxEvents: 4,
+                proposalLimits: new ToolProposalLimits(count: 2, argumentBytes: $size),
+                deadlineNanoseconds: 4,
+            );
+            $stream->append(slot: 0, fragment: substr($json, 0, $cut), bytes: $cut, nowNanoseconds: 0);
+            $stream->append(slot: 1, fragment: '{}', bytes: 2, nowNanoseconds: 1);
+            $stream->append(slot: 0, fragment: substr($json, $cut), bytes: $size - $cut, nowNanoseconds: 2);
+            $result = $stream->finish(outcome: ProviderOutcome::Completed, bytes: 1, nowNanoseconds: 3);
+
+            self::assertSame(['city' => 'São Luís', 'symbol' => "\u{1F680}"], $result[0]->members);
+            self::assertSame([], $result[1]->members);
+            self::assertBuffersReleased($stream);
+        }
+    }
 }
