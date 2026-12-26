@@ -6,6 +6,7 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Development\ChatCompletionsStream;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Streaming\StreamBudget;
@@ -50,10 +51,13 @@ function checkProbe(bool $condition): void
     }
 }
 
+require __DIR__ . '/ChatCompletionsStream.php';
+$chat = str_starts_with($scenario, 'chat_');
+$reply = null;
 $resolver = new MapServiceResolver();
 $resolver->register('fixture', new ServiceEndpoint(host: '127.0.0.1', port: (int) $port, protocol: Protocol::Sse, tls: false));
 $transports = new TransportRegistry();
-$transports->registerStreamingTransport(new SseTransport(maxPostResponseBytes: 512));
+$transports->registerStreamingTransport(new SseTransport(maxPostResponseBytes: $chat ? 8192 : 512));
 $limiter = new FakeRateLimiter('local_limit' === $scenario ? 0 : 1);
 $breaker = new FakeCircuitBreaker('local_open' === $scenario ? new Rejection(7) : null);
 $logs = [];
@@ -69,7 +73,9 @@ $client = ServiceClientFactory::create()->withResolver($resolver)->withTransport
     ->addGlobalStreamInterceptor(TracingInterceptor::w3c())
     ->addGlobalStreamInterceptor(new StreamCircuitBreakerBridge($breaker))
     ->build();
-$request = ServiceRequest::ssePost(service: 'fixture', path: '/stream', payload: ['stream' => true]);
+$request = $chat
+    ? ChatCompletionsStream::request(service: 'fixture', model: 'test-small', prompt: 'Olá', includeUsage: 'chat_local' !== $scenario)
+    : ServiceRequest::ssePost(service: 'fixture', path: '/stream', payload: ['stream' => true]);
 
 $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
 $db->executeStatement(file_get_contents(dirname(__DIR__, 2) . '/resources/database/budget.sql'));
@@ -79,8 +85,9 @@ $scope = new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'one');
 $reservation = Reservation::create(scope: $scope, id: 'r', invocation: 'call', ceiling: 60);
 checkProbe(null !== $reservation && BudgetDecision::Apply === $store->apply('a', BudgetEntry::reserve($reservation)));
 
-$budget = new StreamBudget(maxBytes: 256, maxEvents: 4, deadlineNanoseconds: hrtime(true) + 3_000_000_000);
+$budget = new StreamBudget(maxBytes: $chat ? 4096 : 256, maxEvents: $chat ? 16 : 4, deadlineNanoseconds: hrtime(true) + 3_000_000_000);
 $usage = new StreamUsage();
+$adapter = $chat ? new ChatCompletionsStream($budget, $usage) : null;
 $status = 'interrupted';
 $done = false;
 $reported = false;
@@ -94,6 +101,11 @@ try {
         }
         $trace ??= $event->metadata['trace_id'] ?? null;
         checkProbe(is_string($trace) && $trace === $event->metadata['trace_id']);
+        if (null !== $adapter) {
+            checkProbe('message' === $event->metadata['event_type']);
+            $adapter->accept($event->body, hrtime(true));
+            continue;
+        }
         $budget->observe(strlen($event->body), hrtime(true));
         if ($done || 'message' !== $event->metadata['event_type']) {
             throw InvalidProviderResponseException::rejected();
@@ -114,7 +126,12 @@ try {
             throw InvalidProviderResponseException::rejected();
         }
     }
-    $budget->finish(hrtime(true));
+    if (null !== $adapter && !$localDenial) {
+        $reply = $adapter->finish(hrtime(true));
+        $done = true;
+    } else {
+        $budget->finish(hrtime(true));
+    }
     $status = $localDenial ? 'local_limit' : ($done ? 'complete' : 'interrupted');
 } catch (CircuitOpenException $failure) {
     checkProbe(7 === $failure->retryAfterSeconds);
@@ -148,4 +165,9 @@ checkProbe(($localDenial ? 0 : 1) === $breaker->successes + count($breaker->fail
 checkProbe([($localDenial ? 'released' : 'held_unknown'), null] === $db->executeQuery('SELECT state, actual_micros FROM kc_ai_reservation')->fetchNumeric());
 checkProbe(($localDenial ? 0 : 60) === $db->executeQuery('SELECT reserved_micros FROM kc_ai_budget')->fetchOne());
 checkProbe(BudgetDecision::Replay === $store->apply('a', BudgetEntry::reserve($reservation)));
-echo json_encode([$status, $result->inputTokens, $result->outputTokens, $logs[0]['outcome']], JSON_THROW_ON_ERROR);
+$summary = [$status, $result->inputTokens, $result->outputTokens, $logs[0]['outcome']];
+if ($chat) {
+    $summary[] = $reply?->outcome->value;
+    $summary[] = $reply?->body;
+}
+echo json_encode($summary, JSON_THROW_ON_ERROR);

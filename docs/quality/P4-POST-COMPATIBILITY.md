@@ -55,3 +55,30 @@ SQLite and normal and optimized Python. This exercise does not admit a
 release, production credentials, provider-specific parsing, remote
 cancellation, TLS, shared quota storage or monetary settlement.
 See the [reuse review](AI-REUSE-REVIEW.md).
+
+## Chat Completions text adapter
+
+The same command runs 22 additional cases (40 total). The development
+adapter in `tools/p4/ChatCompletionsStream.php` builds a ServiceRequest
+for POST /v1/chat/completions and accepts normalized SSE message data.
+It is isolated from the public ChatProvider interface until dependency
+admission. See the [streaming event reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events).
+
+One instance consumes one text choice at index zero. The fixture checks
+the outgoing message and both usage request profiles. Configure the profile
+before sending. Never retry a billable POST to negotiate an option.
+The first chunk establishes a stream ID and model label within the trusted
+transport. Neither field authenticates the endpoint. The host owns model
+authorization, prompt limits, reservation and output limits.
+
+Only stop followed by DONE and clean exhaustion exposes assembled text.
+Refusal, filtering, length exhaustion and missing DONE expose no text.
+The transport log records generator exhaustion independently of model
+completion. A final usage block already received before disconnect can
+still provide token observations. Missing counts remain unknown. No token
+report releases a charge. Multiple choices, tool calls, mismatched totals
+and changes to the stream identity are rejected.
+
+Local PHP 8.5.14 and Python normal and optimized runs used loopback HTTP
+and synthetic responses only. No live inference, API credentials, TLS,
+provider-specific extensions or production readiness are demonstrated.

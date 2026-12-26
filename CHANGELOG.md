@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+- Exercise a development-only Chat Completions text stream adapter with 22 additional loopback cases.
 - Distinguish local stream refusal from remote rejection in the P4 budget and transport probe.
 - Verify the Service Client stream and unary interceptor boundary and record the four-package reuse review.
 - Reuse Composer PSR-4 loading and Service Client error codes in the P4 experiment.
