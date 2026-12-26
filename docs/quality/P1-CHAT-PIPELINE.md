@@ -58,9 +58,9 @@ The pinned Python Draft 2020-12 validator uses exact decimal parsing, rejects
 duplicate decoded names and invalid Unicode scalars, and applies the explicit
 native-integer and category restrictions. The deterministic generator adds 643
 unique cases (129 success, 440 schema rejection, 74 semantic rejection) to the
-30 hand-written controls. Both the schema decoder and the full PHP pipeline
-exercise all 673 bodies. Cases cover all integers from 0 to 100, boundary
-violations, decimal/exponent lexemes, escaped names, Unicode code-point lengths,
+34 hand-written controls. Both the schema decoder and the full PHP pipeline
+exercise all 677 bodies. Cases cover all integers from 0 to 100, boundary
+violations, decimal/exponent lexemes including exponents outside the decimal parser range, escaped names, Unicode code-point lengths,
 malformed strings, and unknown authority-shaped fields. Regenerate/check with
 `python tools/generate-p1-corpus.py --check` in the pinned oracle environment.
 This is evidence for the admitted subset, not general JSON Schema equivalence.
@@ -85,7 +85,7 @@ latency is made.
 | P1-C03 | request capture, nested aliases and invalid values | Immutable request/result isolation |
 | P1-C04 / C06 | same raw vectors as independent Python draft/lexical oracle | Actual strict parser and schema |
 | P1-C05 | transport, bounds, terminal, schema and semantic assertions | First failure prevents valid result |
-| P1-C07 | fixture oracle plus PHP actual pipeline | 673 unique raw vectors across schema and complete pipeline |
+| P1-C07 | fixture oracle plus PHP actual pipeline | 677 unique raw vectors across schema and complete pipeline |
 | P1-C08 | model-proposed authority, fixed fault messages and no chained errors | Local tests; no claim of independent security admission |
 | P1-C09 | DevKit exact candidate gates and admission | Pending |
 

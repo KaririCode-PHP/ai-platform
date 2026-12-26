@@ -148,5 +148,25 @@
     "id": "trailing",
     "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15}} {}",
     "gate": "schema"
+  },
+  {
+    "id": "exponent-positive",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":1e999999999999999999999}}",
+    "gate": "schema"
+  },
+  {
+    "id": "exponent-negative",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":1e-999999999999999999999}}",
+    "gate": "schema"
+  },
+  {
+    "id": "zero-exponent",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":0e999999999999999999999}}",
+    "gate": "schema"
+  },
+  {
+    "id": "negative-zero-integer",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-0}}",
+    "gate": "success"
   }
 ]

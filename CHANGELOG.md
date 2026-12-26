@@ -7,6 +7,8 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Reject out-of-range decimal exponents in the P1 reference checker and cover signed integer zero.
+
 - Preserve Unicode validation and enforce corpus checks under optimized Python.
 
 - Implement the P1 synchronous chat boundary with explicit capability refusal,

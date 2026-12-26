@@ -1,5 +1,5 @@
 """Draft 2020-12 plus native integer restrictions; never execute model output."""
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import json
 from pathlib import Path
 from jsonschema import Draft202012Validator
@@ -24,7 +24,7 @@ def verdict(raw):
     try:
         value = json.loads(raw, object_pairs_hook=object_without_duplicates,
                            parse_float=Decimal, parse_constant=reject_constant)
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError, InvalidOperation):
         return "schema"
     # Python accepts unpaired UTF-16 surrogate escapes; the strict reader
     # requires valid Unicode scalar values. Reject these independently.
