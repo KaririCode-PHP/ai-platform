@@ -97,6 +97,43 @@ final class TextStreamTest extends TestCase
         TextStream::payload(model: $model, prompt: 'x', maxOutputTokens: $maxTokens);
     }
 
+    public function testMinimumOutputCeilingIsAccepted(): void
+    {
+        self::assertSame(1, TextStream::payload(model: 'test-small', prompt: 'x', maxOutputTokens: 1)['max_tokens']);
+    }
+
+    public function testCumulativeOutputMayRepeatAndBeOmittedTemporarily(): void
+    {
+        $usage = new StreamUsage();
+        $stream = self::stream($usage);
+        self::feed($stream, [...self::prefix(),
+            ['message_delta', '{"type":"message_delta","delta":{},"usage":{"output_tokens":1}}'],
+            ['message_delta', '{"type":"message_delta","delta":{},"usage":{"input_tokens":2}}'],
+            ['message_delta', self::DELTA],
+            ['message_stop', self::DONE],
+        ]);
+        self::assertSame(ProviderOutcome::Completed, $stream->finish(2)->outcome);
+        $counts = $usage->finish();
+        self::assertSame(2, $counts->inputTokens);
+        self::assertSame(3, $counts->outputTokens);
+    }
+
+    public function testParserDepthBoundaryClosesOriginalHostBudgetOnRejection(): void
+    {
+        $budget = new StreamBudget(maxBytes: 8192, maxEvents: 30, deadlineNanoseconds: 100);
+        $stream = self::stream(new StreamUsage(), $budget);
+        $accepted = '{"type":"ping","metadata":' . str_repeat('[', 15) . '0' . str_repeat(']', 15) . '}';
+        $rejected = '{"type":"ping","metadata":' . str_repeat('[', 16) . '0' . str_repeat(']', 16) . '}';
+        $stream->accept(eventType: 'ping', data: $accepted, now: 1);
+        try {
+            $stream->accept(eventType: 'ping', data: $rejected, now: 2);
+            self::fail('Over-depth event accepted.');
+        } catch (InvalidProviderResponseException) {
+            $this->expectException(InvalidProviderResponseException::class);
+            $budget->observe(0, 3);
+        }
+    }
+
     public function testEmptyExpectedModelRefused(): void
     {
         $this->expectException(InvalidResponsePolicyException::class);
