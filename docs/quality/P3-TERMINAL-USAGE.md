@@ -25,10 +25,24 @@ does not yet prove this wiring on a live request path.
 
 | Requirement | Development evidence | Remaining integration evidence |
 | --- | --- | --- |
-| KC-AI-010-R12/T12 | Missing/malformed and partial final count, valid zero, maximum count and output overrun | Real provider terminal correlation and duplicate final blocks |
+| KC-AI-010-R12/T12 | Missing/malformed and partial final count, valid zero, maximum count and output overrun | Live adapter correlation and duplicate block handling |
 | KC-AI-009-R05/T05 | No conversion of an absent count to zero | Interrupted network stream and observability integration |
 | KC-AI-010-R09/T09 | Existing ledger composition with held unknown | Actual durable settlement, receipt authorization and recovery |
 
 Tests: `tests/Unit/Streaming/TerminalUsageTest.php`. Full acceptance
 oracles remain NOT_RUN. No public contract, exception allocation,
 transport, pricing engine or telemetry backend is introduced.
+
+### Single-use report collection
+
+Use one internal `StreamUsage` per correlated stream. The adapter counts
+each event against the host budget before calling `recordFinal` for a
+provider-designated final block. Call `finish` once at termination, even
+when no report arrived. Missing usage remains unknown. A malformed or
+second block permanently invalidates collection, including identical
+duplicates and reports with two missing counts. On rejection retain the
+charge reservation pending reconciliation. This collector does not
+authorize settlement or correlate network events.
+
+`tests/Unit/Streaming/StreamUsageTest.php` covers local state transitions.
+Live transport and ledger integration remain NOT_RUN.
