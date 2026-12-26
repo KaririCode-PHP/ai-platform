@@ -138,28 +138,28 @@ final class TextStream
     private function report(JsonObject $report): void
     {
         $fields = $report->members;
-        $input = $fields['prompt_tokens'] ?? null;
-        $output = $fields['completion_tokens'] ?? null;
         $total = $fields['total_tokens'] ?? null;
         if (null !== $total) {
             if (!\is_int($total) || $total < 0) {
                 throw InvalidProviderResponseException::rejected();
             }
-            self::checkCount($input, $total);
-            self::checkCount($output, $total);
-            if (\is_int($input) && \is_int($output) && $input !== $total - $output) {
+            $input = self::boundedCount($fields['prompt_tokens'] ?? null, $total);
+            $output = self::boundedCount($fields['completion_tokens'] ?? null, $total);
+            if (null !== $input && null !== $output && $input !== $total - $output) {
                 throw InvalidProviderResponseException::rejected();
             }
         }
-        $this->usage->recordFinal($input, $output);
+        $this->usage->recordFinal($fields['prompt_tokens'] ?? null, $fields['completion_tokens'] ?? null);
         $this->reported = true;
     }
 
-    private static function checkCount(mixed $count, int $total): void
+    private static function boundedCount(mixed $count, int $total): ?int
     {
-        if (null !== $count && (!\is_int($count) || $count > $total)) {
+        if (null !== $count && (!\is_int($count) || $count < 0 || $count > $total)) {
             throw InvalidProviderResponseException::rejected();
         }
+
+        return $count;
     }
 
     private static function label(mixed $value): string
