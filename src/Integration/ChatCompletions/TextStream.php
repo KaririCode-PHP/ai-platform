@@ -149,9 +149,8 @@ final class TextStream
     private function report(JsonObject $report): void
     {
         $fields = $report->members;
-        $total = $fields['total_tokens'] ?? null;
-        if (null !== $total) {
-            $this->verifyTotal($report, $total);
+        if (isset($fields['total_tokens'])) {
+            $this->verifyTotal($report, $fields['total_tokens']);
         }
         $this->usage->recordFinal($fields['prompt_tokens'] ?? null, $fields['completion_tokens'] ?? null);
         $this->reported = true;
