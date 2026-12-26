@@ -7,6 +7,9 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Exercise the Serializer integration and fail-closed response precedence on clean checkouts.
+- Add an isolated P2 budget reservation and settlement experiment with competing SQLite connections.
+
 - Reject out-of-range decimal exponents in the P1 reference checker and cover signed integer zero.
 
 - Preserve Unicode validation and enforce corpus checks under optimized Python.
