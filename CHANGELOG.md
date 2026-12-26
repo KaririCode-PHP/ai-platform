@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+- Distinguish local stream refusal from remote rejection in the P4 budget and transport probe.
 - Verify the Service Client stream and unary interceptor boundary and record the four-package reuse review.
 - Reuse Composer PSR-4 loading and Service Client error codes in the P4 experiment.
 - Exercise bounded POST event streams against the Service Client candidate and SQLite in a loopback development probe.

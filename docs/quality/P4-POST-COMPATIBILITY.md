@@ -1,15 +1,15 @@
 # P4 POST stream compatibility experiment
 
 ADR-002 assigns HTTP to Service Client. This development probe targets
-[Service Client #15](https://github.com/KaririCode-PHP/service-client/pull/15)
-at `575e11c756bd33e41c2efa65fa900f93d8166933`. No Composer runtime dependency changes.
+[Service Client #16](https://github.com/KaririCode-PHP/service-client/pull/16)
+at `9fa756a687dcb6a3186aacaa152f999b44989ada`. No Composer runtime dependency changes.
 
 With AI Platform development dependencies installed, PHP 8.5 with PDO SQLite,
 Python 3.12 and a trusted checkout of that exact Service Client revision,
 run from the AI Platform repository root:
 
 ```sh
-test "$(git -C ../service-client rev-parse HEAD)" = 575e11c756bd33e41c2efa65fa900f93d8166933 &&
+test "$(git -C ../service-client rev-parse HEAD)" = 9fa756a687dcb6a3186aacaa152f999b44989ada &&
 python3 -O tools/p4/check.py php ../service-client
 ```
 
@@ -24,31 +24,34 @@ count (4) are separate limits. The idle timeout and observed event
 deadline cannot interrupt a blocked process. The test runner provides
 an outer process timeout.
 
-Local development result on PHP 8.5.14 with Composer ClassLoader 2.8.12 with local source mappings
-and SQLite: 14 cases passed in both Python modes. Controls include a
-zero output count, missing usage, interrupted delivery, duplicate usage,
-wrong correlation, data after usage or termination, malformed count,
-duplicate JSON key, three independent capacity limits, HTTP 503 and
-incorrect media type. The wrong-media fixture expects the shared ScCode::TransportError
-category. That code alone cannot identify a media-type failure. Every case retains the original ceiling and rejects
-redispatch on reservation replay. Only complete transcripts return usage.
+## Stream policy and accounting evidence
 
-This is a transport composition experiment. The dialect is synthetic.
-Production provider mapping, TLS, credentials, hard cancellation,
-preservation of provisional observations after interruption, durable
-telemetry, PostgreSQL and monetary settlement remain unverified here.
-The candidate requires independent release admission before runtime use.
+The probe registers the Service Client stream logging, rate, authentication,
+idle timeout, tracing and manual breaker policies. Contract implementations
+are the candidate's test doubles. No production quota or breaker state is
+used. Unary authentication and retry remain enabled as negative controls.
+Each actual POST must carry the synthetic stream marker and a trace header,
+without the unary marker. The receiver counts requests independently.
+The PHP process checks trace continuity, the log field allowlist, the
+permit outcome count and SQLite state.
 
-## Interceptor isolation
+| Scenario | POST count | Reservation |
+| --- | ---: | --- |
+| Local limiter or open circuit before the first dispatch | 0 | Released |
+| Remote 401, 429 or 503 | 1 | Held unknown |
+| Normal, missing or interrupted usage | 1 | Held unknown |
+| Duplicate, malformed, uncorrelated, late or out-of-order data | 1 | Held unknown |
+| Event, decoded byte or raw byte limit, or wrong media type | 1 | Held unknown |
 
-The fixture now registers the shared unary AuthInterceptor and RetryInterceptor
-(three attempts). It sends one explicit, non-secret marker via ServiceRequest.
-Each loopback request must contain exactly one explicit marker and no marker
-from the unary auth callback. The 503 case still requires exactly one POST.
-Removing the explicit marker or injecting the unary marker fails the normal
-case even when usage is correct. No credentials or model traffic are involved.
+The local 429 is a synthetic response from RateLimiterBridge with trusted
+rate_limited metadata. Remote HTTP status alone never releases funds.
+These rules depend on one attempt with a known interceptor order and
+no earlier dispatch. Replaying the reservation never permits a second send.
+A cancelled log can reflect a consumer stopping on a local refusal.
+Only a complete transcript can emit authoritative counts.
 
-ServiceClient::stream routes through InterceptorPipeline::executeStream.
-Only StreamInterceptor implementations participate there. Unary logging,
-authentication, retry, circuit breaking and rate limiting cannot be assumed
-on this path. See the [reuse review](AI-REUSE-REVIEW.md) before live traffic.
+18 cases passed locally on PHP 8.5.14 with a source-mapped Composer loader,
+SQLite and normal and optimized Python. This exercise does not admit a
+release, production credentials, provider-specific parsing, remote
+cancellation, TLS, shared quota storage or monetary settlement.
+See the [reuse review](AI-REUSE-REVIEW.md).
