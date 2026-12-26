@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+- Verify the signed DevKit tag and build provenance with a SHA-256-pinned independent CLI before any development gate.
 - Bound cumulative normalized stream bytes and events, including empty events, with absorbing deadline or cancellation failure.
 - Add an internal P3 terminal usage observation that preserves missing counts, real zero and output overruns without authorizing monetary settlement.
 
