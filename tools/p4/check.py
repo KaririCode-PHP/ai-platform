@@ -29,7 +29,10 @@ CASES = {
 
 class Fixture(BaseHTTPRequestHandler):
     def do_POST(self):
-        self.server.requests.append((self.path, self.headers.get_content_type(),
+        # Only record marker checks, never request headers or credentials.
+        markers_ok = (self.headers.get_all("X-Probe-Request") == ["explicit"]
+                      and "X-Probe-Unary" not in self.headers)
+        self.server.requests.append((markers_ok, self.path, self.headers.get_content_type(),
                                      json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
         self.send_response(503 if name == "unavailable" else 200)
         self.send_header("Content-Type", "text/plain" if name == "wrong_media" else "text/event-stream")
@@ -51,6 +54,6 @@ for name, (body, outcome) in CASES.items():
             server.shutdown()
             thread.join()
         expected = [outcome, 3, 0] if name == "normal" else [outcome, None, None]
-        if server.requests != [("/stream", "application/json", {"stream": True})] or json.loads(result.stdout) != expected:
+        if server.requests != [(True, "/stream", "application/json", {"stream": True})] or json.loads(result.stdout) != expected:
             raise AssertionError((name, server.requests, result.stdout))
         print("PASS", name)

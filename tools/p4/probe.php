@@ -16,6 +16,8 @@ use KaririCode\Database\ValueObject\ConnectionParams;
 use KaririCode\Serializer\Core\StrictJsonReader;
 use KaririCode\Serializer\Exception\MalformedPayloadException;
 use KaririCode\Serializer\ValueObject\JsonObject;
+use KaririCode\ServiceClient\Core\Interceptor\AuthInterceptor;
+use KaririCode\ServiceClient\Core\Interceptor\RetryInterceptor;
 use KaririCode\ServiceClient\Core\MapServiceResolver;
 use KaririCode\ServiceClient\Core\ServiceClientFactory;
 use KaririCode\ServiceClient\Core\Transport\SseTransport;
@@ -41,8 +43,13 @@ $resolver = new MapServiceResolver();
 $resolver->register('fixture', new ServiceEndpoint(host: '127.0.0.1', port: (int) $port, protocol: Protocol::Sse, tls: false));
 $transports = new TransportRegistry();
 $transports->registerStreamingTransport(new SseTransport(maxPostResponseBytes: 512));
-$client = ServiceClientFactory::create()->withResolver($resolver)->withTransports($transports)->build();
-$request = ServiceRequest::ssePost(service: 'fixture', path: '/stream', payload: ['stream' => true])->withTimeout(2.0);
+$client = ServiceClientFactory::create()->withResolver($resolver)->withTransports($transports)
+    ->addGlobalInterceptor(AuthInterceptor::custom(static fn(ServiceRequest $unused): array => ['X-Probe-Unary' => 'unexpected']))
+    ->addGlobalInterceptor(new RetryInterceptor(maxAttempts: 3))
+    ->build();
+$request = ServiceRequest::ssePost(service: 'fixture', path: '/stream', payload: ['stream' => true])
+    ->withHeaders(['X-Probe-Request' => 'explicit'])
+    ->withTimeout(2.0);
 
 $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
 $db->executeStatement(file_get_contents(dirname(__DIR__, 2) . '/resources/database/budget.sql'));

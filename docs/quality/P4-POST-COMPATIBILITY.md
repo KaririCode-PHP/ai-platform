@@ -38,3 +38,17 @@ Production provider mapping, TLS, credentials, hard cancellation,
 preservation of provisional observations after interruption, durable
 telemetry, PostgreSQL and monetary settlement remain unverified here.
 The candidate requires independent release admission before runtime use.
+
+## Interceptor isolation
+
+The fixture now registers the shared unary AuthInterceptor and RetryInterceptor
+(three attempts). It sends one explicit, non-secret marker via ServiceRequest.
+Each loopback request must contain exactly one explicit marker and no marker
+from the unary auth callback. The 503 case still requires exactly one POST.
+Removing the explicit marker or injecting the unary marker fails the normal
+case even when usage is correct. No credentials or model traffic are involved.
+
+ServiceClient::stream routes through InterceptorPipeline::executeStream.
+Only StreamInterceptor implementations participate there. Unary logging,
+authentication, retry, circuit breaking and rate limiting cannot be assumed
+on this path. See the [reuse review](AI-REUSE-REVIEW.md) before live traffic.
