@@ -7,6 +7,14 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Implement the P1 synchronous chat boundary with explicit capability refusal,
+  immutable structured results, host-owned response limits and four ordered
+  validation gates. No live provider adapter or model-directed effects.
+
+- Implement the bounded P1 structured-response schema gate using the official
+  strict reader, fixed failure codes and independent synthetic test vectors.
+  This is a partial runtime slice, not release admission.
+
 - Accept the P1 entry gate, including the named synthetic consumer, current
   signed-release reuse review, native integer boundary and planned negative tests.
 - Prepare the library manifest, dependency and DevKit locks, and Spec §31

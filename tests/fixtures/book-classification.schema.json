@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["classification"],
+  "properties": {
+    "classification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["category", "confidence"],
+      "properties": {
+        "category": {"type": "string", "minLength": 1, "maxLength": 32},
+        "confidence": {"type": "integer", "minimum": 0, "maximum": 100}
+      }
+    }
+  }
+}

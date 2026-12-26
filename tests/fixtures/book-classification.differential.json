@@ -1,0 +1,3217 @@
+[
+  {
+    "id": "integer-0000",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-5}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0001",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-5.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0002",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-5e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0003",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"-5\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0004",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-4}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0005",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-4.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0006",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-4e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0007",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"-4\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0008",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-3}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0009",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-3.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0010",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-3e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0011",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"-3\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0012",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-2}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0013",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-2.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0014",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-2e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0015",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"-2\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0016",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-1.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0017",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-1e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0018",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"-1\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0019",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":0.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0020",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":0e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0021",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"0\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0022",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":1}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0023",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":1.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0024",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":1e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0025",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"1\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0026",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":2}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0027",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":2.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0028",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":2e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0029",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"2\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0030",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":3}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0031",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":3.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0032",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":3e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0033",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"3\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0034",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":4}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0035",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":4.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0036",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":4e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0037",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"4\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0038",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":5}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0039",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":5.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0040",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":5e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0041",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"5\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0042",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":6}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0043",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":6.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0044",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":6e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0045",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"6\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0046",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":7}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0047",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":7.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0048",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":7e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0049",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"7\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0050",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":8}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0051",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":8.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0052",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":8e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0053",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"8\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0054",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":9}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0055",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":9.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0056",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":9e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0057",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"9\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0058",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":10}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0059",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":10.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0060",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":10e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0061",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"10\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0062",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":11}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0063",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":11.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0064",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":11e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0065",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"11\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0066",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":12}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0067",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":12.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0068",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":12e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0069",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"12\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0070",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":13}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0071",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":13.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0072",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":13e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0073",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"13\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0074",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":14}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0075",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":14.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0076",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":14e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0077",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"14\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0078",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":16}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0079",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":16.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0080",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":16e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0081",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"16\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0082",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":17}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0083",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":17.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0084",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":17e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0085",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"17\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0086",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":18}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0087",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":18.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0088",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":18e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0089",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"18\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0090",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":19}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0091",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":19.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0092",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":19e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0093",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"19\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0094",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":20}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0095",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":20.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0096",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":20e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0097",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"20\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0098",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":21}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0099",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":21.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0100",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":21e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0101",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"21\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0102",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":22}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0103",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":22.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0104",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":22e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0105",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"22\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0106",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":23}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0107",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":23.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0108",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":23e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0109",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"23\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0110",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":24}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0111",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":24.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0112",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":24e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0113",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"24\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0114",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":25}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0115",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":25.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0116",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":25e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0117",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"25\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0118",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":26}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0119",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":26.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0120",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":26e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0121",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"26\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0122",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":27}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0123",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":27.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0124",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":27e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0125",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"27\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0126",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":28}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0127",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":28.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0128",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":28e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0129",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"28\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0130",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":29}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0131",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":29.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0132",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":29e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0133",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"29\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0134",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":30}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0135",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":30.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0136",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":30e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0137",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"30\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0138",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":31}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0139",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":31.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0140",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":31e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0141",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"31\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0142",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":32}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0143",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":32.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0144",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":32e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0145",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"32\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0146",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":33}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0147",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":33.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0148",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":33e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0149",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"33\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0150",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":34}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0151",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":34.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0152",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":34e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0153",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"34\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0154",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":35}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0155",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":35.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0156",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":35e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0157",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"35\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0158",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":36}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0159",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":36.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0160",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":36e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0161",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"36\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0162",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":37}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0163",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":37.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0164",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":37e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0165",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"37\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0166",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":38}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0167",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":38.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0168",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":38e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0169",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"38\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0170",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":39}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0171",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":39.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0172",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":39e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0173",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"39\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0174",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":40}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0175",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":40.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0176",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":40e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0177",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"40\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0178",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":41}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0179",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":41.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0180",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":41e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0181",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"41\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0182",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0183",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0184",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0185",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"42\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0186",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":43}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0187",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":43.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0188",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":43e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0189",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"43\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0190",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":44}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0191",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":44.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0192",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":44e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0193",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"44\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0194",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":45}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0195",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":45.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0196",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":45e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0197",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"45\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0198",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":46}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0199",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":46.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0200",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":46e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0201",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"46\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0202",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":47}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0203",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":47.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0204",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":47e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0205",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"47\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0206",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":48}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0207",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":48.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0208",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":48e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0209",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"48\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0210",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":49}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0211",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":49.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0212",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":49e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0213",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"49\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0214",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":50}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0215",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":50.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0216",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":50e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0217",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"50\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0218",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":51}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0219",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":51.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0220",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":51e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0221",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"51\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0222",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":52}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0223",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":52.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0224",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":52e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0225",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"52\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0226",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":53}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0227",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":53.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0228",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":53e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0229",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"53\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0230",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":54}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0231",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":54.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0232",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":54e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0233",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"54\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0234",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":55}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0235",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":55.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0236",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":55e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0237",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"55\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0238",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":56}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0239",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":56.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0240",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":56e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0241",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"56\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0242",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":57}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0243",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":57.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0244",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":57e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0245",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"57\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0246",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":58}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0247",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":58.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0248",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":58e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0249",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"58\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0250",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":59}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0251",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":59.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0252",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":59e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0253",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"59\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0254",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":60}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0255",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":60.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0256",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":60e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0257",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"60\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0258",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":61}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0259",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":61.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0260",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":61e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0261",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"61\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0262",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":62}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0263",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":62.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0264",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":62e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0265",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"62\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0266",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":63}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0267",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":63.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0268",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":63e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0269",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"63\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0270",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":64}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0271",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":64.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0272",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":64e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0273",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"64\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0274",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":65}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0275",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":65.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0276",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":65e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0277",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"65\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0278",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":66}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0279",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":66.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0280",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":66e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0281",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"66\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0282",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":67}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0283",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":67.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0284",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":67e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0285",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"67\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0286",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":68}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0287",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":68.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0288",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":68e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0289",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"68\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0290",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":69}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0291",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":69.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0292",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":69e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0293",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"69\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0294",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":70}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0295",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":70.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0296",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":70e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0297",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"70\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0298",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":71}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0299",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":71.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0300",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":71e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0301",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"71\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0302",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":72}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0303",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":72.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0304",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":72e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0305",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"72\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0306",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":73}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0307",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":73.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0308",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":73e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0309",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"73\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0310",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":74}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0311",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":74.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0312",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":74e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0313",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"74\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0314",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":75}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0315",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":75.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0316",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":75e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0317",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"75\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0318",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":76}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0319",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":76.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0320",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":76e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0321",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"76\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0322",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":77}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0323",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":77.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0324",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":77e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0325",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"77\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0326",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":78}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0327",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":78.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0328",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":78e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0329",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"78\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0330",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":79}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0331",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":79.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0332",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":79e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0333",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"79\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0334",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":80}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0335",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":80.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0336",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":80e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0337",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"80\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0338",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":81}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0339",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":81.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0340",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":81e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0341",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"81\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0342",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":82}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0343",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":82.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0344",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":82e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0345",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"82\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0346",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":83}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0347",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":83.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0348",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":83e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0349",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"83\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0350",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":84}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0351",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":84.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0352",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":84e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0353",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"84\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0354",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":85}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0355",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":85.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0356",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":85e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0357",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"85\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0358",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":86}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0359",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":86.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0360",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":86e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0361",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"86\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0362",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":87}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0363",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":87.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0364",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":87e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0365",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"87\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0366",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":88}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0367",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":88.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0368",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":88e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0369",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"88\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0370",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":89}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0371",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":89.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0372",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":89e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0373",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"89\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0374",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":90}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0375",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":90.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0376",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":90e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0377",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"90\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0378",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":91}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0379",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":91.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0380",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":91e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0381",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"91\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0382",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":92}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0383",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":92.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0384",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":92e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0385",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"92\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0386",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":93}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0387",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":93.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0388",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":93e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0389",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"93\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0390",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":94}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0391",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":94.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0392",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":94e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0393",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"94\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0394",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":95}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0395",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":95.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0396",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":95e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0397",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"95\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0398",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":96}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0399",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":96.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0400",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":96e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0401",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"96\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0402",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":97}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0403",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":97.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0404",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":97e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0405",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"97\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0406",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":98}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0407",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":98.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0408",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":98e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0409",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"98\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0410",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":99}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0411",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":99.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0412",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":99e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0413",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"99\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0414",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":100}}",
+    "gate": "success"
+  },
+  {
+    "id": "integer-0415",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":100.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0416",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":100e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0417",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"100\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0418",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":101.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0419",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":101e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0420",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"101\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0421",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":102}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0422",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":102.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0423",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":102e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0424",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"102\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0425",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":103}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0426",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":103.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0427",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":103e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0428",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"103\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0429",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":104}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0430",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":104.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0431",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":104e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0432",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"104\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0433",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":105}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0434",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":105.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0435",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":105e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-0436",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"105\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0437",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":01}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0438",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":+1}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0439",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":-01}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0440",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":1.}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0441",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":.1}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0442",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":1e}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0443",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":NaN}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0444",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":Infinity}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0445",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":-Infinity}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0446",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":1e-9999}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0447",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":9223372036854775807}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0448",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":-9223372036854775808}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0449",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":9999999999999999999999999999999}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0450",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":100.0000000000000001}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0451",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":-0.0000000000000001}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0452",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":false}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0453",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0454",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":{}}}",
+    "gate": "schema"
+  },
+  {
+    "id": "lexical-0455",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":{\"n\":1}}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0456",
+    "body": "{\"classification\":{\"category\":\"\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0457",
+    "body": "{\"classification\":{\"category\":\"a\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0458",
+    "body": "{\"classification\":{\"category\":\"aa\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0459",
+    "body": "{\"classification\":{\"category\":\"aaaaaaaaaaaaaaa\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0460",
+    "body": "{\"classification\":{\"category\":\"aaaaaaaaaaaaaaaa\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0461",
+    "body": "{\"classification\":{\"category\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0462",
+    "body": "{\"classification\":{\"category\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0463",
+    "body": "{\"classification\":{\"category\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0464",
+    "body": "{\"classification\":{\"category\":\"\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0465",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0466",
+    "body": "{\"classification\":{\"category\":\"\u00e9\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0467",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0468",
+    "body": "{\"classification\":{\"category\":\"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0469",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0470",
+    "body": "{\"classification\":{\"category\":\"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0471",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0472",
+    "body": "{\"classification\":{\"category\":\"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0473",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0474",
+    "body": "{\"classification\":{\"category\":\"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0475",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0476",
+    "body": "{\"classification\":{\"category\":\"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0477",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0478",
+    "body": "{\"classification\":{\"category\":\"\ud801\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0479",
+    "body": "{\"classification\":{\"category\":\"\\ud801\\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0480",
+    "body": "{\"classification\":{\"category\":\"\ud801\udc00\ud801\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0481",
+    "body": "{\"classification\":{\"category\":\"\\ud801\\udc00\\ud801\\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0482",
+    "body": "{\"classification\":{\"category\":\"\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0483",
+    "body": "{\"classification\":{\"category\":\"\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0484",
+    "body": "{\"classification\":{\"category\":\"\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0485",
+    "body": "{\"classification\":{\"category\":\"\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\\ud801\\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0486",
+    "body": "{\"classification\":{\"category\":\"\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0487",
+    "body": "{\"classification\":{\"category\":\"\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0488",
+    "body": "{\"classification\":{\"category\":\"\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\ud801\udc00\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0489",
+    "body": "{\"classification\":{\"category\":\"\ud83d\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0490",
+    "body": "{\"classification\":{\"category\":\"\\ud83d\\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0491",
+    "body": "{\"classification\":{\"category\":\"\ud83d\ude00\ud83d\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0492",
+    "body": "{\"classification\":{\"category\":\"\\ud83d\\ude00\\ud83d\\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0493",
+    "body": "{\"classification\":{\"category\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0494",
+    "body": "{\"classification\":{\"category\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0495",
+    "body": "{\"classification\":{\"category\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0496",
+    "body": "{\"classification\":{\"category\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0497",
+    "body": "{\"classification\":{\"category\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0498",
+    "body": "{\"classification\":{\"category\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0499",
+    "body": "{\"classification\":{\"category\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0500",
+    "body": "{\"classification\":{\"category\":\"\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0501",
+    "body": "{\"classification\":{\"category\":\"\\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0502",
+    "body": "{\"classification\":{\"category\":\"\u754c\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0503",
+    "body": "{\"classification\":{\"category\":\"\\u754c\\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0504",
+    "body": "{\"classification\":{\"category\":\"\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0505",
+    "body": "{\"classification\":{\"category\":\"\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0506",
+    "body": "{\"classification\":{\"category\":\"\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0507",
+    "body": "{\"classification\":{\"category\":\"\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0508",
+    "body": "{\"classification\":{\"category\":\"\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0509",
+    "body": "{\"classification\":{\"category\":\"\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0510",
+    "body": "{\"classification\":{\"category\":\"\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0511",
+    "body": "{\"classification\":{\"category\":\"\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0512",
+    "body": "{\"classification\":{\"category\":\"\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\u754c\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0513",
+    "body": "{\"classification\":{\"category\":\"\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\\u754c\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0514",
+    "body": "{\"classification\":{\"category\":\"e\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0515",
+    "body": "{\"classification\":{\"category\":\"e\\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0516",
+    "body": "{\"classification\":{\"category\":\"e\u0301e\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0517",
+    "body": "{\"classification\":{\"category\":\"e\\u0301e\\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0518",
+    "body": "{\"classification\":{\"category\":\"e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0519",
+    "body": "{\"classification\":{\"category\":\"e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0520",
+    "body": "{\"classification\":{\"category\":\"e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0521",
+    "body": "{\"classification\":{\"category\":\"e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301e\\u0301\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0522",
+    "body": "{\"classification\":{\"category\":\"e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0523",
+    "body": "{\"classification\":{\"category\":\"e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0524",
+    "body": "{\"classification\":{\"category\":\"e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0525",
+    "body": "{\"classification\":{\"category\":\"\\n\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0526",
+    "body": "{\"classification\":{\"category\":\"\\n\\n\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0527",
+    "body": "{\"classification\":{\"category\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0528",
+    "body": "{\"classification\":{\"category\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0529",
+    "body": "{\"classification\":{\"category\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0530",
+    "body": "{\"classification\":{\"category\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0531",
+    "body": "{\"classification\":{\"category\":\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-0532",
+    "body": "{\"classification\":{\"category\":\"\\u0000\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0533",
+    "body": "{\"classification\":{\"category\":\"\\u0000\\u0000\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0534",
+    "body": "{\"classification\":{\"category\":\"\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0535",
+    "body": "{\"classification\":{\"category\":\"\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0536",
+    "body": "{\"classification\":{\"category\":\"\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0537",
+    "body": "{\"classification\":{\"category\":\"\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unicode-0538",
+    "body": "{\"classification\":{\"category\":\"\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\\u0000\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0539",
+    "body": "{\"classification\":{\"category\":\"\\ud800\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0540",
+    "body": "{\"classification\":{\"category\":\"\\udfff\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0541",
+    "body": "{\"classification\":{\"category\":\"\\ud800a\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0542",
+    "body": "{\"classification\":{\"category\":\"\\udc00\\ud800\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0543",
+    "body": "{\"classification\":{\"category\":\"\\u0066iction\",\"confidence\":42}}",
+    "gate": "success"
+  },
+  {
+    "id": "category-0544",
+    "body": "{\"classification\":{\"category\":\"fiction\\u0000\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "category-0545",
+    "body": "{\"classification\":{\"category\":\"Fiction\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "category-0546",
+    "body": "{\"classification\":{\"category\":\"fiction \",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "category-0547",
+    "body": "{\"classification\":{\"category\":\"\\nfiction\",\"confidence\":42}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "category-0548",
+    "body": "{\"classification\":{\"category\":\"\\q\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0549",
+    "body": "{\"classification\":{\"category\":\"\\u00xx\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0550",
+    "body": "{\"classification\":{\"category\":\"unescaped\nnewline\",\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0551",
+    "body": "{\"classification\":{\"category\":true,\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0552",
+    "body": "{\"classification\":{\"category\":3,\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0553",
+    "body": "{\"classification\":{\"category\":null,\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0554",
+    "body": "{\"classification\":{\"category\":{},\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "category-0555",
+    "body": "{\"classification\":{\"category\":[],\"confidence\":42}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0556",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidence\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0557",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidence\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0558",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidence\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0559",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidence\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0560",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063onfidence\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0561",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063onfidence\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0562",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063onfidence\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0563",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063onfidence\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0564",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidenc\\u0065\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0565",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidenc\\u0065\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0566",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidenc\\u0065\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0567",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"confidenc\\u0065\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0568",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"category\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0569",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"category\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0570",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"category\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0571",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"category\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0572",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063ategory\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0573",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063ategory\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0574",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063ategory\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0575",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0063ategory\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0576",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tenant_id\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0577",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tenant_id\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0578",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tenant_id\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0579",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tenant_id\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0580",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"role\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0581",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"role\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0582",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"role\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0583",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"role\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0584",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tool_calls\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0585",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tool_calls\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0586",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tool_calls\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0587",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"tool_calls\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0588",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"__proto__\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0589",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"__proto__\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0590",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"__proto__\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0591",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"__proto__\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0592",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"0\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0593",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"0\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0594",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"0\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0595",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"0\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0596",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0000\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0597",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0000\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0598",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0000\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-0599",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42,\"\\u0000\":[]}}",
+    "gate": "schema"
+  },
+  {
+    "id": "escaped-name-0600",
+    "body": "{\"classification\":{\"\\u0063ategory\":\"fiction\",\"confidenc\\u0065\":0}}",
+    "gate": "success"
+  },
+  {
+    "id": "duplicate-root-0601",
+    "body": "{\"classification\":{},\"classification\":{\"category\":\"fiction\",\"confidence\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "escaped-name-0602",
+    "body": "{\"\\u0063lassification\":{\"\\u0063ategory\":\"fiction\",\"confidenc\\u0065\":0}}",
+    "gate": "success"
+  },
+  {
+    "id": "duplicate-root-0603",
+    "body": "{\"classification\":{},\"\\u0063lassification\":{\"category\":\"fiction\",\"confidence\":0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "whitespace-0604",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":0}}",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0605",
+    "body": "{\"classification\":{\"confidence\":0,\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0606",
+    "body": " {\"classification\":{\"category\":\"nonfiction\",\"confidence\":0}} ",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0607",
+    "body": "{\"classification\":{\"confidence\":0, \"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0608",
+    "body": "\t{\"classification\":{\"category\":\"nonfiction\",\"confidence\":0}}\t",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0609",
+    "body": "{\"classification\":{\"confidence\":0,\t\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0610",
+    "body": "\r\n{\"classification\":{\"category\":\"nonfiction\",\"confidence\":0}}\r\n",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0611",
+    "body": "{\"classification\":{\"confidence\":0,\r\n\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "escaped-name-0612",
+    "body": "{\"classification\":{\"\\u0063ategory\":\"fiction\",\"confidenc\\u0065\":15}}",
+    "gate": "success"
+  },
+  {
+    "id": "duplicate-root-0613",
+    "body": "{\"classification\":{},\"classification\":{\"category\":\"fiction\",\"confidence\":15}}",
+    "gate": "schema"
+  },
+  {
+    "id": "escaped-name-0614",
+    "body": "{\"\\u0063lassification\":{\"\\u0063ategory\":\"fiction\",\"confidenc\\u0065\":15}}",
+    "gate": "success"
+  },
+  {
+    "id": "duplicate-root-0615",
+    "body": "{\"classification\":{},\"\\u0063lassification\":{\"category\":\"fiction\",\"confidence\":15}}",
+    "gate": "schema"
+  },
+  {
+    "id": "whitespace-0616",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":15}}",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0617",
+    "body": "{\"classification\":{\"confidence\":15,\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0618",
+    "body": " {\"classification\":{\"category\":\"nonfiction\",\"confidence\":15}} ",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0619",
+    "body": "{\"classification\":{\"confidence\":15, \"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0620",
+    "body": "\t{\"classification\":{\"category\":\"nonfiction\",\"confidence\":15}}\t",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0621",
+    "body": "{\"classification\":{\"confidence\":15,\t\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0622",
+    "body": "\r\n{\"classification\":{\"category\":\"nonfiction\",\"confidence\":15}}\r\n",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0623",
+    "body": "{\"classification\":{\"confidence\":15,\r\n\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "escaped-name-0624",
+    "body": "{\"classification\":{\"\\u0063ategory\":\"fiction\",\"confidenc\\u0065\":100}}",
+    "gate": "success"
+  },
+  {
+    "id": "duplicate-root-0625",
+    "body": "{\"classification\":{},\"classification\":{\"category\":\"fiction\",\"confidence\":100}}",
+    "gate": "schema"
+  },
+  {
+    "id": "escaped-name-0626",
+    "body": "{\"\\u0063lassification\":{\"\\u0063ategory\":\"fiction\",\"confidenc\\u0065\":100}}",
+    "gate": "success"
+  },
+  {
+    "id": "duplicate-root-0627",
+    "body": "{\"classification\":{},\"\\u0063lassification\":{\"category\":\"fiction\",\"confidence\":100}}",
+    "gate": "schema"
+  },
+  {
+    "id": "reordered-0628",
+    "body": "{\"classification\":{\"confidence\":100,\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0629",
+    "body": " {\"classification\":{\"category\":\"nonfiction\",\"confidence\":100}} ",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0630",
+    "body": "{\"classification\":{\"confidence\":100, \"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0631",
+    "body": "\t{\"classification\":{\"category\":\"nonfiction\",\"confidence\":100}}\t",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0632",
+    "body": "{\"classification\":{\"confidence\":100,\t\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "whitespace-0633",
+    "body": "\r\n{\"classification\":{\"category\":\"nonfiction\",\"confidence\":100}}\r\n",
+    "gate": "success"
+  },
+  {
+    "id": "reordered-0634",
+    "body": "{\"classification\":{\"confidence\":100,\r\n\"category\":\"fiction\"}}",
+    "gate": "success"
+  },
+  {
+    "id": "trailing-0635",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}}x",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing-0636",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}} null",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing-0637",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}} []",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing-0638",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}}{}",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing-0639",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}},",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing-0640",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}}\u0000",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing-0641",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}}\ufeff",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing-0642",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":42}}\f",
+    "gate": "schema"
+  }
+]

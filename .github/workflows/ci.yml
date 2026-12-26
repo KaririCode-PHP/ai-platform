@@ -1,4 +1,4 @@
-name: Specification draft checks
+name: P1 development checks
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: draft-specification-${{ github.ref }}
+  group: p1-development-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -18,13 +18,13 @@ env:
 
 jobs:
   draft:
-    name: Draft checks (PHP ${{ matrix.php }})
+    name: P1 development checks (PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.4', '8.5']
+        php: ['8.4.29', '8.5.14']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,7 +32,7 @@ jobs:
       - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
         with:
           php-version: ${{ matrix.php }}
-          coverage: none
+          coverage: xdebug
           tools: composer:2.11.4
       - name: Validate manifest and audit the lock
         run: |
@@ -50,10 +50,25 @@ jobs:
           php "$RUNNER_TEMP/kcode.phar" --no-docker secret:scan
           php "$RUNNER_TEMP/kcode.phar" --no-docker docs:examples:run --json
           php "$RUNNER_TEMP/kcode.phar" --no-docker security
-      - name: Validate draft fixtures (not runtime admission)
+          php "$RUNNER_TEMP/kcode.phar" --no-docker docs:references
+          php "$RUNNER_TEMP/kcode.phar" --no-docker quality
+          php "$RUNNER_TEMP/kcode.phar" --no-docker test --coverage
+          php "$RUNNER_TEMP/kcode.phar" --no-docker complexity src
+          php "$RUNNER_TEMP/kcode.phar" --no-docker perf:audit
+          php "$RUNNER_TEMP/kcode.phar" --no-docker run infection --threads=2 --only-covering-test-cases --no-progress --show-mutations=0
+          php "$RUNNER_TEMP/kcode.phar" --no-docker sbom "$RUNNER_TEMP/p1.cdx.json"
+      - name: Verify instruction baseline on its recorded PHP build
+        if: matrix.php == '8.4.29'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y valgrind
+          php "$RUNNER_TEMP/kcode.phar" --no-docker perf:cachegrind --json
+      - name: Validate independent oracle (not full runtime admission)
         run: |
           python3 -m venv "$RUNNER_TEMP/schema-venv"
           source "$RUNNER_TEMP/schema-venv/bin/activate"
           python -m pip install --disable-pip-version-check --no-deps -r tools/requirements.txt
           python -m pip check
           python tools/validate-schemas.py
+          python tools/verify-p1-fixtures.py
+          python tools/generate-p1-corpus.py --check

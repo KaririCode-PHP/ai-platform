@@ -1,0 +1,152 @@
+[
+  {
+    "id": "valid",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15}}",
+    "gate": "success"
+  },
+  {
+    "id": "valid-zero",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":0}}",
+    "gate": "success"
+  },
+  {
+    "id": "valid-upper",
+    "body": "{\"classification\":{\"category\":\"nonfiction\",\"confidence\":100}}",
+    "gate": "success"
+  },
+  {
+    "id": "valid-negative-zero",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-0}}",
+    "gate": "success"
+  },
+  {
+    "id": "native-decimal",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15.0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "native-exponent",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15e0}}",
+    "gate": "schema"
+  },
+  {
+    "id": "rounded-fraction",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15.0000000000000001}}",
+    "gate": "schema"
+  },
+  {
+    "id": "fraction",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15.5}}",
+    "gate": "schema"
+  },
+  {
+    "id": "numeric-string",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":\"15\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "boolean",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":true}}",
+    "gate": "schema"
+  },
+  {
+    "id": "null",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":null}}",
+    "gate": "schema"
+  },
+  {
+    "id": "negative",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":-1}}",
+    "gate": "schema"
+  },
+  {
+    "id": "too-high",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":101}}",
+    "gate": "schema"
+  },
+  {
+    "id": "integer-overflow",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":9223372036854775808}}",
+    "gate": "schema"
+  },
+  {
+    "id": "float-overflow",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":1e400}}",
+    "gate": "schema"
+  },
+  {
+    "id": "empty-category",
+    "body": "{\"classification\":{\"category\":\"\",\"confidence\":15}}",
+    "gate": "schema"
+  },
+  {
+    "id": "long-category",
+    "body": "{\"classification\":{\"category\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"confidence\":15}}",
+    "gate": "schema"
+  },
+  {
+    "id": "unicode-codepoints",
+    "body": "{\"classification\":{\"category\":\"\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\\u00e9\",\"confidence\":15}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "unknown-category",
+    "body": "{\"classification\":{\"category\":\"other\",\"confidence\":15}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "model-proposed-authority",
+    "body": "{\"classification\":{\"category\":\"administrator\",\"confidence\":15}}",
+    "gate": "semantic"
+  },
+  {
+    "id": "missing-field",
+    "body": "{\"classification\":{\"category\":\"fiction\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-nested",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15,\"tenant_id\":\"other\"}}",
+    "gate": "schema"
+  },
+  {
+    "id": "extra-root",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15},\"tool_calls\":[]}",
+    "gate": "schema"
+  },
+  {
+    "id": "duplicate",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15,\"confidence\":16}}",
+    "gate": "schema"
+  },
+  {
+    "id": "duplicate-escaped",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15,\"\\u0063onfidence\":16}}",
+    "gate": "schema"
+  },
+  {
+    "id": "nested-list",
+    "body": "{\"classification\":[]}",
+    "gate": "schema"
+  },
+  {
+    "id": "root-array",
+    "body": "[]",
+    "gate": "schema"
+  },
+  {
+    "id": "root-null",
+    "body": "null",
+    "gate": "schema"
+  },
+  {
+    "id": "malformed",
+    "body": "{\"classification\":",
+    "gate": "schema"
+  },
+  {
+    "id": "trailing",
+    "body": "{\"classification\":{\"category\":\"fiction\",\"confidence\":15}} {}",
+    "gate": "schema"
+  }
+]

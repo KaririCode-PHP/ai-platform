@@ -57,8 +57,9 @@ cd ai-platform
 ```
 
 The pre-release library manifest and development locks prepare the accepted
-P1 slice. No runtime classes or published Composer package exist yet.
-The namespace is reserved for the future implementation.
+P1 slice. The bounded structured-response chat boundary is under development. See the
+[P1 pipeline review](docs/quality/P1-CHAT-PIPELINE.md). No admitted
+runtime package or published Composer package exists yet.
 
 ## Usage
 

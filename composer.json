@@ -22,6 +22,7 @@
         "psalm": "kcode run psalm --no-cache --show-info=false",
         "complexity": "kcode complexity src",
         "perf-audit": "kcode perf:audit",
+        "perf-cachegrind": "kcode --no-docker perf:cachegrind",
         "test": "kcode test",
         "test-unit": "kcode test --testsuite=unit",
         "test-integration": "kcode test --testsuite=integration",
@@ -51,6 +52,7 @@
             "@psalm",
             "@complexity",
             "@perf-audit",
+            "@perf-cachegrind",
             "@test",
             "@mutation",
             "@docs-check"
