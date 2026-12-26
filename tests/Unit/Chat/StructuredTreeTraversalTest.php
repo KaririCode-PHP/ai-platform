@@ -41,6 +41,52 @@ final class StructuredTreeTraversalTest extends TestCase
     }
 
     #[Test]
+    public function siblingTraversalsHaveIndependentDepthBudgets(): void
+    {
+        $schema = new ObjectSchema(['leaf' => new IntegerSchema(minimum: 0, maximum: 15)]);
+        $value = new JsonObject(['leaf' => 15]);
+        for ($level = 2; $level < ResponsePolicy::MAX_DEPTH; ++$level) {
+            $schema = new ObjectSchema(['child' => $schema]);
+            $value = new JsonObject(['child' => $value]);
+        }
+        $rootSchema = new ObjectSchema(['left' => $schema, 'empty' => new ObjectSchema([]), 'right' => $schema]);
+        $rootValue = new JsonObject(['left' => $value, 'empty' => new JsonObject(), 'right' => $value]);
+
+        self::assertSame(ResponsePolicy::MAX_DEPTH, $rootSchema->depth());
+        self::assertTrue($rootSchema->accepts($rootValue));
+        $copy = StructuredValue::fromDecoded($rootValue);
+        self::assertInstanceOf(StructuredValue::class, $copy->fields['left']);
+        self::assertInstanceOf(StructuredValue::class, $copy->fields['right']);
+        self::assertInstanceOf(StructuredValue::class, $copy->fields['empty']);
+        self::assertNotSame($copy->fields['left'], $copy->fields['right']);
+        self::assertSame([], $copy->fields['empty']->fields);
+        self::assertFalse($rootSchema->accepts(new JsonObject(['left' => $value, 'empty' => new JsonObject(['extra' => 1]), 'right' => $value])));
+    }
+
+    #[Test]
+    public function refusesNumericNameInDirectChildBeforeCopying(): void
+    {
+        $value = new JsonObject(['child' => new JsonObject([0 => 'not a field name'])]);
+
+        $this->expectException(InvalidStructuredResponseException::class);
+        StructuredValue::fromDecoded($value);
+    }
+
+    #[Test]
+    public function rejectsMissingKeysAndWrongContainerShapesInIterativeChildren(): void
+    {
+        $leaf = new ObjectSchema(['value' => new IntegerSchema(minimum: 0, maximum: 15)]);
+        $schema = new ObjectSchema(['child' => new ObjectSchema(['nested' => $leaf])]);
+        $valid = new JsonObject(['value' => 15]);
+
+        self::assertTrue($schema->accepts(new JsonObject(['child' => new JsonObject(['nested' => $valid])])));
+        self::assertFalse($schema->accepts(new JsonObject(['child' => new JsonObject(['missing' => $valid])])));
+        self::assertFalse($schema->accepts(new JsonObject(['child' => new JsonObject(['nested' => true])])));
+        self::assertFalse($schema->accepts(new JsonObject(['child' => new JsonObject(['nested' => new JsonObject()])])));
+        self::assertFalse($schema->accepts(new JsonObject(['child' => new JsonObject(['nested' => new JsonObject(['value' => 15, 'extra' => 1])])])));
+    }
+
+    #[Test]
     #[DataProvider('invalidLeaves')]
     public function refusesInvalidMemberAtMaximumDepth(JsonObject $value): void
     {

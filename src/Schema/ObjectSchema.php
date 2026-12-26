@@ -51,9 +51,38 @@ final readonly class ObjectSchema
 
     public function accepts(mixed $value): bool
     {
-        return $value instanceof JsonObject
-            && \count($value->members) === \count($this->fields)
-            && $this->acceptsObject($value);
+        if (!$value instanceof JsonObject || \count($value->members) !== \count($this->fields)) {
+            return false;
+        }
+        foreach ($this->fields as $name => $field) {
+            if (!\array_key_exists($name, $value->members)) {
+                return false;
+            }
+            if ($field instanceof self
+                ? !$field->acceptsChild($value->members[$name])
+                : !$field->accepts($value->members[$name])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function acceptsChild(mixed $value): bool
+    {
+        if (!$value instanceof JsonObject || \count($value->members) !== \count($this->fields)) {
+            return false;
+        }
+        if (1 !== $this->depth) {
+            return $this->acceptsObject($value);
+        }
+        foreach ($this->fields as $name => $field) {
+            if (!\array_key_exists($name, $value->members) || $field instanceof self || !$field->accepts($value->members[$name])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** Traverse the closed object schema without consuming one PHP call frame per level. */
@@ -68,11 +97,10 @@ final readonly class ObjectSchema
         while (true) {
             $name = $names[$index] ?? null;
             if (null === $name) {
-                $parent = array_pop($parents);
-                if (null === $parent) {
+                if ([] === $parents) {
                     return true;
                 }
-                [$schema, $value, $names, $index] = $parent;
+                [$schema, $value, $names, $index] = array_pop($parents);
                 continue;
             }
             if (!\array_key_exists($name, $value->members)) {

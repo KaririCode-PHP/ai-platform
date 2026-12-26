@@ -22,28 +22,63 @@ final readonly class StructuredValue
     /** @internal Produced by the strict schema gate. */
     public static function fromDecoded(#[\SensitiveParameter] JsonObject $value): self
     {
-        return self::copy($value);
+        $fields = [];
+        foreach (array_keys($value->members) as $name) {
+            if (!\is_string($name)) {
+                throw InvalidStructuredResponseException::rejected();
+            }
+            $fields[$name] = self::copyRootMember($value->members[$name]);
+        }
+
+        return new self($fields);
     }
 
-    /** Depth-first post-order traversal: one suspended parent per open object. */
+    private static function copyRootMember(#[\SensitiveParameter] mixed $member): self|string|int
+    {
+        return match (true) {
+            $member instanceof JsonObject => self::copy($member),
+            \is_int($member), \is_string($member) => $member,
+            default => throw InvalidStructuredResponseException::rejected(),
+        };
+    }
+
     private static function copy(#[\SensitiveParameter] JsonObject $value): self
+    {
+        $names = array_keys($value->members);
+        $fields = [];
+        foreach ($names as $index => $name) {
+            if (!\is_string($name)) {
+                throw InvalidStructuredResponseException::rejected();
+            }
+            if ($value->members[$name] instanceof JsonObject) {
+                return self::copyTree($value, $names, $index, $fields);
+            }
+            $fields[$name] = self::copyScalar($value->members[$name]);
+        }
+
+        return new self($fields);
+    }
+
+    /**
+     * Depth-first post-order traversal resuming at the first nested child.
+     * @param list<array-key> $names
+     * @param int<0,max> $index
+     * @param array<string,self|string|int> $fields
+     */
+    private static function copyTree(#[\SensitiveParameter] JsonObject $value, array $names, int $index, array $fields): self
     {
         /** @var list<array{array<array-key,mixed>,list<array-key>,int<0,max>,array<string,StructuredValue|string|int>,string}> $parents */
         $parents = [];
         $members = $value->members;
-        $names = array_keys($members);
-        $index = 0;
-        $fields = [];
 
         while (true) {
             $name = $names[$index] ?? null;
             if (null === $name) {
                 $copy = new self($fields);
-                $parent = array_pop($parents);
-                if (null === $parent) {
+                if ([] === $parents) {
                     return $copy;
                 }
-                [$members, $names, $index, $fields, $key] = $parent;
+                [$members, $names, $index, $fields, $key] = array_pop($parents);
                 $fields[$key] = $copy;
                 continue;
             }
@@ -66,8 +101,8 @@ final readonly class StructuredValue
 
     private static function checkChildDepth(int $suspendedParents): void
     {
-        // The current object occupies one level before a child is opened.
-        if ($suspendedParents + 1 >= ResponsePolicy::MAX_DEPTH) {
+        // The root and current object occupy two levels before a child is opened.
+        if ($suspendedParents + 2 >= ResponsePolicy::MAX_DEPTH) {
             throw InvalidStructuredResponseException::rejected();
         }
     }
