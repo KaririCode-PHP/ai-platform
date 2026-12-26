@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+n- Add an internal P3 terminal usage observation that preserves missing counts, real zero and output overruns without authorizing monetary settlement.
 
 - Add an internal P3 bounded tool-argument buffer with fail-closed terminal and cancellation handling; no executable or admitted tool authority.
 
