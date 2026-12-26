@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\AI\Platform\Integration\Database;
+
+use KaririCode\AI\Platform\Budget\BudgetEntry;
+use KaririCode\AI\Platform\Budget\BudgetScope;
+use KaririCode\AI\Platform\Budget\BudgetState;
+use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Exception\BudgetStorageException;
+
+/** Reject missing, coerced or out-of-range database fields. @internal */
+final class StoredBudget
+{
+    public static function amount(mixed $value): int
+    {
+        if (!\is_int($value) || $value < 0) {
+            throw BudgetStorageException::unconfirmed();
+        }
+
+        return $value;
+    }
+
+    private static function text(mixed $value): string
+    {
+        if (!\is_string($value) || '' === $value) {
+            throw BudgetStorageException::unconfirmed();
+        }
+
+        return $value;
+    }
+
+    /** @param array<string, mixed> $row */
+    public static function scope(array $row): BudgetScope
+    {
+        return new BudgetScope(
+            tenant: self::text($row['tenant_id'] ?? null),
+            currency: self::text($row['currency'] ?? null),
+            priceRevision: self::text($row['price_revision'] ?? null),
+        );
+    }
+
+    /** @param array<string, mixed> $row */
+    public static function entry(array $row): BudgetEntry
+    {
+        $reservation = Reservation::create(
+            scope: self::scope($row),
+            id: self::text($row['reservation_id'] ?? null),
+            invocation: self::text($row['invocation_id'] ?? null),
+            ceiling: self::amount($row['ceiling_micros'] ?? null),
+        ) ?? throw BudgetStorageException::unconfirmed();
+        $state = BudgetState::tryFrom(self::text($row['state'] ?? null)) ?? throw BudgetStorageException::unconfirmed();
+        if (!\array_key_exists('actual_micros', $row) || (BudgetState::Committed !== $state && null !== $row['actual_micros'])) {
+            throw BudgetStorageException::unconfirmed();
+        }
+
+        return match ($state) {
+            BudgetState::Reserved => BudgetEntry::reserve($reservation),
+            BudgetState::HeldUnknown => BudgetEntry::hold($reservation),
+            BudgetState::Released => BudgetEntry::release($reservation),
+            BudgetState::Committed => BudgetEntry::commit($reservation, self::amount($row['actual_micros'])) ?? throw BudgetStorageException::unconfirmed(),
+        };
+    }
+}

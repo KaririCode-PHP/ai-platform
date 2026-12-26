@@ -1,4 +1,4 @@
-name: P1 development checks
+name: AI Platform development checks
 
 on:
   push:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   draft:
-    name: P1 development checks (PHP ${{ matrix.php }})
+    name: P1 and P2 development checks (PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:

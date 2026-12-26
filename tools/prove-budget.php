@@ -5,10 +5,13 @@ declare(strict_types=1);
 // Standalone transaction proof only. Use a disposable, isolated database.
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetScope;
-use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
+
+use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
+use KaririCode\Database\Core\Connection\ConnectionFactory;
+use KaririCode\Database\ValueObject\ConnectionParams;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -36,69 +39,26 @@ function budgetRequest(string $tenant, string $id): Reservation
     return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), id: $id, invocation: 'call-' . $id, ceiling: 60);
 }
 
-function budgetWrite(string $dsn, BudgetEntry $next, bool $abort = false): BudgetDecision
+function budgetWrite(string $dsn, string $tenant, BudgetEntry $next): BudgetDecision
 {
-    $db = connectBudget($dsn);
-    $request = $next->reservation;
-    $key = [$request->scope->tenant, $request->id];
-    $db->beginTransaction();
+    $params = str_starts_with($dsn, 'sqlite:')
+        ? new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7))
+        : new ConnectionParams(driver: 'pdo_pgsql', host: getenv('PGHOST') ?: 'localhost', port: 5432, database: 'budget_proof', username: getenv('USER') ?: '');
+    $db = (new ConnectionFactory())->createConnection($params);
+    $db->executeStatement('pdo_sqlite' === $params->driver ? 'PRAGMA busy_timeout = 15000' : "SET lock_timeout = '15s'");
 
-    try {
-        // Acquire the account lock before reading any reservation, including a missing one.
-        $lock = $db->prepare('UPDATE proof_account SET blocked=blocked WHERE tenant=?');
-        $lock->execute([$request->scope->tenant]);
-        verifyBudget(1 === $lock->rowCount(), 'missing tenant');
-        $account = $db->prepare('SELECT spent, reserved, blocked FROM proof_account WHERE tenant=?');
-        $account->execute([$request->scope->tenant]);
-        [$spent, $reserved, $blocked] = $account->fetch(PDO::FETCH_NUM);
-        $ledger = new BudgetLedger(scope: new BudgetScope(tenant: $request->scope->tenant, currency: 'USD', priceRevision: 'one'), limit: 100, spent: (int) $spent, reserved: (int) $reserved, blocked: (bool) $blocked);
-        $read = $db->prepare('SELECT * FROM proof_entry WHERE tenant=? AND id=?');
-        $read->execute($key);
-        $row = $read->fetch(PDO::FETCH_ASSOC);
-        $current = null;
-        if (false !== $row) {
-            $stored = Reservation::create(scope: new BudgetScope(tenant: $row['tenant'], currency: $row['currency'], priceRevision: $row['price']), id: $row['id'], invocation: $row['invocation'], ceiling: (int) $row['ceiling']);
-            $current = match (BudgetState::from($row['state'])) {
-                BudgetState::Reserved => BudgetEntry::reserve($stored),
-                BudgetState::HeldUnknown => BudgetEntry::hold($stored),
-                BudgetState::Released => BudgetEntry::release($stored),
-                BudgetState::Committed => BudgetEntry::commit($stored, (int) $row['actual']),
-            };
-        }
-        $decision = $ledger->decide($next, $current);
-        if (BudgetDecision::Apply === $decision) {
-            if (null === $current) {
-                $db->prepare('INSERT INTO proof_entry VALUES (?,?,?,?,?,?,?,NULL)')->execute([
-                    ...$key, $request->invocation, $request->scope->currency, $request->scope->priceRevision, $request->ceiling, $next->state->value,
-                ]);
-            } else {
-                $db->prepare('UPDATE proof_entry SET state=?, actual=? WHERE tenant=? AND id=?')->execute([$next->state->value, $next->actual, ...$key]);
-            }
-            if ($abort) {
-                throw new RuntimeException('synthetic interruption');
-            }
-            $delta = match ($next->state) {
-                BudgetState::Reserved => $request->ceiling,
-                BudgetState::HeldUnknown => 0,
-                BudgetState::Released, BudgetState::Committed => -$request->ceiling,
-            };
-            $db->prepare('UPDATE proof_account SET spent=spent+?, reserved=reserved+?, blocked=? WHERE tenant=?')
-                ->execute([$next->actual ?? 0, $delta, (int) ($blocked || $next->overrun()), $request->scope->tenant]);
-        }
-        $db->commit();
+    return (new DatabaseBudgetStore($db))->apply($tenant, $next);
+}
 
-        return $decision;
-    } catch (Throwable $error) {
-        $db->rollBack();
-
-        throw $error;
-    }
+function provisionBudget(string $dsn, string $tenant): void
+{
+    connectBudget($dsn)->prepare('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)')->execute([$tenant, 'USD', 'one', 100]);
 }
 
 function budgetRace(string $dsn, int $workers, bool $same): void
 {
     $tenant = 'tenant-' . $workers . ($same ? '-same' : '-different');
-    connectBudget($dsn)->prepare('INSERT INTO proof_account VALUES (?,0,0,0)')->execute([$tenant]);
+    provisionBudget($dsn, $tenant);
     [$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
     $children = [];
     for ($index = 0; $index < $workers; ++$index) {
@@ -109,7 +69,7 @@ function budgetRace(string $dsn, int $workers, bool $same): void
             stream_set_read_buffer($reader, 0);
             verifyBudget('x' === stream_socket_recvfrom($reader, 1), 'barrier');
             $request = budgetRequest($tenant, $same ? 'shared' : 'id-' . $index);
-            $decision = budgetWrite($dsn, BudgetEntry::reserve($request));
+            $decision = budgetWrite($dsn, $tenant, BudgetEntry::reserve($request));
             exit(BudgetDecision::Apply === $decision ? 0 : ($decision === ($same ? BudgetDecision::Replay : BudgetDecision::Denied) ? 1 : 2));
         }
         $children[] = $pid;
@@ -125,7 +85,7 @@ function budgetRace(string $dsn, int $workers, bool $same): void
     }
     verifyBudget(1 === $winners, 'multiple or missing dispatch permits');
     $db = connectBudget($dsn);
-    $check = $db->prepare('SELECT count(*) FROM proof_entry e JOIN proof_account a ON a.tenant=e.tenant WHERE a.tenant=? AND a.reserved=60 AND a.spent=0');
+    $check = $db->prepare('SELECT count(*) FROM kc_ai_reservation e JOIN kc_ai_budget a ON a.tenant_id=e.tenant_id WHERE a.tenant_id=? AND a.reserved_micros=60 AND a.admission_spent=0');
     $check->execute([$tenant]);
     verifyBudget(1 === (int) $check->fetchColumn(), 'inconsistent account');
     echo "PASS $tenant one reservation and one dispatch permit\n";
@@ -136,8 +96,7 @@ verifyBudget(\in_array($engine, ['sqlite', 'pgsql'], true), 'unsupported engine'
 $file = 'sqlite' === $engine ? tempnam(sys_get_temp_dir(), 'budget-') : null;
 $dsn = null === $file ? 'pgsql:dbname=budget_proof' : 'sqlite:' . $file;
 $db = connectBudget($dsn);
-$db->exec('CREATE TABLE proof_account (tenant TEXT PRIMARY KEY, spent BIGINT NOT NULL, reserved BIGINT NOT NULL, blocked INTEGER NOT NULL)');
-$db->exec('CREATE TABLE proof_entry (tenant TEXT, id TEXT, invocation TEXT, currency TEXT, price TEXT, ceiling BIGINT, state TEXT, actual BIGINT, PRIMARY KEY(tenant,id))');
+$db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/budget.sql'));
 echo $engine . ' ' . $db->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
 unset($db);
 
@@ -146,25 +105,34 @@ foreach ([4, 16] as $workers) {
     budgetRace($dsn, $workers, false);
 }
 
-connectBudget($dsn)->exec("INSERT INTO proof_account VALUES ('rollback',0,0,0)");
+provisionBudget($dsn, 'rollback');
+provisionBudget($dsn, 'foreign');
 $request = budgetRequest('rollback', 'shared');
 $reserve = BudgetEntry::reserve($request);
-try {
-    budgetWrite(dsn: $dsn, next: $reserve, abort: true);
-    throw new LogicException('missing interruption');
-} catch (RuntimeException $error) {
-    verifyBudget('synthetic interruption' === $error->getMessage(), 'unexpected failure');
-}
-verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $reserve), 'rollback');
-verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, BudgetEntry::hold($request)), 'hold');
-$other = BudgetEntry::reserve(budgetRequest('rollback', 'other'));
-verifyBudget(BudgetDecision::Denied === budgetWrite($dsn, $other), 'held ceiling');
-$charge = BudgetEntry::commit($request, 61);
-verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $charge), 'settle overrun');
-verifyBudget(BudgetDecision::Replay === budgetWrite($dsn, $charge), 'duplicate charge');
-verifyBudget(BudgetDecision::Conflict === budgetWrite($dsn, BudgetEntry::release($request)), 'release after commit');
+verifyBudget(BudgetDecision::Denied === budgetWrite($dsn, 'foreign', $reserve), 'forged tenant');
+verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, 'foreign', BudgetEntry::reserve(budgetRequest('foreign', 'shared'))), 'independent tenant');
 $db = connectBudget($dsn);
-verifyBudget(1 === (int) $db->query("SELECT count(*) FROM proof_account WHERE tenant='rollback' AND blocked=1 AND spent=61 AND reserved=0")->fetchColumn(), 'overrun retained');
+$db->exec('sqlite' === $engine
+    ? "CREATE TRIGGER interrupt_write BEFORE UPDATE OF reserved_micros ON kc_ai_budget BEGIN SELECT RAISE(ABORT, 'interrupted'); END"
+    : "ALTER TABLE kc_ai_budget ADD CONSTRAINT interrupt_write CHECK (tenant_id <> 'rollback' OR reserved_micros = 0)");
+try {
+    budgetWrite($dsn, 'rollback', $reserve);
+    throw new LogicException('missing interruption');
+} catch (BudgetStorageException $error) {
+    verifyBudget(5705 === $error->getCode() && null === $error->getPrevious(), 'unsafe storage failure');
+}
+$db->exec('sqlite' === $engine ? 'DROP TRIGGER interrupt_write' : 'ALTER TABLE kc_ai_budget DROP CONSTRAINT interrupt_write');
+verifyBudget(0 === (int) $db->query("SELECT count(*) FROM kc_ai_reservation WHERE tenant_id='rollback'")->fetchColumn(), 'partial insert');
+verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, 'rollback', $reserve), 'rollback');
+verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, 'rollback', BudgetEntry::hold($request)), 'hold');
+$other = BudgetEntry::reserve(budgetRequest('rollback', 'other'));
+verifyBudget(BudgetDecision::Denied === budgetWrite($dsn, 'rollback', $other), 'held ceiling');
+$charge = BudgetEntry::commit($request, 61);
+verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, 'rollback', $charge), 'settle overrun');
+verifyBudget(BudgetDecision::Replay === budgetWrite($dsn, 'rollback', $charge), 'duplicate charge');
+verifyBudget(BudgetDecision::Conflict === budgetWrite($dsn, 'rollback', BudgetEntry::release($request)), 'release after commit');
+$db = connectBudget($dsn);
+verifyBudget(1 === (int) $db->query("SELECT count(*) FROM kc_ai_budget WHERE tenant_id='rollback' AND blocked=1 AND admission_spent=61 AND reserved_micros=0")->fetchColumn(), 'overrun retained');
 echo "PASS interruption, rollback, retained ceiling, overrun and replay\n";
 if (null !== $file) {
     unset($db);

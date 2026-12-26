@@ -14,6 +14,12 @@
         "kariricode/exception": "^2.2.2",
         "kariricode/serializer": "^3.3.0"
     },
+    "require-dev": {
+        "kariricode/database": "^5.1.1"
+    },
+    "suggest": {
+        "kariricode/database": "Version ^5.1.1 for the optional transactional budget store"
+    },
     "scripts": {
         "spec-check": "kcode --no-docker spec:check",
         "cs-check": "kcode cs:fix --check",

@@ -33,7 +33,7 @@ Store each charge intact. Where an aggregate cannot fit a PHP integer, keep
 the account blocked and settle outstanding rows using exact storage arithmetic.
 
 The P2 tests are the first consumer. The PHP core has no SQL or networking
-dependency. The production adapter belongs at the KaririCode Database boundary.
+dependency. The optional store uses the KaririCode Database connection contract.
 Currency membership, authority, provider receipts and operational unblocking
 remain host responsibilities. See the [state machine](../how-to/conformance-blueprint.md#63-budget-reservation).
 
@@ -48,7 +48,30 @@ workers contend on either one identity or distinct identities in one account.
 Each request needs 60 of 100 units. The expected outcome is one persisted
 reservation and one dispatch permit. No actual request is sent.
 
-A synthetic interrupted insert exercises rollback, followed by reopening,
-uncertain usage, settlement above the ceiling, replay and conflicting release.
-The PDO code is a bounded test fixture only, with small totals and fixed prices.
-It does not implement the production Database adapter or provider accounting.
+An account constraint forces a failure between the reservation and account
+writes. The check verifies the transaction rolls back. Independent PDO reads
+observe the stored rows. All budget writes run through DatabaseBudgetStore.
+
+## Optional Database adapter
+
+Install kariricode/database ^5.1.1 in the host when using this internal
+adapter. The development lock pins v5.1.1 at
+`9268d8c9df94ae38905057d5285f7a17c61f1339`. The core has no new mandatory
+runtime dependencies. Provision the [schema](../../resources/database/budget.sql)
+on a fresh database. The host provisions one account per tenant and supplies
+the trusted tenant ID separately for each call. Use a dedicated writer with
+native integer fetches and one outermost transaction. An ambient transaction
+would permit dispatch before durable commit and is refused.
+
+The first update takes the tenant lock before reading any reservation.
+Keep the account currency fixed while obligations exist. The current price
+revision controls admission only. The original revision governs settlement.
+The entry is authoritative for each charge. The admission counter saturates
+at PHP_INT_MAX and blocks further reservations if the sum cannot fit. Never
+bill from this counter. Compute billing totals separately with exact arithmetic.
+A blocked account can still settle outstanding reservations.
+
+Only Apply on a fresh reservation allows dispatch. Treat a storage failure
+as uncertain. Discard the connection and reconcile using the same identity.
+No adapter claim covers a remote provider, an external receipt verifier,
+the application outbox, account provisioning or row-level security.

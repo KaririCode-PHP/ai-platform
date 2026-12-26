@@ -42,4 +42,9 @@ Only the host supplies authenticated tenant, account, price and evidence.
 The decision engine operates on a locked snapshot. A replay is never a
 dispatch permit. Verify provider evidence before commit or release and
 retain uncertain charges. A transaction failure must prevent dispatch.
-The storage proof uses synthetic identities and cannot authorize live traffic.
+The optional Database adapter checks an independently supplied tenant,
+uses bound parameters and rejects nested transactions. Never bind tenant
+identity from model output. The host must verify settlement authority,
+restrict access to the writer and avoid capturing SQL parameters in event
+listeners. The storage proof uses synthetic identities and cannot authorize
+live traffic.

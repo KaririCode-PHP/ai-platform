@@ -19,6 +19,7 @@ enum PlatformCode: int implements ErrorCode
     case InvalidProviderResponse = 5702;
     case InvalidSemanticResponse = 5703;
     case InvalidResponsePolicy = 5704;
+    case BudgetStorage = 5705;
 
     #[\Override]
     public static function prefix(): string

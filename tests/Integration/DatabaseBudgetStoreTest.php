@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\AI\Platform\Tests\Integration;
+
+use KaririCode\AI\Platform\Budget\BudgetDecision;
+use KaririCode\AI\Platform\Budget\BudgetEntry;
+use KaririCode\AI\Platform\Budget\BudgetScope;
+use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
+use KaririCode\AI\Platform\Integration\Database\StoredBudget;
+use KaririCode\Database\Contract\Connection;
+use KaririCode\Database\Core\Connection\ConnectionFactory;
+use KaririCode\Database\ValueObject\ConnectionParams;
+use PHPUnit\Framework\TestCase;
+
+final class DatabaseBudgetStoreTest extends TestCase
+{
+    private Connection $db;
+    private DatabaseBudgetStore $store;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
+        $sql = file_get_contents(\dirname(__DIR__, 2) . '/resources/database/budget.sql');
+        self::assertIsString($sql);
+        $this->db->executeStatement($sql);
+        foreach (['a', 'b'] as $tenant) {
+            $this->db->executeStatement('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)', [$tenant, 'USD', 'one', 100]);
+        }
+        $this->store = new DatabaseBudgetStore($this->db);
+    }
+
+    public function testAuthorityAndOutermostCommitAreRequired(): void
+    {
+        $entry = BudgetEntry::reserve(self::request());
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('b', $entry));
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('missing', BudgetEntry::reserve(self::request(tenant: 'missing'))));
+        $this->db->beginTransaction();
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', $entry));
+        self::assertTrue($this->db->isTransactionActive());
+        $this->db->rollBack();
+        self::assertSame(0, $this->db->executeQuery('SELECT COUNT(*) FROM kc_ai_reservation')->fetchOne());
+    }
+
+    public function testHeldFundsSurviveReplayAndReleaseAtThePinnedPrice(): void
+    {
+        $r = self::request();
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($r)));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('b', BudgetEntry::reserve(self::request(tenant: 'b'))));
+        self::assertSame(BudgetDecision::Conflict, $this->store->apply('a', BudgetEntry::reserve(self::request(ceiling: 12))));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::hold($r)));
+        self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($r)));
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'other'))));
+        self::assertSame([0, 60, 0], $this->balance('a'));
+        $this->db->executeStatement('UPDATE kc_ai_budget SET price_revision = ? WHERE tenant_id = ?', ['two', 'a']);
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::release($r)));
+        self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::release($r)));
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'other'))));
+        self::assertSame([0, 0, 0], $this->balance('a'));
+        self::assertSame([0, 60, 0], $this->balance('b'));
+    }
+
+    public function testOverrunBlocksNewCallsWithoutLosingLaterCharges(): void
+    {
+        $first = self::request();
+        $second = self::request(id: 'second', ceiling: 40);
+        foreach ([$first, $second] as $request) {
+            self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
+        }
+        $charge = BudgetEntry::commit($first, PHP_INT_MAX);
+        self::assertNotNull($charge);
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', $charge));
+        self::assertSame(BudgetDecision::Replay, $this->store->apply('a', $charge));
+        self::assertSame([PHP_INT_MAX, 40, 1], $this->balance('a'));
+        $last = BudgetEntry::commit($second, 1);
+        self::assertNotNull($last);
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', $last));
+        self::assertSame([PHP_INT_MAX, 0, 1], $this->balance('a'));
+        self::assertSame([PHP_INT_MAX, 1], $this->db->executeQuery('SELECT actual_micros FROM kc_ai_reservation WHERE tenant_id = ? ORDER BY reservation_id', ['a'])->fetchFirstColumn());
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'next', ceiling: 0))));
+    }
+
+    public function testFailedAccountWriteRollsBackReservationWithoutExposingSql(): void
+    {
+        $this->db->executeStatement("CREATE TRIGGER abort_balance BEFORE UPDATE OF reserved_micros ON kc_ai_budget BEGIN SELECT RAISE(ABORT, 'private'); END");
+
+        try {
+            $this->store->apply('a', BudgetEntry::reserve(self::request()));
+            self::fail('Expected rollback.');
+        } catch (BudgetStorageException $error) {
+            self::assertSame(5705, $error->getCode());
+            self::assertNull($error->getPrevious());
+            self::assertStringNotContainsString('private', $error->getMessage());
+        }
+
+        self::assertFalse($this->db->isTransactionActive());
+        self::assertSame([0, 0, 0], $this->balance('a'));
+        self::assertSame(0, $this->db->executeQuery('SELECT COUNT(*) FROM kc_ai_reservation')->fetchOne());
+    }
+
+    public function testMissingChargeCannotBecomeZero(): void
+    {
+        $this->expectException(BudgetStorageException::class);
+        StoredBudget::entry([
+            'tenant_id' => 'a', 'reservation_id' => 'r', 'invocation_id' => 'i',
+            'currency' => 'USD', 'price_revision' => 'one', 'ceiling_micros' => 60,
+            'state' => 'committed', 'actual_micros' => null,
+        ]);
+    }
+
+    /** @return array<int, mixed>|false */
+    private function balance(string $tenant): array|false
+    {
+        return $this->db->executeQuery('SELECT admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = ?', [$tenant])->fetchNumeric();
+    }
+
+    private static function request(string $tenant = 'a', string $id = 'first', int $ceiling = 60): Reservation
+    {
+        $scope = new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one');
+        $request = Reservation::create(scope: $scope, id: $id, invocation: 'call-' . $id, ceiling: $ceiling);
+        self::assertNotNull($request);
+
+        return $request;
+    }
+}

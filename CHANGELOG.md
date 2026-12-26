@@ -7,6 +7,8 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Persist P2 budget decisions with the optional KaririCode Database adapter on PostgreSQL and SQLite.
+
 - Implement internal P2 budget decisions for exact reservations, uncertain charges, confirmed settlements and replay protection.
 
 - Bound nesting checks by opening delimiters and reuse the structured decoder.
