@@ -24,7 +24,51 @@ final class TerminalUsageTest extends TestCase
             self::assertFalse($usage->isAuthoritative());
             self::assertNull($usage->inputTokens);
             self::assertNull($usage->outputTokens);
-            self::assertNull($usage->exceedsOutputCeiling(0));
+        }
+    }
+
+    public function testPartialOutputEvidenceRetainsObservedOverrunWithoutAccountingAuthority(): void
+    {
+        $usage = TerminalUsage::fromFinalReport(null, PHP_INT_MAX);
+        self::assertTrue($usage->exceedsOutputCeiling(PHP_INT_MAX - 1));
+        $unknown = TerminalUsage::unknown();
+        self::assertNull($unknown->observedInputTokens);
+        self::assertNull($unknown->observedOutputTokens);
+        self::assertNull($unknown->exceedsOutputCeiling(0));
+        $missing = TerminalUsage::fromFinalReport(null, null);
+        self::assertNull($missing->observedInputTokens);
+        self::assertNull($missing->observedOutputTokens);
+        self::assertNull($missing->exceedsOutputCeiling(0));
+
+        self::assertNull($usage->observedInputTokens);
+        self::assertSame(PHP_INT_MAX, $usage->observedOutputTokens);
+        self::assertNull($usage->inputTokens);
+        self::assertNull($usage->outputTokens);
+        self::assertFalse($usage->isAuthoritative());
+        self::assertTrue($usage->exceedsOutputCeiling(PHP_INT_MAX - 1));
+        self::assertFalse($usage->exceedsOutputCeiling(PHP_INT_MAX));
+        self::assertNull($usage->exceedsOutputCeiling(null));
+        self::assertTrue($usage->exceedsOutputCeiling(PHP_INT_MAX - 1));
+        self::assertSame(PHP_INT_MAX, $usage->observedOutputTokens);
+    }
+
+    public function testAsymmetricMissingCountsAreNotInventedZeros(): void
+    {
+        $inputOnly = TerminalUsage::fromFinalReport(0, null);
+        self::assertSame(0, $inputOnly->observedInputTokens);
+        self::assertNull($inputOnly->observedOutputTokens);
+        self::assertFalse($inputOnly->isAuthoritative());
+        self::assertNull($inputOnly->exceedsOutputCeiling(0));
+
+        $outputOnly = TerminalUsage::fromFinalReport(null, 0);
+        self::assertNull($outputOnly->observedInputTokens);
+        self::assertSame(0, $outputOnly->observedOutputTokens);
+        self::assertFalse($outputOnly->isAuthoritative());
+        self::assertFalse($outputOnly->exceedsOutputCeiling(0));
+
+        foreach ([$inputOnly, $outputOnly] as $usage) {
+            self::assertNull($usage->inputTokens);
+            self::assertNull($usage->outputTokens);
         }
     }
 
@@ -34,6 +78,8 @@ final class TerminalUsageTest extends TestCase
         self::assertTrue($usage->isAuthoritative());
         self::assertSame(0, $usage->inputTokens);
         self::assertSame(0, $usage->outputTokens);
+        self::assertSame(0, $usage->observedInputTokens);
+        self::assertSame(0, $usage->observedOutputTokens);
         self::assertFalse($usage->exceedsOutputCeiling(0));
         self::assertNull($usage->exceedsOutputCeiling(null));
 
@@ -78,12 +124,13 @@ final class TerminalUsageTest extends TestCase
         $reservation = Reservation::create($scope, 'reservation', 'invocation', 100);
         self::assertNotNull($reservation);
         $ledger = new BudgetLedger($scope, 100, 0, 100, false);
-        foreach ([TerminalUsage::unknown(), TerminalUsage::fromFinalReport(0, 0)] as $usage) {
+        foreach ([TerminalUsage::unknown(), TerminalUsage::fromFinalReport(0, 0), TerminalUsage::fromFinalReport(0, null), TerminalUsage::fromFinalReport(null, PHP_INT_MAX)] as $usage) {
             // The adapter may have authoritative counts, but without verified
             // monetary evidence the existing accounting boundary retains the hold.
             self::assertSame($usage->inputTokens !== null, $usage->isAuthoritative());
             $held = BudgetEntry::hold($reservation);
             self::assertSame(BudgetDecision::Apply, $ledger->decide($held, BudgetEntry::reserve($reservation)));
+            self::assertSame(BudgetDecision::Replay, $ledger->decide($held, $held));
             self::assertSame(BudgetState::HeldUnknown, $held->state);
             self::assertNull($held->actual);
             self::assertTrue($held->requiresReconciliation());
