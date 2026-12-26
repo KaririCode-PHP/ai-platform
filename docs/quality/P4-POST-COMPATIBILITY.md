@@ -18,8 +18,8 @@ candidate source directly. Service Client owns HTTP, POST encoding, SSE parsing 
 Serializer owns strict JSON decoding. Database owns the transaction.
 The Python server supplies synthetic transcripts and counts requests only.
 The synthetic dialect uses a call id, text
-deltas, optional final usage and a DONE marker. The fixture verifies one
-JSON POST per case. Raw bytes (512), event data bytes (256) and event
+deltas, optional final usage and a DONE marker. The fixture verifies zero POSTs for local refusal and
+one JSON POST per dispatched case. Raw bytes (512), event data bytes (256) and event
 count (4) are separate limits. The idle timeout and observed event
 deadline cannot interrupt a blocked process. The test runner provides
 an outer process timeout.
