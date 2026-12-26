@@ -19,3 +19,20 @@ This is a test oracle. The tenant, pinned price and confirmed events are
 synthetic inputs. No authentication, provider receipt validation, distributed
 locking or real settlement is implemented. Full runtime requirements remain
 NOT_RUN. See the [accounting rules](../accounting-and-streaming.md).
+
+## PHP decision engine
+
+The internal BudgetLedger evaluates a proposed BudgetEntry against the
+current row and the account locked by the host. The store must bind its
+lookup to the authenticated tenant and reservation ID, preserve the
+invocation, currency, price revision and ceiling and commit before dispatch.
+Only Apply on a new reservation may start a request. Prior reservations
+settle at their pinned revision after catalog changes. A confirmed cost
+above the ceiling must block the account even below the tenant limit.
+Store each charge intact. Where an aggregate cannot fit a PHP integer, keep
+the account blocked and settle outstanding rows using exact storage arithmetic.
+
+The P2 tests are the first consumer. The PHP core has no SQL or networking
+dependency. The production adapter belongs at the KaririCode Database boundary.
+Currency membership, authority, provider receipts and operational unblocking
+remain host responsibilities. See the [state machine](../how-to/conformance-blueprint.md#63-budget-reservation).

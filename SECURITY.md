@@ -35,3 +35,11 @@ later authenticated tenant or effect boundary is used. The mapping is a plan,
 not verified coverage. The independent reviewer must confirm applicability.
 The owner-controlled scan configuration and policy remain external; neither
 an agent nor this repository can grant its own exception.
+
+## P2 budget decisions
+
+Only the host supplies authenticated tenant, account, price and evidence.
+The decision engine operates on a locked snapshot. A replay is never a
+dispatch permit. Verify provider evidence before commit or release and
+retain uncertain charges. A transaction failure must prevent dispatch.
+The storage proof uses synthetic identities and cannot authorize live traffic.

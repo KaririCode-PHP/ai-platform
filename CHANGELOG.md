@@ -7,6 +7,8 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Implement internal P2 budget decisions for exact reservations, uncertain charges, confirmed settlements and replay protection.
+
 - Bound nesting checks by opening delimiters and reuse the structured decoder.
 
 - Exercise the Serializer integration and fail-closed response precedence on clean checkouts.
