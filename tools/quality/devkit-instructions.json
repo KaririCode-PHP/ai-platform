@@ -1,0 +1,14 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.29",
+    "lanes": {
+        "bounded-chat/jit": {
+            "instructions": 10902171,
+            "ratio": null
+        },
+        "bounded-chat/opcache": {
+            "instructions": 12995758,
+            "ratio": null
+        }
+    }
+}

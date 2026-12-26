@@ -1,7 +1,7 @@
 # Security Policy
 
-This repository contains proposed design and verification material, not a released
-runtime implementation. Report weaknesses in the official specifications privately
+This repository contains pre-release design, verification material and a partial
+runtime implementation, not a released runtime. Report weaknesses in the official specifications privately
 through [GitHub security advisories](https://github.com/KaririCode-PHP/ai-platform/security/advisories/new)
 or [security@kariricode.org](mailto:security@kariricode.org).
 Do not submit credentials, customer information, or production dumps.
@@ -17,16 +17,16 @@ official security gate and the release-admission process.
 
 ## P1 threat model
 
-Planned, not verified. The first slice uses only a deterministic fake provider,
+Local development, not admitted. The first slice uses only a deterministic fake provider,
 no production secrets, payment, outbound network or tool execution. The model
 response is untrusted even if its transport was accepted.
 
 | Threat | Planned control | Evidence |
 | --- | --- | --- |
-| Unsupported feature or forged authority | Check explicit capabilities before dispatch; no model output grants a scope | P1-C02, P1-C08 — NOT_RUN |
-| Malformed, duplicated or coercive fields | Strict reader, closed schema, native integer type and semantic rules | P1-C04, P1-C06, P1-C07 — NOT_RUN |
-| Oversized, incomplete or wrong-revision response | Check bytes, depth, transport and terminal completion before decoding | P1-C05 — NOT_RUN |
-| Disclosure through errors | Fixed failure messages and no raw prompt, response or secret | P1-C08 — NOT_RUN |
+| Unsupported feature or forged authority | Check explicit capabilities before dispatch; no model output grants a scope | P1-C02, P1-C08 — local boundary tests only |
+| Malformed, duplicated, coercive or out-of-range numeric fields | Strict reader, closed schema, native integer type and semantic rules | P1-C04, P1-C06, P1-C07 — local fixture comparison only |
+| Oversized, incomplete or wrong-revision response | Check bytes, depth, transport and terminal completion before decoding | P1-C05 — local boundary tests only |
+| Disclosure through errors | Fixed failure messages and no raw prompt, response or secret | P1-C08 — local fixed-message tests only |
 | Tampered dependencies or evidence | Pinned locks, verified DevKit, audits, SBOM and candidate-bound evidence | P1-C09 — NOT_RUN |
 
 Applicable ASVS 5.0 review targets include V1.5.3 and V2.2.1 (strict input
@@ -35,3 +35,16 @@ later authenticated tenant or effect boundary is used. The mapping is a plan,
 not verified coverage. The independent reviewer must confirm applicability.
 The owner-controlled scan configuration and policy remain external; neither
 an agent nor this repository can grant its own exception.
+
+## P2 budget decisions
+
+Only the host supplies authenticated tenant, account, price and evidence.
+The decision engine operates on a locked snapshot. A replay is never a
+dispatch permit. Verify provider evidence before commit or release and
+retain uncertain charges. A transaction failure must prevent dispatch.
+The optional Database adapter checks an independently supplied tenant,
+uses bound parameters and rejects nested transactions. Never bind tenant
+identity from model output. The host must verify settlement authority,
+restrict access to the writer and avoid capturing SQL parameters in event
+listeners. The storage proof uses synthetic identities and cannot authorize
+live traffic.

@@ -14,6 +14,12 @@
         "kariricode/exception": "^2.2.2",
         "kariricode/serializer": "^3.3.0"
     },
+    "require-dev": {
+        "kariricode/database": "^5.1.1"
+    },
+    "suggest": {
+        "kariricode/database": "Version ^5.1.1 for the optional transactional budget store"
+    },
     "scripts": {
         "spec-check": "kcode --no-docker spec:check",
         "cs-check": "kcode cs:fix --check",
@@ -22,6 +28,7 @@
         "psalm": "kcode run psalm --no-cache --show-info=false",
         "complexity": "kcode complexity src",
         "perf-audit": "kcode perf:audit",
+        "perf-cachegrind": "kcode --no-docker perf:cachegrind",
         "test": "kcode test",
         "test-unit": "kcode test --testsuite=unit",
         "test-integration": "kcode test --testsuite=integration",
@@ -51,6 +58,7 @@
             "@psalm",
             "@complexity",
             "@perf-audit",
+            "@perf-cachegrind",
             "@test",
             "@mutation",
             "@docs-check"
