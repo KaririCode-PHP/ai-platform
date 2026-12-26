@@ -5,6 +5,8 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+- Add an internal P3 bounded tool-argument buffer with fail-closed terminal and cancellation handling; no executable or admitted tool authority.
+
 ### Fixed
 
 - Keep budget accounting and stored reservation decoding within the normative complexity limit.
