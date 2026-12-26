@@ -95,6 +95,35 @@ final class TextStreamTest extends TestCase
         yield [[self::STOP, '[DONE]'], self::REPORT];
     }
 
+    public function testDuplicateFinalReportInvalidatesTheOriginalCollector(): void
+    {
+        $usage = new StreamUsage();
+        $stream = self::stream($usage);
+        $stream->accept(self::STOP, 0);
+        $stream->accept(self::REPORT, 1);
+        try {
+            $stream->accept(self::REPORT, 2);
+            self::fail('Duplicate report accepted.');
+        } catch (InvalidProviderResponseException) {
+            $this->expectException(InvalidProviderResponseException::class);
+            $usage->finish();
+        }
+    }
+
+    public function testMalformedFinalReportCannotBeReplacedThroughTheCollector(): void
+    {
+        $usage = new StreamUsage();
+        $stream = self::stream($usage);
+        $stream->accept(self::STOP, 0);
+        try {
+            $stream->accept(str_replace('":3', '":4', self::REPORT), 1);
+            self::fail('Malformed report accepted.');
+        } catch (InvalidProviderResponseException) {
+            $this->expectException(InvalidProviderResponseException::class);
+            $usage->recordFinal(1, 2);
+        }
+    }
+
     /** @param list<string> $before */
     #[DataProvider('invalid')]
     public function testRejectionClosesTheStream(array $before, string $bad): void

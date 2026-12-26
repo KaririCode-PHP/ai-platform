@@ -66,6 +66,7 @@ final class TextStream
             $this->consume(self::object(StrictJsonReader::read(json: $data, depth: 16)));
         } catch (MalformedPayloadException|InvalidProviderResponseException) {
             $this->budget->cancel();
+            $this->usage->invalidate();
             $this->text = '';
 
             throw InvalidProviderResponseException::rejected();

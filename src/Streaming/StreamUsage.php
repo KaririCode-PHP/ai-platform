@@ -30,6 +30,12 @@ final class StreamUsage
         $this->closed = false;
     }
 
+    /** Invalid provider sequences permanently revoke collected usage. */
+    public function invalidate(): void
+    {
+        $this->closed = true;
+    }
+
     public function finish(): TerminalUsage
     {
         $this->assertOpen();

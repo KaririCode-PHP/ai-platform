@@ -154,7 +154,16 @@ try {
         checkProbe(BudgetDecision::Apply === $store->apply('a', BudgetEntry::release($reservation)));
         $result = TerminalUsage::unknown();
     } else {
-        $result = $store->finishStream(authenticatedTenant: 'a', reservation: $reservation, stream: 'complete' === $status ? $usage : new StreamUsage());
+        // The Chat Completions adapter must invalidate the original collector,
+        // rather than relying on its caller to replace rejected observations.
+        $collector = null !== $adapter || 'complete' === $status ? $usage : new StreamUsage();
+        try {
+            $result = $store->finishStream(authenticatedTenant: 'a', reservation: $reservation, stream: $collector);
+            checkProbe(null === $adapter || 'invalid' !== $status);
+        } catch (InvalidProviderResponseException) {
+            checkProbe(null !== $adapter && 'invalid' === $status);
+            $result = TerminalUsage::unknown();
+        }
     }
 }
 checkProbe($result instanceof TerminalUsage);

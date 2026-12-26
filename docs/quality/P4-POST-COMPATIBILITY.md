@@ -78,7 +78,11 @@ The transport log records generator exhaustion independently of model
 completion. A final usage block already received before disconnect can
 still provide token observations. Missing counts remain unknown. No token
 report releases a charge. Multiple choices, tool calls, mismatched totals
-and changes to the stream identity are rejected.
+and changes to the stream identity are rejected. A rejected provider sequence
+permanently invalidates the original usage collector, even if it previously
+received a valid final report. The durable hold is committed before usage
+consumption; replacement collectors cannot mask rejection in the Chat
+Completions loopback proof.
 
 Local PHP 8.5.14 and Python normal and optimized runs used loopback HTTP
 and synthetic responses only. No live inference, API credentials, TLS,
