@@ -14,20 +14,23 @@ python3 -O tools/p4/check.py php ../service-client
 ```
 
 The runner starts a fresh IPv4 loopback server per case. PHP loads the
-candidate source directly. The synthetic dialect uses a call id, text
+candidate source directly. Service Client owns HTTP, POST encoding, SSE parsing and the wire cap.
+Serializer owns strict JSON decoding. Database owns the transaction.
+The Python server supplies synthetic transcripts and counts requests only.
+The synthetic dialect uses a call id, text
 deltas, optional final usage and a DONE marker. The fixture verifies one
 JSON POST per case. Raw bytes (512), event data bytes (256) and event
 count (4) are separate limits. The idle timeout and observed event
 deadline cannot interrupt a blocked process. The test runner provides
 an outer process timeout.
 
-Local development result on PHP 8.5.14 with a standalone source autoloader
+Local development result on PHP 8.5.14 with Composer ClassLoader 2.8.12 with local source mappings
 and SQLite: 14 cases passed in both Python modes. Controls include a
 zero output count, missing usage, interrupted delivery, duplicate usage,
 wrong correlation, data after usage or termination, malformed count,
 duplicate JSON key, three independent capacity limits, HTTP 503 and
-incorrect media type. The media-type control depends on candidate
-exception wording. Every case retains the original ceiling and rejects
+incorrect media type. The wrong-media fixture expects the shared ScCode::TransportError
+category. That code alone cannot identify a media-type failure. Every case retains the original ceiling and rejects
 redispatch on reservation replay. Only complete transcripts return usage.
 
 This is a transport composition experiment. The dialect is synthetic.

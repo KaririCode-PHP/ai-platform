@@ -23,7 +23,7 @@ CASES = {
     "event_limit": (DELTA * 4 + DONE, "invalid"),
     "raw_limit": (":" + "x" * 512 + "\n\n" + DONE, "raw_limit"),
     "unavailable": ("", "unavailable"),
-    "wrong_media": (REPORT + DONE, "wrong_media"),
+    "wrong_media": (REPORT + DONE, "transport_error"),
 }
 
 

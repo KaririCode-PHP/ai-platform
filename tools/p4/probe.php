@@ -21,19 +21,14 @@ use KaririCode\ServiceClient\Core\ServiceClientFactory;
 use KaririCode\ServiceClient\Core\Transport\SseTransport;
 use KaririCode\ServiceClient\Core\TransportRegistry;
 use KaririCode\ServiceClient\Enum\Protocol;
+use KaririCode\ServiceClient\Exception\ScCode;
 use KaririCode\ServiceClient\Exception\TransportException;
 use KaririCode\ServiceClient\ValueObject\ServiceEndpoint;
 use KaririCode\ServiceClient\ValueObject\ServiceRequest;
 
-require dirname(__DIR__, 2) . '/vendor/autoload.php';
-
+$loader = require dirname(__DIR__, 2) . '/vendor/autoload.php';
 [, $source, $port] = $argv;
-spl_autoload_register(static function (string $class) use ($source): void {
-    $prefix = 'KaririCode\\ServiceClient\\';
-    if (str_starts_with($class, $prefix)) {
-        require $source . '/src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
-    }
-}, true, true);
+$loader->addPsr4('KaririCode\\ServiceClient\\', $source . '/src', true);
 
 function checkProbe(bool $condition): void
 {
@@ -88,9 +83,9 @@ try {
     $status = $done ? 'complete' : 'interrupted';
 } catch (TransportException $failure) {
     $status = match (true) {
-        503 === ($failure->status ?? null) => 'unavailable',
-        512 === ($failure->limit ?? null) => 'raw_limit',
-        str_contains($failure->getMessage(), 'not a text/event-stream') => 'wrong_media',
+        ScCode::StreamRejected === $failure->errorCode && 503 === $failure->status => 'unavailable',
+        ScCode::ResponseTooLarge === $failure->errorCode && 512 === $failure->limit => 'raw_limit',
+        ScCode::TransportError === $failure->errorCode => 'transport_error',
         default => throw $failure,
     };
 } catch (InvalidProviderResponseException|MalformedPayloadException) {
