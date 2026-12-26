@@ -40,7 +40,7 @@ def chunk(delta=None, reason=None, usage=None):
     return "data: " + json.dumps(value, ensure_ascii=False) + "\n\n"
 
 
-TEXT = chunk({"role": "assistant", "content": "São "}) + chunk({"content": "Luís"})
+TEXT = chunk({"role": "assistant", "audio": None, "refusal": None, "content": "São "}) + chunk({"content": "Luís"})
 STOP = chunk(reason="stop")
 COUNTS = chunk(usage={"prompt_tokens": 2, "completion_tokens": 3, "total_tokens": 5})
 CHAT = {
@@ -62,6 +62,8 @@ CASES.update({
     "chat_other_id": (TEXT + STOP.replace("chat-1", "chat-2") + DONE, "invalid"),
     "chat_other_model": (TEXT + STOP.replace("test-small", "changed") + DONE, "invalid"),
     "chat_tool": (chunk({"tool_calls": [{}]}) + STOP + DONE, "invalid"),
+    "chat_audio": (TEXT + chunk({"audio": {"id": "audio"}}) + STOP + COUNTS + DONE, "invalid"),
+    "chat_malformed_refusal": (TEXT + chunk({"refusal": False}) + STOP + COUNTS + DONE, "invalid"),
     "chat_unknown": (TEXT + chunk(reason="other") + DONE, "invalid"),
     "chat_index": (TEXT + STOP.replace('"index": 0', '"index": 1') + DONE, "invalid"),
     "chat_error": ('data: {"error":{"message":"bad"}}\n\n', "invalid"),

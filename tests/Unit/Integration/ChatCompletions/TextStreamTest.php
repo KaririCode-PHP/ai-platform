@@ -32,7 +32,7 @@ final class TextStreamTest extends TestCase
         $usage = new StreamUsage();
         $stream = self::stream($usage);
         foreach (['São ', 'Luís'] as $text) {
-            $stream->accept(self::HEAD . '[{"index":0,"delta":{"role":"assistant","content":"' . $text . '"}}]}', 1);
+            $stream->accept(self::HEAD . '[{"index":0,"delta":{"role":"assistant","audio":null,"refusal":null,"content":"' . $text . '"}}]}', 1);
         }
         $stream->accept(self::STOP, 2);
         $stream->accept(self::REPORT, 3);
@@ -81,7 +81,9 @@ final class TextStreamTest extends TestCase
         foreach (['"id":"a"' => '"id":""', '"model":"m"' => '"model":1', '"index":0' => '"index":1', 'stop' => 'unknown', 'chat.completion.chunk' => 'other', '"delta":{}' => '"delta":null', '"id"' => '"error":{},"id"'] as $from => $to) {
             yield [[], str_replace($from, $to, self::STOP)];
         }
-        foreach (['{"role":"user"}', '{"content":1}', '{"function_call":{}}', '{"tool_calls":[]}'] as $bad) {
+        foreach (['{"role":"user"}', '{"content":1}', '{"function_call":{}}', '{"tool_calls":[]}',
+            '{"audio":{"id":"a"}}', '{"audio":{}}', '{"audio":false}', '{"refusal":false}',
+            '{"refusal":1}', '{"refusal":[]}', '{"refusal":{}}'] as $bad) {
             yield [[], str_replace('{}', $bad, self::STOP)];
         }
         foreach (['"a"' => '"b"', '"m"' => '"n"', '":3' => '":4', '":2' => '":5', '":1' => '":true'] as $from => $to) {

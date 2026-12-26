@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+- Reject non-null audio deltas and malformed refusal values in the text-only Chat Completions stream.
 - Permanently invalidate the original Chat Completions usage collector when a provider sequence is rejected; keep the durable charge hold.
 - Move the bounded Chat Completions text adapter into Integration and run the existing transport probe against it.
 - Exercise a development-only Chat Completions text stream adapter with 22 additional loopback cases.

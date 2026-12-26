@@ -65,7 +65,10 @@ The probe owns ServiceRequest and the candidate transport. The wire adapter
 is isolated from the public ChatProvider interface until dependency
 admission. See the [streaming event reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events).
 
-One instance consumes one text choice at index zero. The fixture checks
+One instance consumes one text choice at index zero. Non-null audio deltas and
+non-string refusal values are rejected; absent or null optional fields remain
+valid. The [official SDK response model](https://github.com/openai/openai-python/blob/main/src/openai/types/chat/chat_completion_chunk.py)
+separates text, audio and refusal values. This adapter does not support audio. The fixture checks
 the outgoing message and both usage request profiles. Configure the profile
 before sending. Never retry a billable POST to negotiate an option.
 The first chunk establishes a stream ID and model label within the trusted

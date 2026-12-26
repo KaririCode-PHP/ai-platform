@@ -136,15 +136,22 @@ final class TextStream
     private function append(JsonObject $delta): void
     {
         $parts = $delta->members;
-        if (isset($parts['tool_calls']) || isset($parts['function_call']) || 'assistant' !== ($parts['role'] ?? 'assistant')) {
-            throw InvalidProviderResponseException::rejected();
-        }
+        self::assertTextDelta($delta);
         $content = $parts['content'] ?? '';
-        if (!\is_string($content)) {
+        $refusal = $parts['refusal'] ?? null;
+        if (!\is_string($content) || null !== $refusal && !\is_string($refusal)) {
             throw InvalidProviderResponseException::rejected();
         }
         $this->text .= $content;
-        $this->refused = $this->refused || isset($parts['refusal']);
+        $this->refused = $this->refused || null !== $refusal;
+    }
+
+    private static function assertTextDelta(JsonObject $delta): void
+    {
+        $parts = $delta->members;
+        if (isset($parts['tool_calls']) || isset($parts['function_call']) || isset($parts['audio']) || 'assistant' !== ($parts['role'] ?? 'assistant')) {
+            throw InvalidProviderResponseException::rejected();
+        }
     }
 
     private function report(JsonObject $report): void
