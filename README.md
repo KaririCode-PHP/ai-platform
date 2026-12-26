@@ -77,7 +77,7 @@ or production credentials.
 
 ## Limits
 
-Development candidates implement bounded chat, budget reservations and optional Database persistence, internal stream accounting and a text-only loopback adapter. Live provider integration, production streaming admission and a released PHP package remain unavailable. JSON Schema checks cannot establish atomicity, provider behavior or performance. This is not an admitted implementation.
+Development candidates implement bounded chat, budget reservations and optional Database persistence, internal stream accounting and text-only Chat Completions and Anthropic Messages loopback adapters. Live provider integration, production streaming admission and a released PHP package remain unavailable. JSON Schema checks cannot establish atomicity, provider behavior or performance. This is not an admitted implementation.
 
 ## Architecture
 

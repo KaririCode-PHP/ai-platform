@@ -2,14 +2,14 @@
 
 ADR-002 assigns HTTP to Service Client. This development probe targets
 [Service Client #16](https://github.com/KaririCode-PHP/service-client/pull/16)
-at `9fa756a687dcb6a3186aacaa152f999b44989ada`. No Composer runtime dependency changes.
+at the original `9fa756a687dcb6a3186aacaa152f999b44989ada` and the current stacked draft `763d81a724d27f72c89debf6648a0a5f99d43d93`. No Composer runtime dependency changes.
 
-With AI Platform development dependencies installed, PHP 8.5 with PDO SQLite,
+With AI Platform development dependencies installed, PHP 8.4 or 8.5 with PDO SQLite,
 Python 3.12 and a trusted checkout of that exact Service Client revision,
 run from the AI Platform repository root:
 
 ```sh
-test "$(git -C ../service-client rev-parse HEAD)" = 9fa756a687dcb6a3186aacaa152f999b44989ada &&
+test "$(git -C ../service-client rev-parse HEAD)" = 763d81a724d27f72c89debf6648a0a5f99d43d93 &&
 python3 -O tools/p4/check.py php ../service-client
 ```
 
@@ -58,7 +58,7 @@ See the [reuse review](AI-REUSE-REVIEW.md).
 
 ## Chat Completions text adapter
 
-The same command runs 24 additional cases (42 total). The internal
+The original Chat Completions extension ran 24 additional cases (42 at that stage). The internal
 adapter in `src/Integration/ChatCompletions/TextStream.php` builds the payload
 for POST /v1/chat/completions and accepts normalized SSE message data.
 The probe owns ServiceRequest and the candidate transport. The wire adapter
@@ -105,3 +105,11 @@ on an unreleased HTTP transport is introduced.
 - [OpenAI stream events](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events)
 - [Ollama compatibility](https://docs.ollama.com/api/openai-compatibility)
 - [LM Studio chat completions](https://lmstudio.ai/docs/developer/openai-compat/chat-completions)
+
+## Anthropic Messages text adapter
+
+The current common loopback harness includes 30 additional Anthropic
+Messages cases, spanning named events, cumulative usage, refusal,
+interruption, unsupported content, one-attempt dispatch and transport bounds.
+See the [bounded profile and traceability](P4-ANTHROPIC-MESSAGES.md).
+Neither provider is admitted for real dispatch.

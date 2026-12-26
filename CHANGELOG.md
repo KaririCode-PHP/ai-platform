@@ -5,6 +5,8 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+- Add a bounded internal Anthropic Messages text-only SSE adapter, with cumulative terminal usage, explicit named-event validation and shared loopback transport/accounting evidence. Unsupported features and unknown events fail closed. No live provider or released transport dependency.
+
 - Traverse structured response values and closed object schemas iteratively without reducing the 512-container limit; upstream strict JSON traversal remains a separate Serializer obligation.
 - Reconcile current admission guidance with the development runtime and admitted DevKit 1.13.0, retaining historical evidence and unresolved gates.
 - Pin the signed DevKit 1.13.0 and its attested source; use Specification 4.10.0 as the development authority without declaring admission.

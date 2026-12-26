@@ -7,6 +7,7 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Integration\ChatCompletions\TextStream;
+use KaririCode\AI\Platform\Integration\AnthropicMessages\TextStream as AnthropicTextStream;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Streaming\StreamBudget;
@@ -52,13 +53,16 @@ function checkProbe(bool $condition): void
 }
 
 $chat = str_starts_with($scenario, 'chat_');
+$anthropic = str_starts_with($scenario, 'anthropic_');
+$provider = $chat || $anthropic;
+$wireLimit = $provider ? 8192 : 512;
 $reply = null;
 $resolver = new MapServiceResolver();
 $resolver->register('fixture', new ServiceEndpoint(host: '127.0.0.1', port: (int) $port, protocol: Protocol::Sse, tls: false));
 $transports = new TransportRegistry();
-$transports->registerStreamingTransport(new SseTransport(maxPostResponseBytes: $chat ? 8192 : 512));
-$limiter = new FakeRateLimiter('local_limit' === $scenario ? 0 : 1);
-$breaker = new FakeCircuitBreaker('local_open' === $scenario ? new Rejection(7) : null);
+$transports->registerStreamingTransport(new SseTransport(maxPostResponseBytes: $wireLimit));
+$limiter = new FakeRateLimiter(in_array($scenario, ['local_limit', 'anthropic_local_limit'], true) ? 0 : 1);
+$breaker = new FakeCircuitBreaker(in_array($scenario, ['local_open', 'anthropic_local_open'], true) ? new Rejection(7) : null);
 $logs = [];
 $client = ServiceClientFactory::create()->withResolver($resolver)->withTransports($transports)
     ->addGlobalInterceptor(AuthInterceptor::custom(static fn(ServiceRequest $unused): array => ['X-Probe-Unary' => 'unexpected']))
@@ -72,9 +76,12 @@ $client = ServiceClientFactory::create()->withResolver($resolver)->withTransport
     ->addGlobalStreamInterceptor(TracingInterceptor::w3c())
     ->addGlobalStreamInterceptor(new StreamCircuitBreakerBridge($breaker))
     ->build();
-$request = $chat
-    ? ServiceRequest::ssePost(service: 'fixture', path: '/v1/chat/completions', payload: TextStream::payload(model: 'test-small', prompt: 'Olá', includeUsage: 'chat_local' !== $scenario))
-    : ServiceRequest::ssePost(service: 'fixture', path: '/stream', payload: ['stream' => true]);
+$request = match (true) {
+    $chat => ServiceRequest::ssePost(service: 'fixture', path: '/v1/chat/completions', payload: TextStream::payload(model: 'test-small', prompt: 'Olá', includeUsage: 'chat_local' !== $scenario)),
+    $anthropic => ServiceRequest::ssePost(service: 'fixture', path: '/v1/messages', payload: AnthropicTextStream::payload(model: 'test-small', prompt: 'Olá', maxOutputTokens: 32))
+        ->withHeaders(['anthropic-version' => AnthropicTextStream::REVISION]),
+    default => ServiceRequest::ssePost(service: 'fixture', path: '/stream', payload: ['stream' => true]),
+};
 
 $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
 $db->executeStatement(file_get_contents(dirname(__DIR__, 2) . '/resources/database/budget.sql'));
@@ -84,9 +91,13 @@ $scope = new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'one');
 $reservation = Reservation::create(scope: $scope, id: 'r', invocation: 'call', ceiling: 60);
 checkProbe(null !== $reservation && BudgetDecision::Apply === $store->apply('a', BudgetEntry::reserve($reservation)));
 
-$budget = new StreamBudget(maxBytes: $chat ? 4096 : 256, maxEvents: $chat ? 16 : 4, deadlineNanoseconds: hrtime(true) + 3_000_000_000);
+$budget = new StreamBudget(maxBytes: $provider ? 4096 : 256, maxEvents: $provider ? 16 : 4, deadlineNanoseconds: hrtime(true) + 3_000_000_000);
 $usage = new StreamUsage();
-$adapter = $chat ? new TextStream($budget, $usage) : null;
+$adapter = match (true) {
+    $chat => new TextStream($budget, $usage),
+    $anthropic => new AnthropicTextStream(budget: $budget, usage: $usage, expectedModel: 'test-small'),
+    default => null,
+};
 $status = 'interrupted';
 $done = false;
 $reported = false;
@@ -100,6 +111,14 @@ try {
         }
         $trace ??= $event->metadata['trace_id'] ?? null;
         checkProbe(is_string($trace) && $trace === $event->metadata['trace_id']);
+        if ($adapter instanceof AnthropicTextStream) {
+            $type = $event->metadata['event_type'] ?? null;
+            if (!is_string($type)) {
+                throw InvalidProviderResponseException::rejected();
+            }
+            $adapter->accept(eventType: $type, data: $event->body, now: hrtime(true));
+            continue;
+        }
         if (null !== $adapter) {
             checkProbe('message' === $event->metadata['event_type']);
             $adapter->accept($event->body, hrtime(true));
@@ -141,7 +160,7 @@ try {
         ScCode::StreamRejected === $failure->errorCode && 429 === $failure->status => 'remote_limit',
         ScCode::StreamRejected === $failure->errorCode && 401 === $failure->status => 'unauthorized',
         ScCode::StreamRejected === $failure->errorCode && 503 === $failure->status => 'unavailable',
-        ScCode::ResponseTooLarge === $failure->errorCode && 512 === $failure->limit => 'raw_limit',
+        ScCode::ResponseTooLarge === $failure->errorCode && $wireLimit === $failure->limit => 'raw_limit',
         ScCode::TransportError === $failure->errorCode => 'transport_error',
         default => throw $failure,
     };
@@ -154,7 +173,7 @@ try {
         checkProbe(BudgetDecision::Apply === $store->apply('a', BudgetEntry::release($reservation)));
         $result = TerminalUsage::unknown();
     } else {
-        // The Chat Completions adapter must invalidate the original collector,
+        // Both provider adapters must invalidate the original collector,
         // rather than relying on its caller to replace rejected observations.
         $collector = null !== $adapter || 'complete' === $status ? $usage : new StreamUsage();
         try {
@@ -174,7 +193,10 @@ checkProbe([($localDenial ? 'released' : 'held_unknown'), null] === $db->execute
 checkProbe(($localDenial ? 0 : 60) === $db->executeQuery('SELECT reserved_micros FROM kc_ai_budget')->fetchOne());
 checkProbe(BudgetDecision::Replay === $store->apply('a', BudgetEntry::reserve($reservation)));
 $summary = [$status, $result->inputTokens, $result->outputTokens, $logs[0]['outcome']];
-if ($chat) {
+if ('anthropic_overrun' === $scenario) {
+    checkProbe(true === $result->exceedsOutputCeiling(32));
+}
+if ($provider) {
     $summary[] = $reply?->outcome->value;
     $summary[] = $reply?->body;
 }

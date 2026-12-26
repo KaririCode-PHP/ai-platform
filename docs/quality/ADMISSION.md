@@ -8,7 +8,7 @@ This plan is not a release admission record.
 
 The development branch contains the bounded P1 chat boundary, the P2
 in-memory ledger and optional Database persistence, internal P3 stream
-usage and tool-proposal controls, and an internal P4 text-stream adapter.
+usage and tool-proposal controls, and internal P4 text-stream adapters for Chat Completions and Anthropic Messages.
 The [P4 compatibility experiment](P4-POST-COMPATIBILITY.md) uses a pinned
 Service Client development candidate, not an admitted transport release.
 Live provider capability, production dispatch and full runtime admission
