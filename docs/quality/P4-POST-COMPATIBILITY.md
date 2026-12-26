@@ -58,7 +58,7 @@ See the [reuse review](AI-REUSE-REVIEW.md).
 
 ## Chat Completions text adapter
 
-The same command runs 22 additional cases (40 total). The internal
+The same command runs 24 additional cases (42 total). The internal
 adapter in `src/Integration/ChatCompletions/TextStream.php` builds the payload
 for POST /v1/chat/completions and accepts normalized SSE message data.
 The probe owns ServiceRequest and the candidate transport. The wire adapter
@@ -99,7 +99,7 @@ server versions and models require separate live validation. The local
 profile omits stream_options. Both profiles require a single choice, stable
 nonempty ID and model, chat.completion.chunk events, a recognized finish
 reason and DONE. A server that combines usage with a choice is unsupported.
-No credentials are needed for the 40 loopback cases. No runtime dependency
+No credentials are needed for the 42 loopback cases. No runtime dependency
 on an unreleased HTTP transport is introduced.
 
 - [OpenAI stream events](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events)
