@@ -619,7 +619,8 @@ Specification: [KC-AI-011][kc-011], [KC-AI-008][kc-008], [invocation lifecycle][
 
 ### 8.4 ai-knowledge
 
-Specification: [KC-AI-012][kc-012]. Record: [ADR-001][adr-search].
+Specification: [KC-AI-012][kc-012]. Records: [ADR-001][adr-search] and
+[ADR-002][adr-lineage].
 
 | Slice | Content | Requirements | Negative tests |
 |---|---|---|---|
@@ -628,6 +629,11 @@ Specification: [KC-AI-012][kc-012]. Record: [ADR-001][adr-search].
 | K3 | Citations and the gate of [§6.5](#65-gate-of-a-citation) | R05 | NEG-10, KNOW-NEG-03, 04, 07 |
 | K4 | An approximate index, only when exact search misses a measured target | R02, R03 | The recall of [§13.3](#133-retrieval) against K1 |
 
+- Reuse the strict reader and RFC 8785 canonicalizer owned by Serializer for K1.
+  Validate exact original numbers before canonicalization and reject unrepresentable
+  values. Follow the twelve-field lineage digest in [ADR-002][adr-lineage]; a
+  digest match alone is not proof of source support, invocation or authority.
+  Decide storage-domain ranges and verify dependency admission at K1 entry.
 - Each embedding space, that is model, revision and dimensions, has its own index. Within it a chunk is
   unique by tenant, corpus, source, source revision and chunk index.
 - Every statement carries the tenant predicate. Row-level security is a second barrier: the application
@@ -988,7 +994,7 @@ table only points to it. A slice that depends on a decision without a record wai
 | ID | Decision | Needed by | Record |
 |---|---|---|---|
 | D-01 | `mcp` speaks the protocol with a codec of its own in `Core/`. The official PHP SDK 0.10.0 requires 14 packages directly, against the zero-dependency rule (Spec §21, A03), so it is only a peer in M0. Devkit already serves this revision with `kariricode/contract` as its only package | M1 | [mcp ADR-002][adr-codec] |
-| D-02 | `kariricode/serializer` owns the strict JSON reader and the RFC 8785 canonicalization. Release 3.3.0 has both ([its ADR-010][adr-json]) | M1, P1, A1 | [ADR-002][adr-shared] |
+| D-02 | `kariricode/serializer` owns the strict JSON reader and the RFC 8785 canonicalization. Release 3.3.0 has both ([its ADR-010][adr-json]) | M1, P1, A1, K1 | [ADR-002][adr-shared]; [Knowledge ADR-002][adr-lineage] |
 | D-03 | `Authorizer` is proposed to Contract. Until Contract accepts it, each package has an adapter in `Integration/` | M1, A1 | [ADR-002][adr-shared] |
 | D-04 | The idempotency key of a `tools/call` is a `_meta` key under the prefix `org.kariricode/`, and every tool with an effect requires it. The protocol treats such a key as an [extension][mcp-extensions], which both sides declare | M1 | [mcp ADR-003][adr-key] |
 | D-05 | Streaming over POST is a transport of `kariricode/service-client`, in a minor release | P4 | [ADR-002][adr-shared] |
@@ -1076,3 +1082,5 @@ Two of them have a cost to know before the first slice:
 [rfc9728]: https://www.rfc-editor.org/rfc/rfc9728
 [pgvector]: https://github.com/pgvector/pgvector/tree/v1.0.0
 [pg-rls]: https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+
+[adr-lineage]: https://github.com/KaririCode-PHP/ai-knowledge/blob/664f7b700a30e5b1dab970abbcc690e57c5bd7c0/docs/adr/ADR-002-lineage-canonicalization.md

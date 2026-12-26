@@ -42,11 +42,31 @@ def finite_number(value: str) -> int | Decimal:
     return int(number) if number == number.to_integral_value() else number
 
 
+def require_utf8_strings(payload: object) -> None:
+    # JSON decoders may preserve isolated UTF-16 surrogate escapes.
+    # Such strings cannot participate in canonical UTF-8 JSON.
+    pending = [payload]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            try:
+                item.encode("utf-8")
+            except UnicodeEncodeError as error:
+                raise ValueError("Invalid Unicode scalar in JSON string") from error
+        elif isinstance(item, dict):
+            pending.extend(item.keys())
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+
+
 def strict_json(text: str) -> object:
-    return json.loads(
+    payload = json.loads(
         text, object_pairs_hook=unique_object, parse_constant=reject_constant,
         parse_float=finite_number
     )
+    require_utf8_strings(payload)
+    return payload
 
 
 def load(relative: str) -> object:
@@ -127,6 +147,41 @@ def main() -> None:
             print(f"PASS strict-json/{label}")
         else:
             raise AssertionError(f"Invalid JSON accepted: {label}")
+
+    unicode_cases = [
+        ("root-string", r'"\ud800"'),
+        ("object-key", r'{"\ud800":1}'),
+        ("array-string", r'["\udfff"]'),
+        ("nested-string", r'{"nested":{"x":["\udfff"]}}'),
+    ]
+    unicode_fields = {
+        'budget': ('tenant_id', 'invocation_id'),
+        'usage': ('tenant_id', 'provider', 'model'),
+        'engineering-evidence': ('scope', 'verifier', 'requirement'),
+    }
+    for name, names in unicode_fields.items():
+        for field in names:
+            for token in (r"\ud800", r"\udfff", r"x\ud800y"):
+                raw = json.dumps(dict(examples[name], **{field: "__unicode_token__"}))
+                unicode_cases.append((
+                    f"{name}/{field}/{token}",
+                    raw.replace("__unicode_token__", token),
+                ))
+    for label, raw in unicode_cases:
+        try:
+            strict_json(raw)
+        except ValueError:
+            continue
+        raise AssertionError(f"PLATFORM-NEG-08-UNICODE malformed Unicode accepted: {label}")
+    # A valid supplementary code point must survive both representations.
+    for raw, expected in (
+        ('"𝄞"', "𝄞"),
+        (r'"\ud834\udd1e"', "𝄞"),
+        (r'{"\ud834\udd1e":"𝄞"}', {"𝄞": "𝄞"}),
+    ):
+        if strict_json(raw) != expected:
+            raise AssertionError("Valid supplementary code point did not survive")
+    print(f"PASS: {len(unicode_cases)} Unicode counterexamples, 3 valid controls")
 
     print(
         f"PASS {len(NAMES)} schemas, {len(cases)} fixture cases and "

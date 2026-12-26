@@ -7,6 +7,8 @@ for released APIs and Conventional Commits.
 
 ### Added
 
+- Preserve Unicode validation and enforce corpus checks under optimized Python.
+
 - Implement the P1 synchronous chat boundary with explicit capability refusal,
   immutable structured results, host-owned response limits and four ordered
   validation gates. No live provider adapter or model-directed effects.
@@ -34,6 +36,9 @@ for released APIs and Conventional Commits.
 
 ### Changed
 
+- Align the shared mechanism ADR and blueprint with the accepted AI Knowledge
+  lineage canonicalization decision for K1; no runtime admission is implied.
+
 - Move `docs/specifications/` to `docs/spec/`, the folder that KaririCode
   Specification §17.2 gives to specifications.
 - Give ADR-001 the five sections of a decision record. Its decision is the same.
@@ -46,6 +51,10 @@ for released APIs and Conventional Commits.
 - Pin draft CI to the verified DevKit 1.12.1 release.
 
 ### Fixed
+
+- Reject malformed Unicode scalar values in draft JSON fixtures before schema
+  validation, including keys and nested strings. Preserve valid supplementary
+  Unicode characters. No production parser or wire schema changes.
 
 - Reject non-exact commit identifiers and artifact digests in engineering
   evidence, including a terminal linefeed accepted by some regex engines.

@@ -18,7 +18,8 @@ def generate():
     def add(family, body):
         if body in existing:
             return
-        assert len(body.encode("utf-8")) <= 256
+        if len(body.encode("utf-8")) > 256:
+            raise AssertionError("Oversized differential vector")
         existing.add(body)
         cases.append({"id": f"{family}-{len(cases):04d}",
                       "body": body, "gate": verdict(body)})
@@ -80,7 +81,8 @@ def main():
     cases = generate()
     content = json.dumps(cases, ensure_ascii=True, indent=2) + "\n"
     if args.check:
-        assert TARGET.read_text() == content, "Differential corpus drift"
+        if TARGET.read_text() != content:
+            raise AssertionError("Differential corpus drift")
     else:
         TARGET.write_text(content)
     counts = {name: sum(case["gate"] == name for case in cases)

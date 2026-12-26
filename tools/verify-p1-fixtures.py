@@ -44,10 +44,12 @@ def verdict(raw):
 
 def main():
     cases = json.loads((ROOT / "book-classification.cases.json").read_text())
-    assert len({case["id"] for case in cases}) == len(cases)
+    if not cases or len({case["id"] for case in cases}) != len(cases):
+        raise AssertionError("Empty corpus or duplicate identifiers")
     for case in cases:
         actual = verdict(case["body"])
-        assert actual == case["gate"], (case["id"], actual, case["gate"])
+        if actual != case["gate"]:
+            raise AssertionError((case["id"], actual, case["gate"]))
     print(f"PASS: {len(cases)} independent synthetic schema/lexical/semantic vectors; PHP comparison is a separate test")
 
 
