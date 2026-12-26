@@ -9,8 +9,11 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
+use KaririCode\AI\Platform\Streaming\StreamUsage;
+use KaririCode\AI\Platform\Streaming\TerminalUsage;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
@@ -32,6 +35,56 @@ final class DatabaseBudgetStoreTest extends TestCase
             $this->db->executeStatement('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)', [$tenant, 'USD', 'one', 100]);
         }
         $this->store = new DatabaseBudgetStore($this->db);
+    }
+
+    public function testStreamHoldPrecedesUsageAndCannotEmitTwice(): void
+    {
+        $request = self::request();
+        $stream = new StreamUsage();
+        $stream->recordFinal(0, 0);
+        self::assertSame(BudgetDecision::Denied, $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
+        self::assertSame(BudgetDecision::Denied, $this->store->finishStream(authenticatedTenant: 'b', reservation: $request, stream: $stream));
+        $usage = $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream);
+        self::assertInstanceOf(TerminalUsage::class, $usage);
+        self::assertSame(0, $usage->inputTokens);
+        self::assertSame(0, $usage->outputTokens);
+        self::assertSame(BudgetDecision::Replay, $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream));
+        self::assertSame([0, 60, 0], $this->balance('a'));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::release($request)));
+        self::assertSame(BudgetDecision::Conflict, $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: new StreamUsage()));
+        self::assertSame([0, 0, 0], $this->balance('a'));
+    }
+
+    public function testInterruptedStreamKeepsTheCeilingReserved(): void
+    {
+        $request = self::request();
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
+        $usage = $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: new StreamUsage());
+        self::assertInstanceOf(TerminalUsage::class, $usage);
+        self::assertFalse($usage->isAuthoritative());
+        self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($request)));
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'next'))));
+    }
+
+    public function testRejectedReportCannotRollBackTheHold(): void
+    {
+        $request = self::request();
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
+        $stream = new StreamUsage();
+        $stream->recordFinal(1, 2);
+        try {
+            $stream->recordFinal(1, 2);
+            self::fail('Duplicate accepted.');
+        } catch (InvalidProviderResponseException) {
+            $this->expectException(InvalidProviderResponseException::class);
+            try {
+                $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream);
+            } finally {
+                self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($request)));
+                self::assertSame([0, 60, 0], $this->balance('a'));
+            }
+        }
     }
 
     public function testAuthorityAndOutermostCommitAreRequired(): void

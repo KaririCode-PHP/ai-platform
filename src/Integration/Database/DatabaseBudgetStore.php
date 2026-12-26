@@ -8,7 +8,10 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetState;
+use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Streaming\StreamUsage;
+use KaririCode\AI\Platform\Streaming\TerminalUsage;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Enum\ParameterType;
 
@@ -22,6 +25,24 @@ use KaririCode\Database\Enum\ParameterType;
 final readonly class DatabaseBudgetStore
 {
     public function __construct(private Connection $connection) {}
+
+    /**
+     * After dispatch, persist the unknown charge before consuming correlated
+     * usage. Only the first transition may emit counts. A rejected collector
+     * cannot roll back the hold. No token count authorizes settlement.
+     *
+     * @phpstan-impure
+     */
+    public function finishStream(
+        string $authenticatedTenant,
+        #[\SensitiveParameter]
+        Reservation $reservation,
+        StreamUsage $stream,
+    ): TerminalUsage|BudgetDecision {
+        $decision = $this->apply($authenticatedTenant, BudgetEntry::hold($reservation));
+
+        return BudgetDecision::Apply === $decision ? $stream->finish() : $decision;
+    }
 
     /** @phpstan-impure */
     public function apply(string $authenticatedTenant, #[\SensitiveParameter] BudgetEntry $next): BudgetDecision

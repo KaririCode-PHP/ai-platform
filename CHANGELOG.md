@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+- Persist the unknown charge before emitting terminal stream usage in the optional database adapter.
 - Reject duplicate and malformed final usage reports before consuming stream accounting once.
 
 - Exercise every byte split of UTF-8 and escaped surrogate pairs across interleaved proposals.

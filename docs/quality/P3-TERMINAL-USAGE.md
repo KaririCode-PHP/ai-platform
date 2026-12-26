@@ -45,4 +45,22 @@ charge reservation pending reconciliation. This collector does not
 authorize settlement or correlate network events.
 
 `tests/Unit/Streaming/StreamUsageTest.php` covers local state transitions.
-Live transport and ledger integration remain NOT_RUN.
+Live transport remains NOT_RUN.
+
+### Database-backed closure
+
+After dispatch, the host calls DatabaseBudgetStore::finishStream on every
+exit path, including disconnects and rejected reports. Pass the authenticated
+tenant, the original reservation and its correlated collector. The host owns
+that correlation. Do not reuse a collector across attempts.
+
+The adapter commits HeldUnknown before consuming the report. Only Apply
+can return TerminalUsage. Denied, Conflict and Replay return the decision
+without consuming usage. A rejected collector leaves the hold intact.
+Storage uncertainty requires reconciliation. A crash between the commit
+and consumption may lose telemetry. Replay suppresses duplicate emission
+and cannot recover that telemetry. Only independent settlement evidence
+can authorize a subsequent commit or release, even for zero tokens.
+
+DatabaseBudgetStoreTest exercises this path with SQLite. Provider I/O,
+durable telemetry delivery and automated settlement remain NOT_RUN.
