@@ -88,17 +88,7 @@ final class TextStream
     private function consume(JsonObject $chunk): void
     {
         $fields = $chunk->members;
-        if (isset($fields['error']) || 'chat.completion.chunk' !== ($fields['object'] ?? null)) {
-            throw InvalidProviderResponseException::rejected();
-        }
-        $id = self::label($fields['id'] ?? null);
-        $model = self::label($fields['model'] ?? null);
-        $this->id ??= $id;
-        $this->model ??= $model;
-        if ($this->id !== $id || $this->model !== $model) {
-            throw InvalidProviderResponseException::rejected();
-        }
-
+        $this->correlate($chunk);
         $choices = $fields['choices'] ?? null;
         if ([] === $choices && null !== $this->outcome) {
             $this->report(self::object($fields['usage'] ?? null));
@@ -111,21 +101,28 @@ final class TextStream
         $this->choice(self::object($choices[0] ?? null));
     }
 
+    private function correlate(JsonObject $chunk): void
+    {
+        $fields = $chunk->members;
+        if (isset($fields['error']) || 'chat.completion.chunk' !== ($fields['object'] ?? null)) {
+            throw InvalidProviderResponseException::rejected();
+        }
+        $id = self::label($fields['id'] ?? null);
+        $model = self::label($fields['model'] ?? null);
+        $this->id ??= $id;
+        $this->model ??= $model;
+        if ($this->id !== $id || $this->model !== $model) {
+            throw InvalidProviderResponseException::rejected();
+        }
+
+    }
+
     private function choice(JsonObject $choice): void
     {
         if (0 !== ($choice->members['index'] ?? null)) {
             throw InvalidProviderResponseException::rejected();
         }
-        $parts = self::object($choice->members['delta'] ?? null)->members;
-        if (isset($parts['tool_calls']) || isset($parts['function_call']) || 'assistant' !== ($parts['role'] ?? 'assistant')) {
-            throw InvalidProviderResponseException::rejected();
-        }
-        $content = $parts['content'] ?? '';
-        if (!\is_string($content)) {
-            throw InvalidProviderResponseException::rejected();
-        }
-        $this->text .= $content;
-        $this->refused = $this->refused || isset($parts['refusal']);
+        $this->append(self::object($choice->members['delta'] ?? null));
         $this->outcome = match ($choice->members['finish_reason'] ?? null) {
             null => null,
             'stop' => $this->refused ? ProviderOutcome::Refused : ProviderOutcome::Completed,
@@ -135,22 +132,42 @@ final class TextStream
         };
     }
 
+    private function append(JsonObject $delta): void
+    {
+        $parts = $delta->members;
+        if (isset($parts['tool_calls']) || isset($parts['function_call']) || 'assistant' !== ($parts['role'] ?? 'assistant')) {
+            throw InvalidProviderResponseException::rejected();
+        }
+        $content = $parts['content'] ?? '';
+        if (!\is_string($content)) {
+            throw InvalidProviderResponseException::rejected();
+        }
+        $this->text .= $content;
+        $this->refused = $this->refused || isset($parts['refusal']);
+    }
+
     private function report(JsonObject $report): void
     {
         $fields = $report->members;
         $total = $fields['total_tokens'] ?? null;
         if (null !== $total) {
-            if (!\is_int($total) || $total < 0) {
-                throw InvalidProviderResponseException::rejected();
-            }
-            $input = self::boundedCount($fields['prompt_tokens'] ?? null, $total);
-            $output = self::boundedCount($fields['completion_tokens'] ?? null, $total);
-            if (null !== $input && null !== $output && $input !== $total - $output) {
-                throw InvalidProviderResponseException::rejected();
-            }
+            $this->verifyTotal($report, $total);
         }
         $this->usage->recordFinal($fields['prompt_tokens'] ?? null, $fields['completion_tokens'] ?? null);
         $this->reported = true;
+    }
+
+    private function verifyTotal(JsonObject $report, mixed $total): void
+    {
+        $fields = $report->members;
+        if (!\is_int($total) || $total < 0) {
+            throw InvalidProviderResponseException::rejected();
+        }
+        $input = self::boundedCount($fields['prompt_tokens'] ?? null, $total);
+        $output = self::boundedCount($fields['completion_tokens'] ?? null, $total);
+        if (null !== $input && null !== $output && $input !== $total - $output) {
+            throw InvalidProviderResponseException::rejected();
+        }
     }
 
     private static function boundedCount(mixed $count, int $total): ?int
