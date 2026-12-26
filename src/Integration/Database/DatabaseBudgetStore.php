@@ -120,15 +120,7 @@ final readonly class DatabaseBudgetStore
     {
         $spent = StoredBudget::amount($account['admission_spent'] ?? null);
         $reserved = StoredBudget::amount($account['reserved_micros'] ?? null);
-        $ceiling = $next->reservation->ceiling;
-        if (BudgetState::Reserved !== $next->state && $reserved < $ceiling) {
-            throw BudgetStorageException::unconfirmed();
-        }
-        $held = match ($next->state) {
-            BudgetState::Reserved => $reserved + $ceiling,
-            BudgetState::HeldUnknown => $reserved,
-            BudgetState::Committed, BudgetState::Released => $reserved - $ceiling,
-        };
+        $held = self::held($next, $reserved);
         // Each immutable actual remains exact. Saturate only the admission counter.
         $cost = $next->actual ?? 0;
         $overflow = $cost > PHP_INT_MAX - $spent;
@@ -139,5 +131,19 @@ final readonly class DatabaseBudgetStore
             params: [$overflow ? PHP_INT_MAX : $spent + $cost, $held, (int) $blocked, $next->reservation->scope->tenant],
             types: [$integer, $integer, $integer],
         ));
+    }
+
+    private static function held(BudgetEntry $next, int $reserved): int
+    {
+        $ceiling = $next->reservation->ceiling;
+        if (BudgetState::Reserved !== $next->state && $reserved < $ceiling) {
+            throw BudgetStorageException::unconfirmed();
+        }
+
+        return match ($next->state) {
+            BudgetState::Reserved => $reserved + $ceiling,
+            BudgetState::HeldUnknown => $reserved,
+            BudgetState::Committed, BudgetState::Released => $reserved - $ceiling,
+        };
     }
 }

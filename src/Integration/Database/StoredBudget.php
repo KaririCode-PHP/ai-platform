@@ -44,12 +44,7 @@ final class StoredBudget
     /** @param array<string, mixed> $row */
     public static function entry(array $row): BudgetEntry
     {
-        $reservation = Reservation::create(
-            scope: self::scope($row),
-            id: self::text($row['reservation_id'] ?? null),
-            invocation: self::text($row['invocation_id'] ?? null),
-            ceiling: self::amount($row['ceiling_micros'] ?? null),
-        ) ?? throw BudgetStorageException::unconfirmed();
+        $reservation = self::reservation($row);
         $state = BudgetState::tryFrom(self::text($row['state'] ?? null)) ?? throw BudgetStorageException::unconfirmed();
         if (!\array_key_exists('actual_micros', $row) || (BudgetState::Committed !== $state && null !== $row['actual_micros'])) {
             throw BudgetStorageException::unconfirmed();
@@ -61,5 +56,16 @@ final class StoredBudget
             BudgetState::Released => BudgetEntry::release($reservation),
             BudgetState::Committed => BudgetEntry::commit($reservation, self::amount($row['actual_micros'])) ?? throw BudgetStorageException::unconfirmed(),
         };
+    }
+
+    /** @param array<string, mixed> $row */
+    private static function reservation(array $row): Reservation
+    {
+        return Reservation::create(
+            scope: self::scope($row),
+            id: self::text($row['reservation_id'] ?? null),
+            invocation: self::text($row['invocation_id'] ?? null),
+            ceiling: self::amount($row['ceiling_micros'] ?? null),
+        ) ?? throw BudgetStorageException::unconfirmed();
     }
 }

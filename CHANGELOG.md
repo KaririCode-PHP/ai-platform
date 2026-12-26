@@ -5,6 +5,11 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep budget accounting and stored reservation decoding within the normative complexity limit.
+- Initialize the SQLite budget proof's WAL mode before starting concurrent connections.
+
 ### Added
 
 - Persist P2 budget decisions with the optional KaririCode Database adapter on PostgreSQL and SQLite.

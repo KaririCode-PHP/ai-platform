@@ -41,7 +41,7 @@ function budgetRequest(string $tenant, string $id): Reservation
 function budgetWrite(string $dsn, string $tenant, BudgetEntry $next): BudgetDecision
 {
     $params = str_starts_with($dsn, 'sqlite:')
-        ? new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7))
+        ? new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7), driverOptions: [PDO::ATTR_TIMEOUT => 15])
         : new ConnectionParams(driver: 'pdo_pgsql', host: getenv('PGHOST') ?: 'localhost', port: 5432, database: 'budget_proof', username: getenv('USER') ?: '');
     $db = (new ConnectionFactory())->createConnection($params);
     $db->executeStatement('pdo_sqlite' === $params->driver ? 'PRAGMA busy_timeout = 15000' : "SET lock_timeout = '15s'");
@@ -129,6 +129,11 @@ verifyBudget(\in_array($engine, ['sqlite', 'pgsql'], true), 'unsupported engine'
 $file = 'sqlite' === $engine ? tempnam(sys_get_temp_dir(), 'budget-') : null;
 $dsn = null === $file ? 'pgsql:dbname=budget_proof' : 'sqlite:' . $file;
 $db = connectBudget($dsn);
+if ('sqlite' === $engine) {
+    // Establish WAL before the workers start opening independent connections.
+    // The driver also sets journal_mode at connect time, before any later PRAGMA.
+    verifyBudget('wal' === $db->query('PRAGMA journal_mode=WAL')->fetchColumn(), 'WAL initialization');
+}
 $db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/budget.sql'));
 echo $engine . ' ' . $db->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
 unset($db);
