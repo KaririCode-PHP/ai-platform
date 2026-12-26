@@ -51,16 +51,50 @@ final readonly class ObjectSchema
 
     public function accepts(mixed $value): bool
     {
-        if (!$value instanceof JsonObject || \count($value->members) !== \count($this->fields)) {
-            return false;
-        }
+        return $value instanceof JsonObject
+            && \count($value->members) === \count($this->fields)
+            && $this->acceptsObject($value);
+    }
 
-        foreach ($this->fields as $name => $field) {
-            if (!\array_key_exists($name, $value->members) || !$field->accepts($value->members[$name])) {
+    /** Traverse the closed object schema without consuming one PHP call frame per level. */
+    private function acceptsObject(JsonObject $value): bool
+    {
+        /** @var list<array{ObjectSchema,JsonObject,list<string>,int<0,max>}> $parents */
+        $parents = [];
+        $schema = $this;
+        $names = array_keys($schema->fields);
+        $index = 0;
+
+        while (true) {
+            $name = $names[$index] ?? null;
+            if (null === $name) {
+                $parent = array_pop($parents);
+                if (null === $parent) {
+                    return true;
+                }
+                [$schema, $value, $names, $index] = $parent;
+                continue;
+            }
+            if (!\array_key_exists($name, $value->members)) {
+                return false;
+            }
+            ++$index;
+            $field = $schema->fields[$name];
+            if ($field instanceof self) {
+                if (!$value->members[$name] instanceof JsonObject
+                    || \count($value->members[$name]->members) !== \count($field->fields)) {
+                    return false;
+                }
+                $parents[] = [$schema, $value, $names, $index];
+                $schema = $field;
+                $value = $value->members[$name];
+                $names = array_keys($schema->fields);
+                $index = 0;
+                continue;
+            }
+            if (!$field->accepts($value->members[$name])) {
                 return false;
             }
         }
-
-        return true;
     }
 }

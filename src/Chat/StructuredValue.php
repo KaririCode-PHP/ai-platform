@@ -22,29 +22,59 @@ final readonly class StructuredValue
     /** @internal Produced by the strict schema gate. */
     public static function fromDecoded(#[\SensitiveParameter] JsonObject $value): self
     {
-        return self::copy($value, ResponsePolicy::MAX_DEPTH);
+        return self::copy($value);
     }
 
-    private static function copy(#[\SensitiveParameter] JsonObject $value, int $remaining): self
+    /** Depth-first post-order traversal: one suspended parent per open object. */
+    private static function copy(#[\SensitiveParameter] JsonObject $value): self
     {
-        if ($remaining < 1) {
-            throw InvalidStructuredResponseException::rejected();
-        }
+        /** @var list<array{array<array-key,mixed>,list<array-key>,int<0,max>,array<string,StructuredValue|string|int>,string}> $parents */
+        $parents = [];
+        $members = $value->members;
+        $names = array_keys($members);
+        $index = 0;
         $fields = [];
-        foreach (array_keys($value->members) as $name) {
+
+        while (true) {
+            $name = $names[$index] ?? null;
+            if (null === $name) {
+                $copy = new self($fields);
+                $parent = array_pop($parents);
+                if (null === $parent) {
+                    return $copy;
+                }
+                [$members, $names, $index, $fields, $key] = $parent;
+                $fields[$key] = $copy;
+                continue;
+            }
             if (!\is_string($name)) {
                 throw InvalidStructuredResponseException::rejected();
             }
-            $fields[$name] = self::copyMember($value->members[$name], $remaining);
+            ++$index;
+            if ($members[$name] instanceof JsonObject) {
+                self::checkChildDepth(\count($parents));
+                $parents[] = [$members, $names, $index, $fields, $name];
+                $members = $members[$name]->members;
+                $names = array_keys($members);
+                $index = 0;
+                $fields = [];
+                continue;
+            }
+            $fields[$name] = self::copyScalar($members[$name]);
         }
-
-        return new self($fields);
     }
 
-    private static function copyMember(#[\SensitiveParameter] mixed $member, int $remaining): self|string|int
+    private static function checkChildDepth(int $suspendedParents): void
+    {
+        // The current object occupies one level before a child is opened.
+        if ($suspendedParents + 1 >= ResponsePolicy::MAX_DEPTH) {
+            throw InvalidStructuredResponseException::rejected();
+        }
+    }
+
+    private static function copyScalar(#[\SensitiveParameter] mixed $member): string|int
     {
         return match (true) {
-            $member instanceof JsonObject => self::copy($member, $remaining - 1),
             \is_int($member), \is_string($member) => $member,
             default => throw InvalidStructuredResponseException::rejected(),
         };
