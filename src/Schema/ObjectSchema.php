@@ -109,13 +109,13 @@ final readonly class ObjectSchema
             ++$index;
             $field = $schema->fields[$name];
             if ($field instanceof self) {
-                if (!$value->members[$name] instanceof JsonObject
-                    || \count($value->members[$name]->members) !== \count($field->fields)) {
+                $child = $field->matchingObject($value->members[$name]);
+                if (null === $child) {
                     return false;
                 }
                 $parents[] = [$schema, $value, $names, $index];
                 $schema = $field;
-                $value = $value->members[$name];
+                $value = $child;
                 $names = array_keys($schema->fields);
                 $index = 0;
                 continue;
@@ -124,5 +124,13 @@ final readonly class ObjectSchema
                 return false;
             }
         }
+    }
+
+    /** Return a child only if it is an object with the required member count. */
+    private function matchingObject(mixed $value): ?JsonObject
+    {
+        return $value instanceof JsonObject && \count($value->members) === \count($this->fields)
+            ? $value
+            : null;
     }
 }

@@ -32,6 +32,7 @@ for released APIs and Conventional Commits.
 
 ### Fixed
 
+- Keep the iterative object schema traversal within the Specification 4.10.1 cognitive complexity budget without changing closed-object validation.
 - Keep budget accounting and stored reservation decoding within the normative complexity limit.
 - Initialize the SQLite budget proof's WAL mode before starting concurrent connections.
 
