@@ -6,7 +6,7 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
-use KaririCode\AI\Platform\Development\ChatCompletionsStream;
+use KaririCode\AI\Platform\Integration\ChatCompletions\TextStream;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Streaming\StreamBudget;
@@ -51,7 +51,6 @@ function checkProbe(bool $condition): void
     }
 }
 
-require __DIR__ . '/ChatCompletionsStream.php';
 $chat = str_starts_with($scenario, 'chat_');
 $reply = null;
 $resolver = new MapServiceResolver();
@@ -74,7 +73,7 @@ $client = ServiceClientFactory::create()->withResolver($resolver)->withTransport
     ->addGlobalStreamInterceptor(new StreamCircuitBreakerBridge($breaker))
     ->build();
 $request = $chat
-    ? ChatCompletionsStream::request(service: 'fixture', model: 'test-small', prompt: 'Olá', includeUsage: 'chat_local' !== $scenario)
+    ? ServiceRequest::ssePost(service: 'fixture', path: '/v1/chat/completions', payload: TextStream::payload(model: 'test-small', prompt: 'Olá', includeUsage: 'chat_local' !== $scenario))
     : ServiceRequest::ssePost(service: 'fixture', path: '/stream', payload: ['stream' => true]);
 
 $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
@@ -87,7 +86,7 @@ checkProbe(null !== $reservation && BudgetDecision::Apply === $store->apply('a',
 
 $budget = new StreamBudget(maxBytes: $chat ? 4096 : 256, maxEvents: $chat ? 16 : 4, deadlineNanoseconds: hrtime(true) + 3_000_000_000);
 $usage = new StreamUsage();
-$adapter = $chat ? new ChatCompletionsStream($budget, $usage) : null;
+$adapter = $chat ? new TextStream($budget, $usage) : null;
 $status = 'interrupted';
 $done = false;
 $reported = false;

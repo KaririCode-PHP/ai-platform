@@ -58,10 +58,11 @@ See the [reuse review](AI-REUSE-REVIEW.md).
 
 ## Chat Completions text adapter
 
-The same command runs 22 additional cases (40 total). The development
-adapter in `tools/p4/ChatCompletionsStream.php` builds a ServiceRequest
+The same command runs 22 additional cases (40 total). The internal
+adapter in `src/Integration/ChatCompletions/TextStream.php` builds the payload
 for POST /v1/chat/completions and accepts normalized SSE message data.
-It is isolated from the public ChatProvider interface until dependency
+The probe owns ServiceRequest and the candidate transport. The wire adapter
+is isolated from the public ChatProvider interface until dependency
 admission. See the [streaming event reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events).
 
 One instance consumes one text choice at index zero. The fixture checks
@@ -82,3 +83,18 @@ and changes to the stream identity are rejected.
 Local PHP 8.5.14 and Python normal and optimized runs used loopback HTTP
 and synthetic responses only. No live inference, API credentials, TLS,
 provider-specific extensions or production readiness are demonstrated.
+
+## Provider validation scope
+
+The host selects a model and whether to request usage before dispatch.
+OpenAI, Ollama and LM Studio expose Chat Completions routes. Their actual
+server versions and models require separate live validation. The local
+profile omits stream_options. Both profiles require a single choice, stable
+nonempty ID and model, chat.completion.chunk events, a recognized finish
+reason and DONE. A server that combines usage with a choice is unsupported.
+No credentials are needed for the 40 loopback cases. No runtime dependency
+on an unreleased HTTP transport is introduced.
+
+- [OpenAI stream events](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events)
+- [Ollama compatibility](https://docs.ollama.com/api/openai-compatibility)
+- [LM Studio chat completions](https://lmstudio.ai/docs/developer/openai-compat/chat-completions)
