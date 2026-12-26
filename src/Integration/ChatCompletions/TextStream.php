@@ -155,7 +155,10 @@ final class TextStream
 
     private static function boundedCount(mixed $count, int $total): ?int
     {
-        if (null !== $count && (!\is_int($count) || $count < 0 || $count > $total)) {
+        if (null === $count) {
+            return null;
+        }
+        if (!\is_int($count) || $count < 0 || $count > $total) {
             throw InvalidProviderResponseException::rejected();
         }
 
