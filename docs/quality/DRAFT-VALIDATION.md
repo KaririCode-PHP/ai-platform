@@ -13,8 +13,9 @@ request. Not a quality-admission record or runtime release attestation.
 - 3 schema definitions, positive examples, 35 fixture cases and 2 strict parser counterexamples passed; JSON Schema validator 4.26.0.
 - Local relative Markdown links, JSON parsing and workflow YAML parsing passed.
 
-The draft verification workflow runs on PHP 8.4 and 8.5; CI results must be
-read on the exact pull request revision. No runtime code or release exists.
+At this historical checkpoint, the draft verification workflow ran on PHP
+8.4 and 8.5. No runtime code or release existed at that checkpoint. Current
+development status is recorded in the [admission plan](ADMISSION.md).
 PHPUnit, PHPStan, Psalm, CS-Fixer, mutation, benchmark, full security scan,
 Specification admission, independent ARFA and ASVS evidence remain NOT_RUN.
 No levels are declared. See [admission plan](ADMISSION.md).
@@ -43,5 +44,4 @@ fields, and preserves three valid supplementary-character controls. Run
 
 Traceability: `KC-AI-010-R08` / `PLATFORM-NEG-08-UNICODE`.
 This is synthetic fixture evidence only. The KaririCode Serializer remains
-the production strict JSON mechanism. Runtime behavior and release
-admission remain NOT_RUN.
+the production strict JSON mechanism. This oracle does not establish runtime behavior or release admission.

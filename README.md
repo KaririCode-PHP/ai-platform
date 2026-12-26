@@ -6,7 +6,7 @@
 [![Status](https://img.shields.io/badge/status-specification%20draft-orange)](#limits)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20target-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20target-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.9.0-blue)](https://github.com/KaririCode-PHP/specification/tree/d65c082fabee0f950452ce92a07cff472a04cc9e)
+[![Spec](https://img.shields.io/badge/Spec-4.10.0%20target-blue)](https://github.com/KaririCode-PHP/specification/tree/2e04f0f1a913da6c5cb54253953eaa80fae3eb3e)
 
 Provider-neutral model inference, bounded streaming, usage accounting and atomic budget reservation for KaririCode.
 
@@ -41,15 +41,15 @@ The proposed component defines the following capabilities:
 
 ## Requirements
 
-- PHP ^8.4 for the planned implementation and local DevKit checks.
-- [KaririCode Specification 4.9.0](https://github.com/KaririCode-PHP/specification/tree/d65c082fabee0f950452ce92a07cff472a04cc9e), ARFA 1.3 and OWASP ASVS 5.0 as prospective admission standards.
+- PHP ^8.4 for the development runtime and local DevKit checks.
+- [KaririCode Specification 4.10.0](https://github.com/KaririCode-PHP/specification/tree/2e04f0f1a913da6c5cb54253953eaa80fae3eb3e), ARFA 1.3 and OWASP ASVS 5.0 as admission targets.
 - [KaririCode Contract](https://github.com/KaririCode-PHP/contract) for applicable shared abstractions.
 - Python 3.10+ for specification fixtures only; no production dependency is introduced.
 
 ## Installation
 
-This repository holds design artifacts. It is not published on Packagist, and
-there is no runtime installation command yet. To examine the draft:
+This repository holds design artifacts and development runtime candidates.
+It is not published on Packagist. To examine the default branch:
 
 ```bash
 git clone https://github.com/KaririCode-PHP/ai-platform.git
@@ -77,7 +77,7 @@ or production credentials.
 
 ## Limits
 
-No model adapter, live provider, token accounting ledger or storage implementation exists. JSON Schema checks cannot establish atomicity, provider behavior or performance. This is not a certified implementation.
+Development candidates implement bounded chat, budget reservations and optional Database persistence, internal stream accounting and a text-only loopback adapter. Live provider integration, production streaming admission and a released PHP package remain unavailable. JSON Schema checks cannot establish atomicity, provider behavior or performance. This is not an admitted implementation.
 
 ## Architecture
 
@@ -103,11 +103,11 @@ mandatory dependencies on them.
 
 | Standard | Status |
 | --- | --- |
-| Specification 4.9.0 | Design baseline; runtime admission pending |
+| Specification 4.10.0 | Development target; manifest remains 4.9.0; admission pending |
 | ARFA 1.3 | No level declared |
 | ASVS 5.0 | No level declared |
 | Draft fixture checks | See [local verification](docs/quality/DRAFT-VALIDATION.md) |
-| Runtime quality, security and performance | NOT_RUN |
+| Runtime quality, security and performance | Development evidence only; full admission BLOCKED |
 
 See the [admission plan](docs/quality/ADMISSION.md) and the accepted
 [P1 entry gate](docs/quality/P1-ENTRY-GATE.md). Documentation and schema
@@ -132,8 +132,11 @@ kcode --no-docker secret:scan
 python3 tools/validate-schemas.py
 ```
 
-The [CI workflow](.github/workflows/ci.yml) verifies these draft checks on PHP
-8.4 and 8.5. Full runtime gates apply when implementation begins.
+The [CI workflow](.github/workflows/ci.yml) verifies the pinned DevKit and runs
+development checks on PHP 8.4 and 8.5, including quality, coverage, complexity,
+mutation, security dependency audit, SBOM and applicable performance controls.
+Full runtime admission also requires the owner-controlled security gate and
+maintainer-approved level evidence.
 
 ## Documentation
 
