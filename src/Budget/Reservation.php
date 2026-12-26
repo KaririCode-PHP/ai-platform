@@ -22,7 +22,7 @@ final readonly class Reservation
         }
 
         foreach ([$scope->tenant, $id, $invocation, $scope->priceRevision] as $identifier) {
-            if ('' === $identifier || !mb_check_encoding($identifier, 'UTF-8') || mb_strlen($identifier, 'UTF-8') > 128) {
+            if ('' === $identifier || str_contains($identifier, "\0") || !mb_check_encoding($identifier, 'UTF-8') || mb_strlen($identifier, 'UTF-8') > 128) {
                 return null;
             }
         }

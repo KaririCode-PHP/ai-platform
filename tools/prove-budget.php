@@ -7,7 +7,6 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
-
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
@@ -55,10 +54,18 @@ function provisionBudget(string $dsn, string $tenant): void
     connectBudget($dsn)->prepare('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)')->execute([$tenant, 'USD', 'one', 100]);
 }
 
-function budgetRace(string $dsn, int $workers, bool $same): void
+function budgetRace(string $dsn, int $workers, bool $same, bool $settle = false): void
 {
     $tenant = 'tenant-' . $workers . ($same ? '-same' : '-different');
+    if ($settle) {
+        $tenant .= '-settlement';
+    }
     provisionBudget($dsn, $tenant);
+    if ($settle) {
+        $r = budgetRequest($tenant, 'shared');
+        verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::reserve($r)), 'reserve before settlement');
+        verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::hold($r)), 'hold before settlement');
+    }
     [$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
     $children = [];
     for ($index = 0; $index < $workers; ++$index) {
@@ -69,22 +76,48 @@ function budgetRace(string $dsn, int $workers, bool $same): void
             stream_set_read_buffer($reader, 0);
             verifyBudget('x' === stream_socket_recvfrom($reader, 1), 'barrier');
             $request = budgetRequest($tenant, $same ? 'shared' : 'id-' . $index);
-            $decision = budgetWrite($dsn, $tenant, BudgetEntry::reserve($request));
-            exit(BudgetDecision::Apply === $decision ? 0 : ($decision === ($same ? BudgetDecision::Replay : BudgetDecision::Denied) ? 1 : 2));
+            $entry = $settle
+                ? (0 === $index % 2 ? BudgetEntry::commit($request, 27) : BudgetEntry::release($request))
+                : BudgetEntry::reserve($request);
+            $decision = budgetWrite($dsn, $tenant, $entry);
+            exit(match ($decision) {
+                BudgetDecision::Apply => 0,
+                BudgetDecision::Replay => 10,
+                BudgetDecision::Denied => 11,
+                BudgetDecision::Conflict => 12,
+            });
         }
         $children[] = $pid;
     }
     fclose($reader);
     fwrite($writer, str_repeat('x', $workers));
     fclose($writer);
-    $winners = 0;
-    foreach ($children as $pid) {
-        pcntl_waitpid($pid, $status);
-        verifyBudget(pcntl_wifexited($status) && pcntl_wexitstatus($status) <= 1, 'worker failed');
-        $winners += (int) (0 === pcntl_wexitstatus($status));
+    $outcomes = [];
+    $winner = null;
+    foreach ($children as $index => $pid) {
+        verifyBudget(pcntl_waitpid($pid, $status) === $pid && pcntl_wifexited($status), 'worker failed');
+        $code = pcntl_wexitstatus($status);
+        $outcomes[] = $code;
+        if (0 === $code) {
+            $winner = $index;
+        }
     }
-    verifyBudget(1 === $winners, 'multiple or missing dispatch permits');
+    sort($outcomes);
+    $expected = $settle
+        ? [0, ...array_fill(0, intdiv($workers, 2) - 1, 10), ...array_fill(0, intdiv($workers, 2), 12)]
+        : [0, ...array_fill(0, $workers - 1, $same ? 10 : 11)];
+    verifyBudget($expected === $outcomes, 'unexpected transaction outcomes');
     $db = connectBudget($dsn);
+    if ($settle) {
+        $committed = 0 === $winner % 2;
+        $query = $db->prepare('SELECT e.state, e.actual_micros, a.reserved_micros, a.admission_spent FROM kc_ai_reservation e JOIN kc_ai_budget a ON a.tenant_id=e.tenant_id WHERE a.tenant_id=?');
+        $query->execute([$tenant]);
+        $expectedRow = $committed ? ['committed', 27, 0, 27] : ['released', null, 0, 0];
+        verifyBudget([$expectedRow] === $query->fetchAll(PDO::FETCH_NUM), 'settlement and balance disagree');
+        echo "PASS $tenant one settlement, exact replays and conflicts\n";
+
+        return;
+    }
     $check = $db->prepare('SELECT count(*) FROM kc_ai_reservation e JOIN kc_ai_budget a ON a.tenant_id=e.tenant_id WHERE a.tenant_id=? AND a.reserved_micros=60 AND a.admission_spent=0');
     $check->execute([$tenant]);
     verifyBudget(1 === (int) $check->fetchColumn(), 'inconsistent account');
@@ -103,6 +136,7 @@ unset($db);
 foreach ([4, 16] as $workers) {
     budgetRace($dsn, $workers, true);
     budgetRace($dsn, $workers, false);
+    budgetRace(dsn: $dsn, workers: $workers, same: true, settle: true);
 }
 
 provisionBudget($dsn, 'rollback');

@@ -112,7 +112,11 @@ final class DatabaseBudgetStoreTest extends TestCase
         ]);
     }
 
-    /** @return array<int, mixed>|false */
+    /**
+     * @return array<int, mixed>|false
+     *
+     * @phpstan-impure
+     */
     private function balance(string $tenant): array|false
     {
         return $this->db->executeQuery('SELECT admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = ?', [$tenant])->fetchNumeric();

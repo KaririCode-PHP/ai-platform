@@ -23,6 +23,7 @@ final readonly class DatabaseBudgetStore
 {
     public function __construct(private Connection $connection) {}
 
+    /** @phpstan-impure */
     public function apply(string $authenticatedTenant, #[\SensitiveParameter] BudgetEntry $next): BudgetDecision
     {
         if ($authenticatedTenant !== $next->reservation->scope->tenant) {
@@ -33,14 +34,18 @@ final readonly class DatabaseBudgetStore
             if ($this->connection->isTransactionActive()) {
                 return BudgetDecision::Denied;
             }
-            $result = $this->connection->transactional(
-                fn (Connection $writer): BudgetDecision => $this->locked($writer, $next),
-            );
 
-            return $result instanceof BudgetDecision ? $result : throw BudgetStorageException::unconfirmed();
+            return self::confirmed($this->connection->transactional(
+                fn(Connection $writer): BudgetDecision => $this->locked($writer, $next),
+            ));
         } catch (\Throwable) {
             throw BudgetStorageException::unconfirmed();
         }
+    }
+
+    private static function confirmed(mixed $result): BudgetDecision
+    {
+        return $result instanceof BudgetDecision ? $result : throw BudgetStorageException::unconfirmed();
     }
 
     private function locked(Connection $writer, BudgetEntry $next): BudgetDecision

@@ -31,7 +31,7 @@ final class BudgetLedgerTest extends TestCase
         foreach (['usd', 'US', 'EURO', "USD\n"] as $currency) {
             self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: $currency, priceRevision: 'v1'), id: 'r', invocation: 'i', ceiling: 0));
         }
-        foreach (['', "\xFF", str_repeat('a', 129)] as $bad) {
+        foreach (['', "a\0b", "\xFF", str_repeat('a', 129)] as $bad) {
             self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'v1'), id: $bad, invocation: 'i', ceiling: 1));
         }
         self::assertSame(128, mb_strlen(self::reservation(id: str_repeat('é', 128))->id, 'UTF-8'));

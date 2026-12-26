@@ -75,3 +75,8 @@ Only Apply on a fresh reservation allows dispatch. Treat a storage failure
 as uncertain. Discard the connection and reconcile using the same identity.
 No adapter claim covers a remote provider, an external receipt verifier,
 the application outbox, account provisioning or row-level security.
+
+For a third race, half the workers confirm a charge and half confirm absence
+on the same held reservation. Check one terminal transition, exact replays
+from the winning side, conflicts from the losing side and the final balance.
+The two synthetic outcomes test serialization, never the authority of a receipt.
