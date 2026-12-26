@@ -36,3 +36,19 @@ The P2 tests are the first consumer. The PHP core has no SQL or networking
 dependency. The production adapter belongs at the KaririCode Database boundary.
 Currency membership, authority, provider receipts and operational unblocking
 remain host responsibilities. See the [state machine](../how-to/conformance-blueprint.md#63-budget-reservation).
+
+## Contention proof
+
+Run `php tools/prove-budget.php sqlite` after Composer installation on Linux
+with pcntl and PDO SQLite. The PostgreSQL mode uses the local libpq settings
+and requires a fresh disposable database named `budget_proof`. It creates
+two tables and leaves them for inspection. Use a separate private cluster
+per run. The parent closes its connection before forking. Four and sixteen
+workers contend on either one identity or distinct identities in one account.
+Each request needs 60 of 100 units. The expected outcome is one persisted
+reservation and one dispatch permit. No actual request is sent.
+
+A synthetic interrupted insert exercises rollback, followed by reopening,
+uncertain usage, settlement above the ceiling, replay and conflicting release.
+The PDO code is a bounded test fixture only, with small totals and fixed prices.
+It does not implement the production Database adapter or provider accounting.

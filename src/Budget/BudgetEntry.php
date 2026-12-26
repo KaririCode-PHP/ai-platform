@@ -39,6 +39,11 @@ final readonly class BudgetEntry
         return new self(reservation: $reservation, state: BudgetState::Committed, actual: $actual);
     }
 
+    public function isFinal(): bool
+    {
+        return BudgetState::Committed === $this->state || BudgetState::Released === $this->state;
+    }
+
     public function overrun(): bool
     {
         return null !== $this->actual && $this->actual > $this->reservation->ceiling;

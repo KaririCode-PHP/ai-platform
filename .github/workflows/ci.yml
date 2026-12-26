@@ -33,6 +33,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: xdebug
+          extensions: pdo_pgsql, pdo_sqlite, pcntl
           tools: composer:2.11.4
       - name: Validate manifest and audit the lock
         run: |
@@ -72,3 +73,16 @@ jobs:
           python tools/validate-schemas.py
           python tools/verify-p1-fixtures.py
           python tools/generate-p1-corpus.py --check
+      - name: Exercise P2 reservations on SQLite and isolated PostgreSQL
+        run: |
+          set -euo pipefail
+          php tools/prove-budget.php sqlite
+          export PATH="$(pg_config --bindir):$PATH"
+          export PGHOST="$(mktemp -d)"
+          export PGDATA="$RUNNER_TEMP/budget-postgres"
+          initdb --no-locale --encoding=UTF8 --auth-local=trust --auth-host=reject
+          pg_ctl -o "-k $PGHOST -c listen_addresses=''" -l "$RUNNER_TEMP/budget-postgres.log" -w start
+          trap 'pg_ctl -m fast -w stop' EXIT
+          createdb budget_proof
+          php tools/prove-budget.php pgsql
+          python3 -O tools/check-budget-ledger.py -v

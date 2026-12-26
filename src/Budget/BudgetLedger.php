@@ -42,10 +42,7 @@ final readonly class BudgetLedger
             return $current->actual === $next->actual ? BudgetDecision::Replay : BudgetDecision::Conflict;
         }
 
-        return match ($current->state) {
-            BudgetState::Committed, BudgetState::Released => BudgetDecision::Conflict,
-            BudgetState::Reserved, BudgetState::HeldUnknown => BudgetDecision::Apply,
-        };
+        return $current->isFinal() ? BudgetDecision::Conflict : BudgetDecision::Apply;
     }
 
     private function admit(BudgetEntry $next): BudgetDecision
