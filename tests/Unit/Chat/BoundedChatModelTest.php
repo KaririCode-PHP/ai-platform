@@ -246,6 +246,42 @@ final class BoundedChatModelTest extends TestCase
         self::assertInstanceOf(StructuredValue::class, $copy->fields['child']);
     }
 
+    public function testMaximumDepthTraversesEveryStructuredResponseGate(): void
+    {
+        $schema = new ObjectSchema(['leaf' => new IntegerSchema(minimum: 0, maximum: 100)]);
+        $body = '{"leaf":15}';
+        for ($i = 1; $i < ResponsePolicy::MAX_DEPTH; ++$i) {
+            $schema = new ObjectSchema(['child' => $schema]);
+            $body = '{"child":' . $body . '}';
+        }
+        $provider = $this->createMock(ChatProvider::class);
+        $provider->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
+        $provider->expects(self::once())->method('complete')->willReturn(self::response($body));
+        $rule = $this->createMock(SemanticRule::class);
+        $rule->expects(self::once())->method('accepts')->willReturn(true);
+        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: ResponsePolicy::MAX_DEPTH);
+        $request = new ChatRequest(prompt: 'Synthetic boundary.', capability: ChatCapability::StructuredResponse, schema: $schema);
+        $result = (new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule))->chat($request);
+
+        self::assertSame(ChatStatus::Succeeded, $result->status);
+        self::assertNotNull($result->value);
+        $value = $result->value;
+        for ($i = 1; $i < ResponsePolicy::MAX_DEPTH; ++$i) {
+            $child = $value->fields['child'];
+            self::assertInstanceOf(StructuredValue::class, $child);
+            $value = $child;
+        }
+        self::assertSame(15, $value->fields['leaf']);
+    }
+
+    public function testOnePastMaximumDepthFailsBeforeSemanticEvaluation(): void
+    {
+        $body = str_repeat('{"child":', ResponsePolicy::MAX_DEPTH) . '{}' . str_repeat('}', ResponsePolicy::MAX_DEPTH);
+        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: ResponsePolicy::MAX_DEPTH);
+        $this->expectException(InvalidProviderResponseException::class);
+        $this->modelFor(self::response($body), $policy)->chat(self::request());
+    }
+
     public function testRequiredDepthUsesDeepestSibling(): void
     {
         $schema = new ObjectSchema([
