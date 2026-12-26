@@ -78,6 +78,10 @@ for released APIs and Conventional Commits.
 
 ### Changed
 
+- Adopt the signed, admitted DevKit 1.14.0 and its first-party E-099
+  cognitive complexity checks without weakening the existing thresholds.
+  Remove the abandoned cognitive complexity tool from the engineering lock.
+
 - Align the shared mechanism ADR and blueprint with the accepted AI Knowledge
   lineage canonicalization decision for K1; no runtime admission is implied.
 

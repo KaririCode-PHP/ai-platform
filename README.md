@@ -6,7 +6,7 @@
 [![Status](https://img.shields.io/badge/status-specification%20draft-orange)](#limits)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20target-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20target-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.10.0%20target-blue)](https://github.com/KaririCode-PHP/specification/tree/2e04f0f1a913da6c5cb54253953eaa80fae3eb3e)
+[![Spec](https://img.shields.io/badge/Spec-4.10.1%20target-blue)](https://github.com/KaririCode-PHP/specification/tree/365d2b1a5f37f0fce8b7a4ce09591a8107ae6b1e)
 
 Provider-neutral model inference, bounded streaming, usage accounting and atomic budget reservation for KaririCode.
 
@@ -42,7 +42,7 @@ The proposed component defines the following capabilities:
 ## Requirements
 
 - PHP ^8.4 for the development runtime and local DevKit checks.
-- [KaririCode Specification 4.10.0](https://github.com/KaririCode-PHP/specification/tree/2e04f0f1a913da6c5cb54253953eaa80fae3eb3e), ARFA 1.3 and OWASP ASVS 5.0 as admission targets.
+- [KaririCode Specification 4.10.1](https://github.com/KaririCode-PHP/specification/tree/365d2b1a5f37f0fce8b7a4ce09591a8107ae6b1e), ARFA 1.3 and OWASP ASVS 5.0 as admission targets.
 - [KaririCode Contract](https://github.com/KaririCode-PHP/contract) for applicable shared abstractions.
 - Python 3.10+ for specification fixtures only; no production dependency is introduced.
 
@@ -103,7 +103,7 @@ mandatory dependencies on them.
 
 | Standard | Status |
 | --- | --- |
-| Specification 4.10.0 | Development target; manifest remains 4.9.0; admission pending |
+| Specification 4.10.1 | Development target; manifest remains 4.9.0; admission pending |
 | ARFA 1.3 | No level declared |
 | ASVS 5.0 | No level declared |
 | Draft fixture checks | See [local verification](docs/quality/DRAFT-VALIDATION.md) |
