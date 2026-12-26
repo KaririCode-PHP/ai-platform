@@ -91,3 +91,12 @@ jobs:
           createdb budget_proof
           php tools/prove-budget.php pgsql
           python3 -O tools/check-budget-ledger.py -v
+      - name: Check out the Service Client stream policy candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: KaririCode-PHP/service-client
+          ref: 9fa756a687dcb6a3186aacaa152f999b44989ada
+          path: .p4-service-client
+          persist-credentials: false
+      - name: Exercise P4 loopback stream policies and SQLite holds
+        run: python3 -O tools/p4/check.py php .p4-service-client
