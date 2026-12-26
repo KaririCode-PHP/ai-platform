@@ -45,6 +45,13 @@ final readonly class ResponsePolicy
             return false;
         }
 
+        // Every open container needs one literal opening delimiter. Counting
+        // quoted delimiters can only overestimate nesting. Fall back to the
+        // grammar-aware check whenever the upper bound is inconclusive.
+        if (substr_count($response->body, '{') + substr_count($response->body, '[') <= $this->maxDepth) {
+            return true;
+        }
+
         // Only classify depth exhaustion here. Grammar and duplicate names
         // belong to gate three; a refusal need not carry parseable JSON.
         return json_validate(json: $response->body, depth: $this->maxDepth + 1) || JSON_ERROR_DEPTH !== json_last_error();

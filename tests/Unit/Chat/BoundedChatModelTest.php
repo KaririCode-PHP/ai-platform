@@ -91,6 +91,8 @@ final class BoundedChatModelTest extends TestCase
         yield 'identity' => [new ProviderResponse(provider: 'other', revision: 'fixed-1', outcome: ProviderOutcome::Refused, body: ''), self::policy()];
         yield 'revision' => [new ProviderResponse(provider: 'synthetic', revision: 'other', outcome: ProviderOutcome::Incomplete, body: ''), self::policy()];
         yield 'bytes' => [self::response(str_repeat('x', 257), ProviderOutcome::Refused), self::policy()];
+        yield 'nested arrays' => [self::response('[[[]]]', ProviderOutcome::Completed), new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2)];
+        yield 'mixed nesting' => [self::response('{"a":[{}]}', ProviderOutcome::Refused), new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2)];
         yield 'depth' => [self::response('{"a":{"b":{"c":1}}}', ProviderOutcome::Incomplete), new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2)];
     }
 

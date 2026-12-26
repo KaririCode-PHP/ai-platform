@@ -22,11 +22,15 @@ use KaririCode\AI\Platform\Schema\StructuredResponseDecoder;
  */
 final readonly class BoundedChatModel implements ChatModel
 {
+    private StructuredResponseDecoder $decoder;
+
     public function __construct(
         private ChatProvider $provider,
         private ResponsePolicy $policy,
         private SemanticRule $semantics,
-    ) {}
+    ) {
+        $this->decoder = new StructuredResponseDecoder();
+    }
 
     #[\Override]
     public function chat(#[\SensitiveParameter] ChatRequest $request): ChatResult
@@ -69,7 +73,7 @@ final readonly class BoundedChatModel implements ChatModel
 
     private function structured(#[\SensitiveParameter] ChatRequest $request, #[\SensitiveParameter] ProviderResponse $response): ChatResult
     {
-        $decoded = (new StructuredResponseDecoder())->decode(json: $response->body, schema: $request->schema, depth: $this->policy->maxDepth);
+        $decoded = $this->decoder->decode(json: $response->body, schema: $request->schema, depth: $this->policy->maxDepth);
         $value = StructuredValue::fromDecoded($decoded);
         if (!$this->semanticAcceptance($value)) {
             throw InvalidSemanticResponseException::rejected();
