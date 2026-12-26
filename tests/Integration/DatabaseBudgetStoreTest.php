@@ -84,6 +84,20 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'next', ceiling: 0))));
     }
 
+    public function testExactMaximumBalanceDoesNotBlockZeroCostReservation(): void
+    {
+        $this->db->executeStatement('UPDATE kc_ai_budget SET limit_micros = ? WHERE tenant_id = ?', [PHP_INT_MAX, 'a']);
+        $maximum = self::request(ceiling: PHP_INT_MAX);
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($maximum)));
+        $charge = BudgetEntry::commit($maximum, PHP_INT_MAX);
+        self::assertNotNull($charge);
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', $charge));
+        self::assertSame([PHP_INT_MAX, 0, 0], $this->balance('a'));
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'paid', ceiling: 1))));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'free', ceiling: 0))));
+        self::assertSame([PHP_INT_MAX, 0, 0], $this->balance('a'));
+    }
+
     public function testFailedAccountWriteRollsBackReservationWithoutExposingSql(): void
     {
         $this->db->executeStatement("CREATE TRIGGER abort_balance BEFORE UPDATE OF reserved_micros ON kc_ai_budget BEGIN SELECT RAISE(ABORT, 'private'); END");

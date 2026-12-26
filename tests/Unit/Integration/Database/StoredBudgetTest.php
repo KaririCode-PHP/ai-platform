@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\AI\Platform\Tests\Unit\Integration\Database;
+
+use KaririCode\AI\Platform\Budget\BudgetState;
+use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Integration\Database\StoredBudget;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class StoredBudgetTest extends TestCase
+{
+    /** @param array<string, mixed> $changes */
+    #[DataProvider('invalidRows')]
+    public function testMalformedPersistedRowsAreRejected(array $changes, ?string $missing = null): void
+    {
+        $row = array_replace(self::validRow(), $changes);
+        if (null !== $missing) {
+            unset($row[$missing]);
+        }
+
+        $this->expectException(BudgetStorageException::class);
+        $this->expectExceptionCode(5705);
+        StoredBudget::entry($row);
+    }
+
+    /** @return iterable<string, array{0: array<string, mixed>, 1?: string}> */
+    public static function invalidRows(): iterable
+    {
+        yield 'empty tenant' => [['tenant_id' => '']];
+        yield 'non-string tenant' => [['tenant_id' => 42]];
+        yield 'invalid UTF-8 tenant' => [['tenant_id' => "\xFF"]];
+        yield 'empty reservation' => [['reservation_id' => '']];
+        yield 'invalid price revision' => [['price_revision' => "v\0one"]];
+        yield 'unknown state' => [['state' => 'invented']];
+        yield 'missing state' => [[], 'state'];
+        yield 'missing amount' => [[], 'actual_micros'];
+        yield 'noncommitted charge' => [['actual_micros' => 0]];
+        yield 'unknown held charge' => [['state' => 'held_unknown', 'actual_micros' => 1]];
+        yield 'unknown committed charge' => [['state' => 'committed']];
+        yield 'coerced committed charge' => [['state' => 'committed', 'actual_micros' => '0']];
+        yield 'fractional committed charge' => [['state' => 'committed', 'actual_micros' => 1.0]];
+        yield 'negative committed charge' => [['state' => 'committed', 'actual_micros' => -1]];
+        yield 'coerced ceiling' => [['ceiling_micros' => '60']];
+    }
+
+    public function testActualZeroAndUnknownRemainDifferent(): void
+    {
+        $reserved = StoredBudget::entry(self::validRow());
+        $committed = StoredBudget::entry(array_replace(self::validRow(), ['state' => 'committed', 'actual_micros' => 0]));
+
+        self::assertSame(BudgetState::Reserved, $reserved->state);
+        self::assertNull($reserved->actual);
+        self::assertSame(BudgetState::Committed, $committed->state);
+        self::assertSame(0, $committed->actual);
+    }
+
+    /** @return array<string, mixed> */
+    private static function validRow(): array
+    {
+        return [
+            'tenant_id' => 'a',
+            'reservation_id' => 'r',
+            'invocation_id' => 'i',
+            'currency' => 'USD',
+            'price_revision' => 'one',
+            'ceiling_micros' => 60,
+            'state' => 'reserved',
+            'actual_micros' => null,
+        ];
+    }
+}

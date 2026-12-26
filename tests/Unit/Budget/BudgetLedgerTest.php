@@ -33,6 +33,9 @@ final class BudgetLedgerTest extends TestCase
         }
         foreach (['', "a\0b", "\xFF", str_repeat('a', 129)] as $bad) {
             self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'v1'), id: $bad, invocation: 'i', ceiling: 1));
+            self::assertNull(Reservation::create(scope: new BudgetScope(tenant: $bad, currency: 'USD', priceRevision: 'v1'), id: 'r', invocation: 'i', ceiling: 1));
+            self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: $bad), id: 'r', invocation: 'i', ceiling: 1));
+            self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'v1'), id: 'r', invocation: $bad, ceiling: 1));
         }
         self::assertSame(128, mb_strlen(self::reservation(id: str_repeat('é', 128))->id, 'UTF-8'));
     }
@@ -47,6 +50,17 @@ final class BudgetLedgerTest extends TestCase
             self::ledger(spent: 70, reserved: 31), self::ledger(blocked: true)] as $invalid) {
             self::assertSame(BudgetDecision::Denied, $invalid->decide($next, null));
         }
+    }
+
+    public function testZeroCeilingAtExactHeadroomAndInvalidSnapshots(): void
+    {
+        $zero = BudgetEntry::reserve(self::reservation(ceiling: 0));
+        self::assertSame(BudgetDecision::Apply, self::ledger(limit: 0)->decide($zero, null));
+        self::assertSame(BudgetDecision::Apply, self::ledger(spent: 100)->decide($zero, null));
+        self::assertSame(BudgetDecision::Apply, self::ledger(spent: 60, reserved: 40)->decide($zero, null));
+        self::assertSame(BudgetDecision::Denied, self::ledger(spent: 101)->decide($zero, null));
+        self::assertSame(BudgetDecision::Denied, self::ledger(spent: 60, reserved: 41)->decide($zero, null));
+        self::assertSame(BudgetDecision::Denied, self::ledger(limit: PHP_INT_MAX, spent: PHP_INT_MAX, reserved: 1)->decide($zero, null));
     }
 
     public function testReservationBindingIsStrictAndTenantScoped(): void
