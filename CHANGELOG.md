@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+- Exercise bounded POST event streams against the Service Client candidate and SQLite in a loopback development probe.
 - Persist the unknown charge before emitting terminal stream usage in the optional database adapter.
 - Reject duplicate and malformed final usage reports before consuming stream accounting once.
 

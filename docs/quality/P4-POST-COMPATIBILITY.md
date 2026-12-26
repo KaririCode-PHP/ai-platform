@@ -1,0 +1,37 @@
+# P4 POST stream compatibility experiment
+
+ADR-002 assigns HTTP to Service Client. This development probe targets
+[Service Client #15](https://github.com/KaririCode-PHP/service-client/pull/15)
+at `575e11c756bd33e41c2efa65fa900f93d8166933`. No Composer runtime dependency changes.
+
+With AI Platform development dependencies installed, PHP 8.5 with PDO SQLite,
+Python 3.12 and a trusted checkout of that exact Service Client revision,
+run from the AI Platform repository root:
+
+```sh
+test "$(git -C ../service-client rev-parse HEAD)" = 575e11c756bd33e41c2efa65fa900f93d8166933 &&
+python3 -O tools/p4/check.py php ../service-client
+```
+
+The runner starts a fresh IPv4 loopback server per case. PHP loads the
+candidate source directly. The synthetic dialect uses a call id, text
+deltas, optional final usage and a DONE marker. The fixture verifies one
+JSON POST per case. Raw bytes (512), event data bytes (256) and event
+count (4) are separate limits. The idle timeout and observed event
+deadline cannot interrupt a blocked process. The test runner provides
+an outer process timeout.
+
+Local development result on PHP 8.5.14 with a standalone source autoloader
+and SQLite: 14 cases passed in both Python modes. Controls include a
+zero output count, missing usage, interrupted delivery, duplicate usage,
+wrong correlation, data after usage or termination, malformed count,
+duplicate JSON key, three independent capacity limits, HTTP 503 and
+incorrect media type. The media-type control depends on candidate
+exception wording. Every case retains the original ceiling and rejects
+redispatch on reservation replay. Only complete transcripts return usage.
+
+This is a transport composition experiment. The dialect is synthetic.
+Production provider mapping, TLS, credentials, hard cancellation,
+preservation of provisional observations after interruption, durable
+telemetry, PostgreSQL and monetary settlement remain unverified here.
+The candidate requires independent release admission before runtime use.
