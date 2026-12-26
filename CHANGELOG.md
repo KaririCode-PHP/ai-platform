@@ -7,7 +7,7 @@ for released APIs and Conventional Commits.
 
 ### Added
 
-- Bound nesting checks by opening delimiters, reuse the decoder and copy structured fields in one pass.
+- Bound nesting checks by opening delimiters and reuse the structured decoder.
 
 - Exercise the Serializer integration and fail-closed response precedence on clean checkouts.
 - Add an isolated P2 budget reservation and settlement experiment with competing SQLite connections.

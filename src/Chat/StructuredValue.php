@@ -31,11 +31,11 @@ final readonly class StructuredValue
             throw InvalidStructuredResponseException::rejected();
         }
         $fields = [];
-        foreach ($value->members as $name => $member) {
+        foreach (array_keys($value->members) as $name) {
             if (!\is_string($name)) {
                 throw InvalidStructuredResponseException::rejected();
             }
-            $fields[$name] = self::copyMember($member, $remaining);
+            $fields[$name] = self::copyMember($value->members[$name], $remaining);
         }
 
         return new self($fields);
