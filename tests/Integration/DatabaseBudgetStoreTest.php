@@ -18,11 +18,14 @@ use KaririCode\AI\Platform\Streaming\StreamUsage;
 use KaririCode\AI\Platform\Streaming\TerminalUsage;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
+use KaririCode\Database\Enum\ParameterType;
 use KaririCode\Database\ValueObject\ConnectionParams;
 use PHPUnit\Framework\TestCase;
 
 final class DatabaseBudgetStoreTest extends TestCase
 {
+    /** @var list<array{array<int|string, mixed>, array<int|string, int>}> */
+    private array $recordedWrites = [];
     private Connection $db;
     private DatabaseBudgetStore $store;
 
@@ -196,6 +199,52 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertSame(0, $this->db->executeQuery('SELECT COUNT(*) FROM kc_ai_reservation')->fetchOne());
     }
 
+    public function testLedgerWritesBindExactIntegerAndNullTypes(): void
+    {
+        $writer = $this->createMock(Connection::class);
+        $writer->method('isTransactionActive')->willReturn(false);
+        $writer->method('transactional')->willReturnCallback(
+            fn(callable $work): mixed => $this->db->transactional(static fn(): mixed => $work($writer)),
+        );
+        $writer->method('executeQuery')->willReturnCallback($this->db->executeQuery(...));
+        $writer->method('executeStatement')->willReturnCallback($this->recordStatement(...));
+        $store = new DatabaseBudgetStore($writer);
+        $request = self::request();
+        $charge = BudgetEntry::commit($request, 61);
+        self::assertNotNull($charge);
+        foreach ([BudgetEntry::reserve($request), BudgetEntry::hold($request), $charge] as $entry) {
+            self::assertSame(BudgetDecision::Apply, $store->apply('a', $entry));
+        }
+        $int = ParameterType::INTEGER->value;
+        $writes = $this->recordedWrites;
+        self::assertCount(9, $writes);
+        self::assertSame([5 => $int], $writes[1][1]);
+        self::assertSame([1 => ParameterType::NULL->value], $writes[4][1]);
+        self::assertSame([1 => $int], $writes[7][1]);
+        self::assertSame([[0, 60, 0, 'a'], [$int, $int, $int]], $writes[2]);
+        self::assertSame($writes[2], $writes[5]);
+        self::assertSame([[61, 0, 1, 'a'], [$int, $int, $int]], $writes[8]);
+    }
+
+    public function testBlockedAccountRefusesEvenFreeDispatch(): void
+    {
+        $this->db->executeStatement('UPDATE kc_ai_budget SET blocked = 1 WHERE tenant_id = ?', ['a']);
+        $free = BudgetEntry::reserve(self::request(ceiling: 0));
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', $free));
+        self::assertSame([0, 0, 1], $this->balance('a'));
+        self::assertSame(0, $this->db->executeQuery('SELECT COUNT(*) FROM kc_ai_reservation')->fetchOne());
+    }
+
+    public function testNonUniqueAccountLockCannotAuthorizeAWrite(): void
+    {
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve(self::request())));
+        $this->db->executeStatement('ALTER TABLE kc_ai_budget RENAME TO original_budget');
+        $this->db->executeStatement('CREATE TABLE kc_ai_budget AS SELECT * FROM original_budget');
+        $this->db->executeStatement('INSERT INTO kc_ai_budget SELECT * FROM original_budget');
+        $this->expectException(BudgetStorageException::class);
+        $this->store->apply('a', BudgetEntry::reserve(self::request()));
+    }
+
     public function testMissingChargeCannotBecomeZero(): void
     {
         $this->expectException(BudgetStorageException::class);
@@ -214,6 +263,17 @@ final class DatabaseBudgetStoreTest extends TestCase
     private function balance(string $tenant): array|false
     {
         return $this->db->executeQuery('SELECT admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = ?', [$tenant])->fetchNumeric();
+    }
+
+    /**
+     * @param array<int|string, mixed> $params
+     * @param array<int|string, int> $types
+     */
+    private function recordStatement(string $sql, array $params = [], array $types = []): int
+    {
+        $this->recordedWrites[] = [$params, $types];
+
+        return $this->db->executeStatement(sql: $sql, params: $params, types: $types);
     }
 
     private static function request(string $tenant = 'a', string $id = 'first', int $ceiling = 60): Reservation

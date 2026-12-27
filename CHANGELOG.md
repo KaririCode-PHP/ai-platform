@@ -32,6 +32,8 @@ for released APIs and Conventional Commits.
 
 ### Fixed
 
+- Check blocked and ambiguous budget rows, protect the grammar boundary and simplify terminal observation handling. Terminate structured copying on stack exhaustion and schedule nested validation once per child.
+
 - Revoke terminal usage after a rejected Chat Completions stream finalization, matching the Anthropic Messages fail-closed boundary on cancellation, expired or regressed observation time and repeated finalization.
 
 - Keep the iterative object schema traversal within the Specification 4.10.1 cognitive complexity budget without changing closed-object validation.

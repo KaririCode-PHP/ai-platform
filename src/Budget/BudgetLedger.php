@@ -50,11 +50,16 @@ final readonly class BudgetLedger
         }
 
         // Never form a potentially overflowing sum or a negative intermediate.
-        if ($this->spent < 0 || $this->reserved < 0 || $this->spent > $this->limit || $this->reserved > $this->limit - $this->spent) {
+        if ($this->spent < 0 || $this->reserved < 0 || $this->spent > $this->limit) {
             return BudgetDecision::Denied;
         }
 
-        return $next->reservation->ceiling <= $this->limit - $this->spent - $this->reserved
+        $available = $this->limit - $this->spent;
+        if ($this->reserved > $available) {
+            return BudgetDecision::Denied;
+        }
+
+        return $next->reservation->ceiling <= $available - $this->reserved
             ? BudgetDecision::Apply : BudgetDecision::Denied;
     }
 }

@@ -87,6 +87,18 @@ final class StructuredTreeTraversalTest extends TestCase
     }
 
     #[Test]
+    public function emptyNestedObjectRequiresAnActualEmptyObject(): void
+    {
+        $schema = new ObjectSchema(['child' => new ObjectSchema(['nested' => new ObjectSchema([])])]);
+        $empty = new JsonObject();
+        self::assertTrue($schema->accepts(new JsonObject(['child' => new JsonObject(['nested' => $empty])])));
+        foreach ([[], null, 1, new JsonObject(['extra' => 1])] as $bad) {
+            self::assertFalse($schema->accepts(new JsonObject(['child' => new JsonObject(['nested' => $bad])])));
+        }
+        self::assertFalse($schema->accepts(new JsonObject(['child' => new JsonObject(['other' => $empty])])));
+    }
+
+    #[Test]
     #[DataProvider('invalidLeaves')]
     public function refusesInvalidMemberAtMaximumDepth(JsonObject $value): void
     {

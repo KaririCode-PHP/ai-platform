@@ -88,42 +88,26 @@ final readonly class ObjectSchema
     /** Traverse the closed object schema without consuming one PHP call frame per level. */
     private function acceptsObject(JsonObject $value): bool
     {
-        /** @var list<array{ObjectSchema,JsonObject,list<string>,int<0,max>}> $parents */
-        $parents = [];
-        $schema = $this;
-        $names = array_keys($schema->fields);
-        $index = 0;
-
-        while (true) {
-            $name = $names[$index] ?? null;
-            if (null === $name) {
-                if ([] === $parents) {
-                    return true;
-                }
-                [$schema, $value, $names, $index] = array_pop($parents);
-                continue;
-            }
-            if (!\array_key_exists($name, $value->members)) {
+        /** @var list<array{ObjectSchema,mixed}> $pending */
+        $pending = [[$this, $value]];
+        while ([] !== $pending) {
+            $frame = array_pop($pending);
+            $schema = $frame[0];
+            $object = $schema->matchingObject($frame[1]);
+            if (null === $object) {
                 return false;
             }
-            ++$index;
-            $field = $schema->fields[$name];
-            if ($field instanceof self) {
-                $child = $field->matchingObject($value->members[$name]);
-                if (null === $child) {
+            foreach ($schema->fields as $name => $field) {
+                // A child is either scheduled or checked immediately, never both.
+                if ($field instanceof self) {
+                    $pending[] = [$field, $object->members[$name] ?? null];
+                } elseif (!$field->accepts($object->members[$name] ?? null)) {
                     return false;
                 }
-                $parents[] = [$schema, $value, $names, $index];
-                $schema = $field;
-                $value = $child;
-                $names = array_keys($schema->fields);
-                $index = 0;
-                continue;
-            }
-            if (!$field->accepts($value->members[$name])) {
-                return false;
             }
         }
+
+        return true;
     }
 
     /** Return a child only if it is an object with the required member count. */

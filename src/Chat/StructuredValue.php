@@ -71,14 +71,12 @@ final readonly class StructuredValue
         $parents = [];
         $members = $value->members;
 
-        while (true) {
+        while (isset($names[$index]) || [] !== $parents) {
             $name = $names[$index] ?? null;
             if (null === $name) {
                 $copy = new self($fields);
-                if ([] === $parents) {
-                    return $copy;
-                }
-                [$members, $names, $index, $fields, $key] = array_pop($parents);
+                [$members, $names, $index, $fields, $key] = array_pop($parents)
+                    ?? throw InvalidStructuredResponseException::rejected();
                 $fields[$key] = $copy;
                 continue;
             }
@@ -97,6 +95,8 @@ final readonly class StructuredValue
             }
             $fields[$name] = self::copyScalar($members[$name]);
         }
+
+        return new self($fields);
     }
 
     private static function checkChildDepth(int $suspendedParents): void

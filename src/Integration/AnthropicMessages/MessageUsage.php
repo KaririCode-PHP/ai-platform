@@ -30,12 +30,12 @@ final class MessageUsage
     {
         $this->merge($usage);
         $this->finalReport = null !== $usage;
-        $this->finalOutput = self::count($usage?->members['output_tokens'] ?? null);
+        $this->finalOutput = self::count($usage->members['output_tokens'] ?? null);
         // Start input is stable in this bounded profile. If a terminal output
         // count never arrives, do not promote start-only input to final evidence.
         $this->finalInput = null !== $this->finalOutput
             ? $this->input
-            : self::count($usage?->members['input_tokens'] ?? null);
+            : self::count($usage->members['input_tokens'] ?? null);
     }
 
     public function publish(StreamUsage $collector): void

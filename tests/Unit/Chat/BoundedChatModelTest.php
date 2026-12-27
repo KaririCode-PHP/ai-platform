@@ -344,6 +344,14 @@ final class BoundedChatModelTest extends TestCase
         ]));
     }
 
+    public function testDepthClassificationPreservesGrammarBoundary(): void
+    {
+        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2);
+        self::assertTrue($policy->admits(self::response('{"a":[],"b":[]}')));
+        self::assertFalse($policy->admits(self::response('[[[broken', ProviderOutcome::Refused)));
+        self::assertTrue($policy->admits(self::response('invalid [[[', ProviderOutcome::Refused)));
+    }
+
     private static function response(string $body, ProviderOutcome $outcome = ProviderOutcome::Completed): ProviderResponse
     {
         return new ProviderResponse(provider: 'synthetic', revision: 'fixed-1', outcome: $outcome, body: $body);
