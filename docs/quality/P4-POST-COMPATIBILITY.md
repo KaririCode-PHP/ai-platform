@@ -2,14 +2,14 @@
 
 ADR-002 assigns HTTP to Service Client. This development probe targets
 [Service Client #16](https://github.com/KaririCode-PHP/service-client/pull/16)
-at the historical `9fa756a687dcb6a3186aacaa152f999b44989ada` and `763d81a724d27f72c89debf6648a0a5f99d43d93` revisions. The current probe targets the owner-approved strict 6.0 candidate in [Service Client #17](https://github.com/KaririCode-PHP/service-client/pull/17), exact source `634c7b157c51aeeeb1d885374fb0cb686dcba620`. No Composer runtime dependency changes.
+at the historical `9fa756a687dcb6a3186aacaa152f999b44989ada` and `763d81a724d27f72c89debf6648a0a5f99d43d93` revisions. The current probe targets the owner-approved strict 6.0 candidate in [Service Client #17](https://github.com/KaririCode-PHP/service-client/pull/17), exact source `82ab1c7f2926efef4a45aac28892e638357b6223`. No Composer runtime dependency changes.
 
 With AI Platform development dependencies installed, PHP 8.4 or 8.5 with PDO SQLite,
 Python 3.12 and a trusted checkout of that exact Service Client revision,
 run from the AI Platform repository root:
 
 ```sh
-test "$(git -C ../service-client rev-parse HEAD)" = 634c7b157c51aeeeb1d885374fb0cb686dcba620 &&
+test "$(git -C ../service-client rev-parse HEAD)" = 82ab1c7f2926efef4a45aac28892e638357b6223 &&
 python3 -O tools/p4/check.py php ../service-client
 ```
 
@@ -123,7 +123,7 @@ through TransportErrorException. No arbitrary code or unrelated transport
 exception is converted to an admitted outcome. The existing default
 rethrow and unknown usage handling remain unchanged.
 
-Against exact strict source 634c7b157c51aeeeb1d885374fb0cb686dcba620,
+Against exact strict source 82ab1c7f2926efef4a45aac28892e638357b6223,
 72 loopback scenarios passed in each of normal and optimized Python on PHP
 8.4.29 with actual SQLite (144 executions total). This evidence is scoped to
 the probe and the exact source, not full admission of either package.
