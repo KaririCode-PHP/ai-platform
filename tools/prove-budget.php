@@ -7,6 +7,7 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
@@ -35,7 +36,7 @@ function connectBudget(string $dsn): PDO
 
 function budgetRequest(string $tenant, string $id): Reservation
 {
-    return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), id: $id, invocation: 'call-' . $id, ceiling: 60);
+    return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), key: new ReservationKey(id: $id, invocation: 'call-' . $id, attempt: 'attempt-1'), ceiling: 60);
 }
 
 function budgetWrite(string $dsn, string $tenant, BudgetEntry $next): BudgetDecision
