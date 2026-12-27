@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 
 /** Reject missing, coerced or out-of-range database fields. @internal */
@@ -63,8 +64,11 @@ final class StoredBudget
     {
         return Reservation::create(
             scope: self::scope($row),
-            id: self::text($row['reservation_id'] ?? null),
-            invocation: self::text($row['invocation_id'] ?? null),
+            key: new ReservationKey(
+                id: self::text($row['reservation_id'] ?? null),
+                invocation: self::text($row['invocation_id'] ?? null),
+                attempt: self::text($row['attempt_id'] ?? null),
+            ),
             ceiling: self::amount($row['ceiling_micros'] ?? null),
         ) ?? throw BudgetStorageException::unconfirmed();
     }

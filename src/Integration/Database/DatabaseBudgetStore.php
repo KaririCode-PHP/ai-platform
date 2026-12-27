@@ -90,7 +90,10 @@ final readonly class DatabaseBudgetStore
             reserved: StoredBudget::amount($account['reserved_micros'] ?? null),
             blocked: self::blocked($account['blocked'] ?? null),
         );
-        $row = $writer->executeQuery('SELECT tenant_id, reservation_id, invocation_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?', [$tenant, $request->id])->fetchAssociative();
+        $row = $writer->executeQuery('SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?', [$tenant, $request->key->id])->fetchAssociative();
+        if (false === $row && $this->attemptExists($writer, $next)) {
+            return BudgetDecision::Conflict;
+        }
         $decision = $ledger->decide($next, false === $row ? null : StoredBudget::entry($row));
         if (BudgetDecision::Apply === $decision) {
             $this->persist($writer, $next);
@@ -98,6 +101,21 @@ final readonly class DatabaseBudgetStore
         }
 
         return $decision;
+    }
+
+    private function attemptExists(Connection $writer, BudgetEntry $next): bool
+    {
+        if (BudgetState::Reserved !== $next->state) {
+            return false;
+        }
+
+        $r = $next->reservation;
+        $found = $writer->executeQuery(
+            'SELECT reservation_id FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ? AND attempt_id = ?',
+            [$r->scope->tenant, $r->key->invocation, $r->key->attempt],
+        )->fetchOne();
+
+        return false !== $found;
     }
 
     private static function blocked(mixed $flag): bool
@@ -121,9 +139,9 @@ final readonly class DatabaseBudgetStore
         $r = $next->reservation;
         if (BudgetState::Reserved === $next->state) {
             self::one($writer->executeStatement(
-                sql: 'INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, currency, price_revision, ceiling_micros, state) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                params: [$r->scope->tenant, $r->id, $r->invocation, $r->scope->currency, $r->scope->priceRevision, $r->ceiling, $next->state->value],
-                types: [5 => ParameterType::INTEGER->value],
+                sql: 'INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                params: [$r->scope->tenant, $r->key->id, $r->key->invocation, $r->key->attempt, $r->scope->currency, $r->scope->priceRevision, $r->ceiling, $next->state->value],
+                types: [6 => ParameterType::INTEGER->value],
             ));
 
             return;
@@ -131,7 +149,7 @@ final readonly class DatabaseBudgetStore
 
         self::one($writer->executeStatement(
             sql: 'UPDATE kc_ai_reservation SET state = ?, actual_micros = ? WHERE tenant_id = ? AND reservation_id = ?',
-            params: [$next->state->value, $next->actual, $r->scope->tenant, $r->id],
+            params: [$next->state->value, $next->actual, $r->scope->tenant, $r->key->id],
             types: [1 => null === $next->actual ? ParameterType::NULL->value : ParameterType::INTEGER->value],
         ));
     }

@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Integration\ChatCompletions\TextStream;
@@ -147,6 +148,23 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertSame([0, 60, 0], $this->balance('b'));
     }
 
+    public function testInvocationAllowsMultipleAttemptsButRejectsDuplicateAttempt(): void
+    {
+        $first = self::request(id: 'r1', ceiling: 40, invocation: 'inv-1', attempt: 'a1');
+        $duplicateAttempt = self::request(id: 'r2', ceiling: 40, invocation: 'inv-1', attempt: 'a1');
+        $secondAttempt = self::request(id: 'r2', ceiling: 40, invocation: 'inv-1', attempt: 'a2');
+
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($first)));
+        self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::reserve($first)));
+        self::assertSame(BudgetDecision::Conflict, $this->store->apply('a', BudgetEntry::reserve($duplicateAttempt)));
+        self::assertSame([0, 40, 0], $this->balance('a'));
+        self::assertSame(1, $this->db->executeQuery('SELECT COUNT(*) FROM kc_ai_reservation')->fetchOne());
+
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($secondAttempt)));
+        self::assertSame([0, 80, 0], $this->balance('a'));
+        self::assertSame(2, $this->db->executeQuery('SELECT COUNT(*) FROM kc_ai_reservation')->fetchOne());
+    }
+
     public function testOverrunBlocksNewCallsWithoutLosingLaterCharges(): void
     {
         $first = self::request();
@@ -218,7 +236,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         $int = ParameterType::INTEGER->value;
         $writes = $this->recordedWrites;
         self::assertCount(9, $writes);
-        self::assertSame([5 => $int], $writes[1][1]);
+        self::assertSame([6 => $int], $writes[1][1]);
         self::assertSame([1 => ParameterType::NULL->value], $writes[4][1]);
         self::assertSame([1 => $int], $writes[7][1]);
         self::assertSame([[0, 60, 0, 'a'], [$int, $int, $int]], $writes[2]);
@@ -249,7 +267,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $this->expectException(BudgetStorageException::class);
         StoredBudget::entry([
-            'tenant_id' => 'a', 'reservation_id' => 'r', 'invocation_id' => 'i',
+            'tenant_id' => 'a', 'reservation_id' => 'r', 'invocation_id' => 'i', 'attempt_id' => 'attempt-1',
             'currency' => 'USD', 'price_revision' => 'one', 'ceiling_micros' => 60,
             'state' => 'committed', 'actual_micros' => null,
         ]);
@@ -276,10 +294,16 @@ final class DatabaseBudgetStoreTest extends TestCase
         return $this->db->executeStatement(sql: $sql, params: $params, types: $types);
     }
 
-    private static function request(string $tenant = 'a', string $id = 'first', int $ceiling = 60): Reservation
-    {
+    private static function request(
+        string $tenant = 'a',
+        string $id = 'first',
+        int $ceiling = 60,
+        string $invocation = '',
+        string $attempt = 'attempt-1',
+    ): Reservation {
         $scope = new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one');
-        $request = Reservation::create(scope: $scope, id: $id, invocation: 'call-' . $id, ceiling: $ceiling);
+        $key = new ReservationKey(id: $id, invocation: '' === $invocation ? 'call-' . $id : $invocation, attempt: $attempt);
+        $request = Reservation::create(scope: $scope, key: $key, ceiling: $ceiling);
         self::assertNotNull($request);
 
         return $request;

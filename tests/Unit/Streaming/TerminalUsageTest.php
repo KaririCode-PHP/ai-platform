@@ -10,6 +10,7 @@ use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
 use KaririCode\AI\Platform\Streaming\TerminalUsage;
@@ -121,7 +122,7 @@ final class TerminalUsageTest extends TestCase
     public function testUnknownUsageAndEvenReportedZeroDoNotAuthorizeRelease(): void
     {
         $scope = new BudgetScope('tenant', 'USD', 'price');
-        $reservation = Reservation::create($scope, 'reservation', 'invocation', 100);
+        $reservation = Reservation::create($scope, new ReservationKey('reservation', 'invocation', 'attempt-1'), 100);
         self::assertNotNull($reservation);
         $ledger = new BudgetLedger($scope, 100, 0, 100, false);
         foreach ([TerminalUsage::unknown(), TerminalUsage::fromFinalReport(0, 0), TerminalUsage::fromFinalReport(0, null), TerminalUsage::fromFinalReport(null, PHP_INT_MAX)] as $usage) {
@@ -134,7 +135,7 @@ final class TerminalUsageTest extends TestCase
             self::assertSame(BudgetState::HeldUnknown, $held->state);
             self::assertNull($held->actual);
             self::assertTrue($held->requiresReconciliation());
-            $other = Reservation::create($scope, 'other', 'other-invocation', 1);
+            $other = Reservation::create($scope, new ReservationKey('other', 'other-invocation', 'attempt-1'), 1);
             self::assertNotNull($other);
             self::assertSame(BudgetDecision::Denied, $ledger->decide(BudgetEntry::reserve($other), null));
         }
