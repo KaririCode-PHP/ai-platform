@@ -110,12 +110,10 @@ final readonly class DatabaseBudgetStore
         }
 
         $r = $next->reservation;
-        $found = $writer->executeQuery(
+        return false !== $writer->executeQuery(
             'SELECT reservation_id FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ? AND attempt_id = ?',
             [$r->scope->tenant, $r->key->invocation, $r->key->attempt],
-        )->fetchOne();
-
-        return false !== $found;
+        )->fetchAssociative();
     }
 
     private static function blocked(mixed $flag): bool
