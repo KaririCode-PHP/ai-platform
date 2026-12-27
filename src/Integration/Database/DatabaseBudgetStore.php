@@ -83,13 +83,7 @@ final readonly class DatabaseBudgetStore
         if (false === $account) {
             throw BudgetStorageException::unconfirmed();
         }
-        $ledger = new BudgetLedger(
-            scope: StoredBudget::scope($account),
-            limit: StoredBudget::amount($account['limit_micros'] ?? null),
-            spent: StoredBudget::amount($account['admission_spent'] ?? null),
-            reserved: StoredBudget::amount($account['reserved_micros'] ?? null),
-            blocked: self::blocked($account['blocked'] ?? null),
-        );
+        $ledger = self::ledgerFromAccount($account);
         $row = $writer->executeQuery('SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?', [$tenant, $request->key->id])->fetchAssociative();
         if (false === $row && $this->attemptExists($writer, $next)) {
             return BudgetDecision::Conflict;
@@ -101,6 +95,18 @@ final readonly class DatabaseBudgetStore
         }
 
         return $decision;
+    }
+
+    /** @param array<string, mixed> $account */
+    private static function ledgerFromAccount(array $account): BudgetLedger
+    {
+        return new BudgetLedger(
+            scope: StoredBudget::scope($account),
+            limit: StoredBudget::amount($account['limit_micros'] ?? null),
+            spent: StoredBudget::amount($account['admission_spent'] ?? null),
+            reserved: StoredBudget::amount($account['reserved_micros'] ?? null),
+            blocked: self::blocked($account['blocked'] ?? null),
+        );
     }
 
     private function attemptExists(Connection $writer, BudgetEntry $next): bool
