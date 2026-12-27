@@ -63,7 +63,11 @@ jobs:
           kcode --no-docker test --coverage
           kcode --no-docker complexity src
           kcode --no-docker perf:audit
-          kcode --no-docker run infection --threads=2 --only-covering-test-cases --no-progress --show-mutations=0
+          kcode --no-docker run infection --threads=2 --only-covering-test-cases --no-progress --show-mutations=30
+          # Report source locations even for mutants that errored or timed out.
+          if test -f build/infection/infection.log; then
+            awk '/src\/.*\.php:[0-9]+/ && ++n <= 120 { print substr($0,1,240) }' build/infection/infection.log
+          fi
           kcode --no-docker sbom "$RUNNER_TEMP/p1.cdx.json"
       - name: Verify instruction baseline on its recorded PHP build
         if: matrix.php == '8.4.29'
