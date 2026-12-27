@@ -30,7 +30,9 @@ use KaririCode\ServiceClient\Core\TransportRegistry;
 use KaririCode\ServiceClient\Core\Transport\SseTransport;
 use KaririCode\ServiceClient\Enum\Protocol;
 use KaririCode\ServiceClient\Exception\CircuitOpenException;
-use KaririCode\ServiceClient\Exception\ScCode;
+use KaririCode\ServiceClient\Exception\ResponseTooLargeException;
+use KaririCode\ServiceClient\Exception\StreamRejectedException;
+use KaririCode\ServiceClient\Exception\TransportErrorException;
 use KaririCode\ServiceClient\Exception\TransportException;
 use KaririCode\ServiceClient\Integration\RateLimiterBridge;
 use KaririCode\ServiceClient\Integration\StreamCircuitBreakerBridge;
@@ -158,11 +160,11 @@ try {
     $status = 'local_open';
 } catch (TransportException $failure) {
     $status = match (true) {
-        ScCode::StreamRejected === $failure->errorCode && 429 === $failure->status => 'remote_limit',
-        ScCode::StreamRejected === $failure->errorCode && 401 === $failure->status => 'unauthorized',
-        ScCode::StreamRejected === $failure->errorCode && 503 === $failure->status => 'unavailable',
-        ScCode::ResponseTooLarge === $failure->errorCode && $wireLimit === $failure->limit => 'raw_limit',
-        ScCode::TransportError === $failure->errorCode => 'transport_error',
+        $failure instanceof StreamRejectedException && 429 === $failure->status => 'remote_limit',
+        $failure instanceof StreamRejectedException && 401 === $failure->status => 'unauthorized',
+        $failure instanceof StreamRejectedException && 503 === $failure->status => 'unavailable',
+        $failure instanceof ResponseTooLargeException && $wireLimit === $failure->limit => 'raw_limit',
+        $failure instanceof TransportErrorException => 'transport_error',
         default => throw $failure,
     };
 } catch (InvalidProviderResponseException|MalformedPayloadException) {
