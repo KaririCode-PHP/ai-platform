@@ -160,7 +160,11 @@ final readonly class DatabaseBudgetStore
     {
         $total = 0;
         foreach ($rows as $row) {
-            $state = BudgetState::tryFrom(\is_string($row['state'] ?? null) ? $row['state'] : '') ?? throw BudgetStorageException::unconfirmed();
+            $rawState = $row['state'] ?? null;
+            $state = \is_string($rawState) ? BudgetState::tryFrom($rawState) : null;
+            if (null === $state) {
+                throw BudgetStorageException::unconfirmed();
+            }
             $amount = match ($state) {
                 BudgetState::Reserved, BudgetState::HeldUnknown => StoredBudget::amount($row['ceiling_micros'] ?? null),
                 BudgetState::Committed => StoredBudget::amount($row['actual_micros'] ?? null),
