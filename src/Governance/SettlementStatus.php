@@ -16,4 +16,5 @@ enum SettlementStatus
     case CommittedRejected;
     case Released;
     case HeldUnknown;
+    case SettlementUnconfirmed;
 }

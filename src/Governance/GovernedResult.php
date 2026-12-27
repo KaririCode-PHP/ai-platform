@@ -26,23 +26,28 @@ final readonly class GovernedResult
         return new self(SettlementStatus::NotDispatched, $decision, null, null);
     }
 
-    public static function committed(ChatResult $result, int $actualMicros): self
+    public static function settlementUnconfirmed(BudgetDecision $decision): self
     {
-        return new self(SettlementStatus::Committed, BudgetDecision::Apply, $result, $actualMicros);
+        return new self(SettlementStatus::SettlementUnconfirmed, $decision, null, null);
     }
 
-    public static function committedRejected(int $actualMicros): self
+    public static function committed(ChatResult $result, int $actualMicros, BudgetDecision $decision = BudgetDecision::Apply): self
     {
-        return new self(SettlementStatus::CommittedRejected, BudgetDecision::Apply, null, $actualMicros);
+        return new self(SettlementStatus::Committed, $decision, $result, $actualMicros);
     }
 
-    public static function released(): self
+    public static function committedRejected(int $actualMicros, BudgetDecision $decision = BudgetDecision::Apply): self
     {
-        return new self(SettlementStatus::Released, BudgetDecision::Apply, null, null);
+        return new self(SettlementStatus::CommittedRejected, $decision, null, $actualMicros);
     }
 
-    public static function heldUnknown(): self
+    public static function released(BudgetDecision $decision = BudgetDecision::Apply): self
     {
-        return new self(SettlementStatus::HeldUnknown, BudgetDecision::Apply, null, null);
+        return new self(SettlementStatus::Released, $decision, null, null);
+    }
+
+    public static function heldUnknown(BudgetDecision $decision = BudgetDecision::Apply): self
+    {
+        return new self(SettlementStatus::HeldUnknown, $decision, null, null);
     }
 }

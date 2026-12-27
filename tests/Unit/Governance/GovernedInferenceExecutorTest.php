@@ -51,6 +51,42 @@ final class GovernedInferenceExecutorTest extends TestCase
         yield 'replay' => [BudgetDecision::Replay];
     }
 
+    #[DataProvider('rejectedSettlementDecisions')]
+    public function testDeniedOrConflictSettlementNeverReportsSuccess(BudgetDecision $settlementDecision): void
+    {
+        $store = new RecordingBudgetStore([BudgetDecision::Apply, $settlementDecision]);
+        $executor = new GovernedInferenceExecutor($store);
+
+        $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::knownCharge(ChatResult::refused(), 25));
+
+        self::assertSame(SettlementStatus::SettlementUnconfirmed, $result->status);
+        self::assertSame($settlementDecision, $result->decision);
+        self::assertNull($result->result);
+        self::assertNull($result->actualMicros);
+        self::assertCount(2, $store->entries);
+    }
+
+    /** @return iterable<string, array{BudgetDecision}> */
+    public static function rejectedSettlementDecisions(): iterable
+    {
+        yield 'denied settlement' => [BudgetDecision::Denied];
+        yield 'conflict settlement' => [BudgetDecision::Conflict];
+    }
+
+    public function testReplayOnSettlementPreservesReplayDecision(): void
+    {
+        $store = new RecordingBudgetStore([BudgetDecision::Apply, BudgetDecision::Replay]);
+        $executor = new GovernedInferenceExecutor($store);
+        $chatResult = ChatResult::refused();
+
+        $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::knownCharge($chatResult, 25));
+
+        self::assertSame(SettlementStatus::Committed, $result->status);
+        self::assertSame(BudgetDecision::Replay, $result->decision);
+        self::assertSame($chatResult, $result->result);
+        self::assertSame(25, $result->actualMicros);
+    }
+
     public function testKnownChargeCommitsAndReturnsResult(): void
     {
         $store = new RecordingBudgetStore([BudgetDecision::Apply, BudgetDecision::Apply]);
@@ -77,6 +113,7 @@ final class GovernedInferenceExecutorTest extends TestCase
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::rejectedWithKnownCharge(33));
 
         self::assertSame(SettlementStatus::CommittedRejected, $result->status);
+        self::assertSame(BudgetDecision::Apply, $result->decision);
         self::assertNull($result->result);
         self::assertSame(33, $result->actualMicros);
         self::assertSame(BudgetState::Committed, $store->entries[1]->state);
@@ -91,6 +128,7 @@ final class GovernedInferenceExecutorTest extends TestCase
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::noChargeConfirmed());
 
         self::assertSame(SettlementStatus::Released, $result->status);
+        self::assertSame(BudgetDecision::Apply, $result->decision);
         self::assertNull($result->result);
         self::assertNull($result->actualMicros);
         self::assertSame(BudgetState::Released, $store->entries[1]->state);
@@ -108,6 +146,7 @@ final class GovernedInferenceExecutorTest extends TestCase
             $result = $executor->execute('a', self::reservation(), $dispatch);
 
             self::assertSame(SettlementStatus::HeldUnknown, $result->status);
+            self::assertSame(BudgetDecision::Apply, $result->decision);
             self::assertNull($result->result);
             self::assertNull($result->actualMicros);
             self::assertSame(BudgetState::HeldUnknown, $store->entries[1]->state);
@@ -123,6 +162,7 @@ final class GovernedInferenceExecutorTest extends TestCase
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::rejectedWithKnownCharge(-1));
 
         self::assertSame(SettlementStatus::HeldUnknown, $result->status);
+        self::assertSame(BudgetDecision::Apply, $result->decision);
         self::assertNull($result->actualMicros);
         self::assertSame(BudgetState::HeldUnknown, $store->entries[1]->state);
     }

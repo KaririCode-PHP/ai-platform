@@ -15,6 +15,7 @@ use KaririCode\AI\Platform\Contract\BudgetStore;
  *
  * - Never holds a database transaction open during the external dispatch callable.
  * - Never invokes the provider when reservation returns Denied, Conflict, or Replay.
+ * - Never emits a settled result unless settlement persistence returns Apply or Replay.
  * - Fails closed to Hold (never zero) on unknown charges, invalid costs, or exceptions.
  * - Propagates storage failures during settlement so the durable reservation remains
  *   reserved for reconciliation and cannot be dispatched a second time.
@@ -63,17 +64,25 @@ final readonly class GovernedInferenceExecutor
         DispatchOutcome $outcome,
     ): GovernedResult {
         $entry = $this->entryFor($reservation, $outcome);
-        $this->store->apply($authenticatedTenant, $entry);
+        $decision = $this->store->apply($authenticatedTenant, $entry);
+        if (BudgetDecision::Apply !== $decision && BudgetDecision::Replay !== $decision) {
+            return GovernedResult::settlementUnconfirmed($decision);
+        }
 
+        return $this->resultFor($entry, $outcome, $decision);
+    }
+
+    private function resultFor(BudgetEntry $entry, DispatchOutcome $outcome, BudgetDecision $decision): GovernedResult
+    {
         if (null === $entry->actual) {
             return BudgetState::Released === $entry->state
-                ? GovernedResult::released()
-                : GovernedResult::heldUnknown();
+                ? GovernedResult::released($decision)
+                : GovernedResult::heldUnknown($decision);
         }
 
         return SettlementStatus::Committed === $outcome->target && null !== $outcome->result
-            ? GovernedResult::committed($outcome->result, $entry->actual)
-            : GovernedResult::committedRejected($entry->actual);
+            ? GovernedResult::committed($outcome->result, $entry->actual, $decision)
+            : GovernedResult::committedRejected($entry->actual, $decision);
     }
 
     private function entryFor(Reservation $reservation, DispatchOutcome $outcome): BudgetEntry
