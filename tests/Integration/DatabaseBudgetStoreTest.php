@@ -273,6 +273,90 @@ final class DatabaseBudgetStoreTest extends TestCase
         ]);
     }
 
+    public function testInvocationBudgetEnforcesCumulativeCapAcrossRetries(): void
+    {
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('a', 'inv-1', 'USD', 'one', 70)",
+        );
+        $a1 = self::request(id: 'r1', ceiling: 40, invocation: 'inv-1', attempt: 'a1');
+        $a2 = self::request(id: 'r2', ceiling: 40, invocation: 'inv-1', attempt: 'a2');
+        $a3 = self::request(id: 'r3', ceiling: 30, invocation: 'inv-1', attempt: 'a3');
+        $otherTenant = self::request(tenant: 'b', id: 'rb', ceiling: 80, invocation: 'inv-1', attempt: 'a1');
+
+        // Fits both tenant (100) and invocation (70).
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($a1)));
+        // Fits tenant (60 remaining) but exceeds invocation (40 + 40 > 70).
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve($a2)));
+        // Fits remaining invocation budget (40 + 30 <= 70).
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($a3)));
+        // Same invocation_id on tenant 'b' is isolated from tenant 'a'.
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('b', BudgetEntry::reserve($otherTenant)));
+    }
+
+    public function testInvocationBudgetKeepsUnknownHoldCommittedAndAccountsActualOnCommitAndRelease(): void
+    {
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('a', 'inv-2', 'USD', 'one', 60)",
+        );
+        $a1 = self::request(id: 'r1', ceiling: 40, invocation: 'inv-2', attempt: 'a1');
+        $a2 = self::request(id: 'r2', ceiling: 30, invocation: 'inv-2', attempt: 'a2');
+        $a3 = self::request(id: 'r3', ceiling: 20, invocation: 'inv-2', attempt: 'a3');
+
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($a1)));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::hold($a1)));
+        // HeldUnknown stays committed at ceiling 40 -> 40 + 30 > 60.
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve($a2)));
+        // Under-ceiling commit at 15 frees 25 -> 15 + 30 <= 60.
+        $committed = BudgetEntry::commit($a1, 15);
+        self::assertNotNull($committed);
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', $committed));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($a2)));
+        // Release frees 30 -> 15 + 20 <= 60.
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::release($a2)));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($a3)));
+    }
+
+    public function testInvocationBudgetPolicyTighteningStillAllowsExistingTransitions(): void
+    {
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('a', 'inv-3', 'USD', 'one', 60)",
+        );
+        $a1 = self::request(id: 'r1', ceiling: 50, invocation: 'inv-3', attempt: 'a1');
+        $a2 = self::request(id: 'r2', ceiling: 10, invocation: 'inv-3', attempt: 'a2');
+
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($a1)));
+        // Operator tightens limit below already-admitted reservation.
+        $this->db->executeStatement(
+            "UPDATE kc_ai_invocation_budget SET limit_micros = 10 WHERE tenant_id = 'a' AND invocation_id = 'inv-3'",
+        );
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve($a2)));
+        // Existing reservation can still be held and released.
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::hold($a1)));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::release($a1)));
+    }
+
+    public function testInvocationBudgetDeniesOnScopeMismatchAndOverflow(): void
+    {
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('a', 'inv-mismatch', 'EUR', 'one', 100)",
+        );
+        $mismatch = self::request(id: 'rm', ceiling: 10, invocation: 'inv-mismatch', attempt: 'a1');
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve($mismatch)));
+
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros, reserved_micros) VALUES ('big', 'USD', 'one', ?, ?)",
+            [PHP_INT_MAX, 0],
+        );
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('big', 'inv-ovf', 'USD', 'one', ?)",
+            [PHP_INT_MAX],
+        );
+        $big1 = self::request(tenant: 'big', id: 'b1', ceiling: PHP_INT_MAX, invocation: 'inv-ovf', attempt: 'a1');
+        $big2 = self::request(tenant: 'big', id: 'b2', ceiling: 1, invocation: 'inv-ovf', attempt: 'a2');
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('big', BudgetEntry::reserve($big1)));
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('big', BudgetEntry::reserve($big2)));
+    }
+
     /**
      * @return array<int, mixed>|false
      *

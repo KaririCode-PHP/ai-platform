@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetState;
+use KaririCode\AI\Platform\Budget\InvocationBudget;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Streaming\StreamUsage;
@@ -91,6 +92,9 @@ final readonly class DatabaseBudgetStore
         }
         $decision = $ledger->decide($next, false === $row ? null : StoredBudget::entry($row));
         if (BudgetDecision::Apply === $decision) {
+            if (!$this->invocationAdmits($writer, $next)) {
+                return BudgetDecision::Denied;
+            }
             $this->persist($writer, $next);
             $this->account($writer, $next, $account);
         }
@@ -121,6 +125,54 @@ final readonly class DatabaseBudgetStore
             'SELECT reservation_id FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ? AND attempt_id = ?',
             [$r->scope->tenant, $r->key->invocation, $r->key->attempt],
         )->fetchAssociative();
+    }
+
+
+    private function invocationAdmits(Connection $writer, BudgetEntry $next): bool
+    {
+        if (BudgetState::Reserved !== $next->state) {
+            return true;
+        }
+
+        $r = $next->reservation;
+        $policy = $writer->executeQuery(
+            'SELECT currency, price_revision, limit_micros FROM kc_ai_invocation_budget WHERE tenant_id = ? AND invocation_id = ?',
+            [$r->scope->tenant, $r->key->invocation],
+        )->fetchAssociative();
+        if (false === $policy) {
+            return true;
+        }
+        if (($policy['currency'] ?? null) !== $r->scope->currency || ($policy['price_revision'] ?? null) !== $r->scope->priceRevision) {
+            return false;
+        }
+
+        $rows = $writer->executeQuery(
+            'SELECT state, ceiling_micros, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ?',
+            [$r->scope->tenant, $r->key->invocation],
+        )->fetchAllAssociative();
+        $exposure = self::exposureOf($rows);
+
+        return null !== $exposure && (new InvocationBudget(StoredBudget::amount($policy['limit_micros'] ?? null), $exposure))->admits($r->ceiling);
+    }
+
+    /** @param array<int, array<string, mixed>> $rows */
+    private static function exposureOf(array $rows): ?int
+    {
+        $total = 0;
+        foreach ($rows as $row) {
+            $state = BudgetState::tryFrom(\is_string($row['state'] ?? null) ? $row['state'] : '') ?? throw BudgetStorageException::unconfirmed();
+            $amount = match ($state) {
+                BudgetState::Reserved, BudgetState::HeldUnknown => StoredBudget::amount($row['ceiling_micros'] ?? null),
+                BudgetState::Committed => StoredBudget::amount($row['actual_micros'] ?? null),
+                BudgetState::Released => 0,
+            };
+            if ($amount > PHP_INT_MAX - $total) {
+                return null;
+            }
+            $total += $amount;
+        }
+
+        return $total;
     }
 
     private static function blocked(mixed $flag): bool
