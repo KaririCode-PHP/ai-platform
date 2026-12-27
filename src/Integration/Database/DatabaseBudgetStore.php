@@ -73,15 +73,16 @@ final readonly class DatabaseBudgetStore
     {
         $request = $next->reservation;
         $tenant = $request->scope->tenant;
-        // Serialize even the first insert for a missing reservation on both supported engines.
+        // Serialize even the first insert across SQLite, PostgreSQL, MySQL, and MariaDB.
+        // Do not reject count === 0 here: PdoMySqlDriver does not set PDO::MYSQL_ATTR_FOUND_ROWS,
+        // so MySQL/MariaDB return 0 changed rows for a valid locked row. Confirm existence via SELECT.
         $count = $writer->executeStatement('UPDATE kc_ai_budget SET blocked = blocked WHERE tenant_id = ?', [$tenant]);
-        if (0 === $count) {
-            return BudgetDecision::Denied;
+        if ($count > 1) {
+            throw BudgetStorageException::unconfirmed();
         }
-        self::one($count);
         $account = $writer->executeQuery('SELECT tenant_id, currency, price_revision, limit_micros, admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = ?', [$tenant])->fetchAssociative();
         if (false === $account) {
-            throw BudgetStorageException::unconfirmed();
+            return BudgetDecision::Denied;
         }
         $ledger = self::ledgerFromAccount($account);
         $row = $writer->executeQuery('SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?', [$tenant, $request->key->id])->fetchAssociative();
