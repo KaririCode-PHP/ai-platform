@@ -10,6 +10,7 @@ use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\InvocationBudget;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Streaming\StreamUsage;
 use KaririCode\AI\Platform\Streaming\TerminalUsage;
@@ -23,7 +24,7 @@ use KaririCode\Database\Enum\ParameterType;
  *
  * @internal
  */
-final readonly class DatabaseBudgetStore
+final readonly class DatabaseBudgetStore implements BudgetStore
 {
     public function __construct(private Connection $connection) {}
 
@@ -46,6 +47,7 @@ final readonly class DatabaseBudgetStore
     }
 
     /** @phpstan-impure */
+    #[\Override]
     public function apply(string $authenticatedTenant, #[\SensitiveParameter] BudgetEntry $next): BudgetDecision
     {
         if ($authenticatedTenant !== $next->reservation->scope->tenant) {
