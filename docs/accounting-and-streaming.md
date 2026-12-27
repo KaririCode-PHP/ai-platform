@@ -83,6 +83,15 @@ reconciliation mechanism owned by the orchestration boundary and evidence
 appropriate to the provider. No claim of exactly-once execution across
 an external system is implied.
 
+The internal Chat Completions and Anthropic Messages text adapters reject
+finalization after cancellation, an exhausted deadline, a regressed
+monotonic observation or a repeated finalization. Rejection permanently
+invalidates the original usage collector, even if it had observed a terminal
+report. The host must retain an uncertain charge for reconciliation. The
+shared `TextStreamFinalizationTest` covers these five refusal cases and
+valid zero-token reports for both adapters (KC-AI-010-R04/R09/R12).
+This fixture does not establish live provider or transport admission.
+
 ## Verification boundary
 
 Schema fixture tests show wire shape and local cross-field predicates only.

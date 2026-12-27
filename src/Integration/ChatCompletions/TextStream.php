@@ -65,17 +65,17 @@ final class TextStream
             }
             $this->consume(self::object(StrictJsonReader::read(json: $data, depth: 16)));
         } catch (MalformedPayloadException|InvalidProviderResponseException) {
-            $this->budget->cancel();
-            $this->usage->invalidate();
-            $this->text = '';
-
-            throw InvalidProviderResponseException::rejected();
+            $this->reject();
         }
     }
 
     public function finish(int $now): ProviderResponse
     {
-        $this->budget->finish($now);
+        try {
+            $this->budget->finish($now);
+        } catch (InvalidProviderResponseException) {
+            $this->reject();
+        }
         $outcome = $this->done && null !== $this->outcome ? $this->outcome : ProviderOutcome::Incomplete;
 
         return new ProviderResponse(
@@ -84,6 +84,15 @@ final class TextStream
             outcome: $outcome,
             body: ProviderOutcome::Completed === $outcome ? $this->text : '',
         );
+    }
+
+    private function reject(): never
+    {
+        $this->budget->cancel();
+        $this->usage->invalidate();
+        $this->text = '';
+
+        throw InvalidProviderResponseException::rejected();
     }
 
     private function consume(JsonObject $chunk): void
