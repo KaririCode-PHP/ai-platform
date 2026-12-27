@@ -95,9 +95,40 @@ final class TextStreamTest extends TestCase
         yield [[self::STOP, '[DONE]'], '[DONE]'];
         yield [[self::STOP], self::HEAD . '[],"usage":{"prompt_tokens":4,"total_tokens":3}}'];
         yield [[self::STOP], self::HEAD . '[],"usage":{"completion_tokens":4,"total_tokens":3}}'];
+        yield [[], self::withMetadata(16)];
         yield [[self::STOP], self::STOP];
         yield [[self::STOP, self::REPORT], self::REPORT];
         yield [[self::STOP, '[DONE]'], self::REPORT];
+    }
+
+    private static function withMetadata(int $levels): string
+    {
+        $metadata = str_repeat('[', $levels) . '0' . str_repeat(']', $levels);
+
+        return '{"metadata":' . $metadata . ',' . substr(self::STOP, 1);
+    }
+
+    public function testRootAndFifteenNestedArraysFitTheDepthLimit(): void
+    {
+        $stream = self::stream(new StreamUsage());
+        $stream->accept(self::withMetadata(15), 1);
+        $stream->accept('[DONE]', 2);
+        self::assertSame(ProviderOutcome::Completed, $stream->finish(3)->outcome);
+    }
+
+    public function testTotalDoesNotSupplyTheMissingTokenCount(): void
+    {
+        $usage = new StreamUsage();
+        $stream = self::stream($usage);
+        $stream->accept(self::STOP, 1);
+        $stream->accept(self::HEAD . '[],"usage":{"completion_tokens":2,"total_tokens":3}}', 2);
+        $stream->accept('[DONE]', 3);
+        self::assertSame(ProviderOutcome::Completed, $stream->finish(4)->outcome);
+        $report = $usage->finish();
+        self::assertNull($report->observedInputTokens);
+        self::assertSame(2, $report->observedOutputTokens);
+        self::assertNull($report->inputTokens);
+        self::assertNull($report->outputTokens);
     }
 
     public function testRefusalSurvivesLaterPlainTextAndStop(): void
