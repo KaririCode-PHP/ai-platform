@@ -101,7 +101,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: KaririCode-PHP/service-client
-          ref: 9fa756a687dcb6a3186aacaa152f999b44989ada
+          ref: 82ab1c7f2926efef4a45aac28892e638357b6223
           path: .p4-service-client
           persist-credentials: false
       - name: Exercise P4 loopback stream policies and SQLite holds
