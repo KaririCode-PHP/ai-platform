@@ -10,8 +10,10 @@ use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
+use KaririCode\AI\Platform\Integration\ChatCompletions\TextStream;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
+use KaririCode\AI\Platform\Streaming\StreamBudget;
 use KaririCode\AI\Platform\Streaming\StreamUsage;
 use KaririCode\AI\Platform\Streaming\TerminalUsage;
 use KaririCode\Database\Contract\Connection;
@@ -65,6 +67,31 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertFalse($usage->isAuthoritative());
         self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($request)));
         self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'next'))));
+    }
+
+    public function testExpiredFinalizationKeepsFundsEvenAfterReportedZero(): void
+    {
+        $request = self::request();
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
+        $usage = new StreamUsage();
+        $stream = new TextStream(new StreamBudget(maxBytes: 4096, maxEvents: 3, deadlineNanoseconds: 4), $usage);
+        $head = '{"id":"a","model":"m","object":"chat.completion.chunk","choices":';
+        $stream->accept($head . '[{"index":0,"delta":{},"finish_reason":"stop"}]}', 1);
+        $stream->accept($head . '[],"usage":{"prompt_tokens":0,"completion_tokens":0,"total_tokens":0}}', 2);
+        $stream->accept('[DONE]', 3);
+        try {
+            $stream->finish(4);
+            self::fail('Expired finalization accepted.');
+        } catch (InvalidProviderResponseException) {
+            $this->expectException(InvalidProviderResponseException::class);
+            try {
+                $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $usage);
+            } finally {
+                self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($request)));
+                self::assertSame([0, 60, 0], $this->balance('a'));
+                self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'second'))));
+            }
+        }
     }
 
     public function testRejectedReportCannotRollBackTheHold(): void

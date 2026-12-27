@@ -92,9 +92,24 @@ final class TextStreamTest extends TestCase
         foreach (['-1', 'false'] as $bad) {
             yield [[self::STOP], self::HEAD . '[],"usage":{"total_tokens":' . $bad . '}}'];
         }
+        yield [[self::STOP, '[DONE]'], '[DONE]'];
+        yield [[self::STOP], self::HEAD . '[],"usage":{"prompt_tokens":4,"total_tokens":3}}'];
+        yield [[self::STOP], self::HEAD . '[],"usage":{"completion_tokens":4,"total_tokens":3}}'];
         yield [[self::STOP], self::STOP];
         yield [[self::STOP, self::REPORT], self::REPORT];
         yield [[self::STOP, '[DONE]'], self::REPORT];
+    }
+
+    public function testRefusalSurvivesLaterPlainTextAndStop(): void
+    {
+        $stream = self::stream(new StreamUsage());
+        $stream->accept(self::HEAD . '[{"index":0,"delta":{"refusal":"no"}}]}', 1);
+        $stream->accept(self::HEAD . '[{"index":0,"delta":{"content":"private"}}]}', 2);
+        $stream->accept(self::STOP, 3);
+        $stream->accept('[DONE]', 4);
+        $response = $stream->finish(5);
+        self::assertSame(ProviderOutcome::Refused, $response->outcome);
+        self::assertSame('', $response->body);
     }
 
     public function testDuplicateFinalReportInvalidatesTheOriginalCollector(): void
