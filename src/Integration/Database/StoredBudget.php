@@ -14,6 +14,11 @@ use KaririCode\AI\Platform\Exception\BudgetStorageException;
 /** Reject missing, coerced or out-of-range database fields. @internal */
 final class StoredBudget
 {
+    public static function state(mixed $value): BudgetState
+    {
+        return BudgetState::tryFrom(self::text($value)) ?? throw BudgetStorageException::unconfirmed();
+    }
+
     public static function amount(mixed $value): int
     {
         if (!\is_int($value) || $value < 0) {
@@ -46,7 +51,7 @@ final class StoredBudget
     public static function entry(array $row): BudgetEntry
     {
         $reservation = self::reservation($row);
-        $state = BudgetState::tryFrom(self::text($row['state'] ?? null)) ?? throw BudgetStorageException::unconfirmed();
+        $state = self::state($row['state'] ?? null);
         if (!\array_key_exists('actual_micros', $row) || (BudgetState::Committed !== $state && null !== $row['actual_micros'])) {
             throw BudgetStorageException::unconfirmed();
         }

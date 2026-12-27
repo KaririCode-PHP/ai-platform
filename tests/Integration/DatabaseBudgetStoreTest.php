@@ -343,18 +343,25 @@ final class DatabaseBudgetStoreTest extends TestCase
         $mismatch = self::request(id: 'rm', ceiling: 10, invocation: 'inv-mismatch', attempt: 'a1');
         self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve($mismatch)));
 
+        // Tenant has room for ceiling=1 (admission_spent=0, reserved_micros=0), while synthetic
+        // reservation rows sum past PHP_INT_MAX so DatabaseBudgetStore::exposureOf() is exercised directly.
         $this->db->executeStatement(
-            "INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros, reserved_micros) VALUES ('big', 'USD', 'one', ?, ?)",
-            [PHP_INT_MAX, 0],
+            "INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros, reserved_micros) VALUES ('big', 'USD', 'one', ?, 0)",
+            [PHP_INT_MAX],
         );
         $this->db->executeStatement(
             "INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('big', 'inv-ovf', 'USD', 'one', ?)",
             [PHP_INT_MAX],
         );
-        $big1 = self::request(tenant: 'big', id: 'b1', ceiling: PHP_INT_MAX, invocation: 'inv-ovf', attempt: 'a1');
-        $big2 = self::request(tenant: 'big', id: 'b2', ceiling: 1, invocation: 'inv-ovf', attempt: 'a2');
-        self::assertSame(BudgetDecision::Apply, $this->store->apply('big', BudgetEntry::reserve($big1)));
-        self::assertSame(BudgetDecision::Denied, $this->store->apply('big', BudgetEntry::reserve($big2)));
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state) VALUES ('big', 'b1', 'inv-ovf', 'a1', 'USD', 'one', ?, 'reserved')",
+            [PHP_INT_MAX],
+        );
+        $this->db->executeStatement(
+            "INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state) VALUES ('big', 'b2', 'inv-ovf', 'a2', 'USD', 'one', 1, 'held_unknown')",
+        );
+        $big3 = self::request(tenant: 'big', id: 'b3', ceiling: 1, invocation: 'inv-ovf', attempt: 'a3');
+        self::assertSame(BudgetDecision::Denied, $this->store->apply('big', BudgetEntry::reserve($big3)));
     }
 
     /**

@@ -149,23 +149,18 @@ final readonly class DatabaseBudgetStore
         $rows = $writer->executeQuery(
             'SELECT state, ceiling_micros, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ?',
             [$r->scope->tenant, $r->key->invocation],
-        )->fetchAllAssociative();
+        )->iterateAssociative();
         $exposure = self::exposureOf($rows);
 
         return null !== $exposure && (new InvocationBudget(StoredBudget::amount($policy['limit_micros'] ?? null), $exposure))->admits($r->ceiling);
     }
 
-    /** @param array<int, array<string, mixed>> $rows */
-    private static function exposureOf(array $rows): ?int
+    /** @param iterable<array<string, mixed>> $rows */
+    private static function exposureOf(iterable $rows): ?int
     {
         $total = 0;
         foreach ($rows as $row) {
-            $rawState = $row['state'] ?? null;
-            $state = \is_string($rawState) ? BudgetState::tryFrom($rawState) : null;
-            if (null === $state) {
-                throw BudgetStorageException::unconfirmed();
-            }
-            $amount = match ($state) {
+            $amount = match (StoredBudget::state($row['state'] ?? null)) {
                 BudgetState::Reserved, BudgetState::HeldUnknown => StoredBudget::amount($row['ceiling_micros'] ?? null),
                 BudgetState::Committed => StoredBudget::amount($row['actual_micros'] ?? null),
                 BudgetState::Released => 0,
