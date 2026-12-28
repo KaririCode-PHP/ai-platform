@@ -221,11 +221,19 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         // Each immutable actual remains exact. Saturate only the admission counter.
         $cost = $next->actual ?? 0;
         $overflow = $cost > PHP_INT_MAX - $spent;
-        $blocked = self::blocked($account['blocked'] ?? null) || $next->overrun() || $overflow;
+        $wasBlocked = self::blocked($account['blocked'] ?? null);
+        $blocked = $wasBlocked || $next->overrun() || $overflow;
+        $total = $overflow ? PHP_INT_MAX : $spent + $cost;
+        // Drivers may report zero changed rows on a no-op. Keep the tenant
+        // lock and require exactly one affected row for every actual change.
+        if ([$spent, $reserved, $wasBlocked] === [$total, $held, $blocked]) {
+            return;
+        }
+
         $integer = ParameterType::INTEGER->value;
         self::one($writer->executeStatement(
             sql: 'UPDATE kc_ai_budget SET admission_spent = ?, reserved_micros = ?, blocked = ? WHERE tenant_id = ?',
-            params: [$overflow ? PHP_INT_MAX : $spent + $cost, $held, (int) $blocked, $next->reservation->scope->tenant],
+            params: [$total, $held, (int) $blocked, $next->reservation->scope->tenant],
             types: [$integer, $integer, $integer],
         ));
     }

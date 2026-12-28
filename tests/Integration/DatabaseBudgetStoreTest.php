@@ -235,13 +235,14 @@ final class DatabaseBudgetStoreTest extends TestCase
         }
         $int = ParameterType::INTEGER->value;
         $writes = $this->recordedWrites;
-        self::assertCount(9, $writes);
+        self::assertCount(8, $writes);
         self::assertSame([6 => $int], $writes[1][1]);
         self::assertSame([1 => ParameterType::NULL->value], $writes[4][1]);
-        self::assertSame([1 => $int], $writes[7][1]);
+        self::assertSame([1 => $int], $writes[6][1]);
         self::assertSame([[0, 60, 0, 'a'], [$int, $int, $int]], $writes[2]);
-        self::assertSame($writes[2], $writes[5]);
-        self::assertSame([[61, 0, 1, 'a'], [$int, $int, $int]], $writes[8]);
+        // Holding a reservation changes only its state. The next write locks the tenant.
+        self::assertSame($writes[0], $writes[5]);
+        self::assertSame([[61, 0, 1, 'a'], [$int, $int, $int]], $writes[7]);
     }
 
     public function testBlockedAccountRefusesEvenFreeDispatch(): void

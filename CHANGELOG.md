@@ -5,6 +5,8 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+- Skip unchanged account writes after tenant locking. Exercise reservation migrations, no-op counts and concurrent settlement on isolated MariaDB.
+
 - Exercise the strict Service Client 6.0 stream candidate with a separate invocation ceiling and retry controls for retained and released reservations.
 - Adopt the signed Serializer 4.0.1 for the existing strict JSON and canonicalization owner; preserve the provider-neutral API and the unchanged formal instruction baseline.
 
