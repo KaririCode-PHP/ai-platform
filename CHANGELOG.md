@@ -6,6 +6,7 @@ for released APIs and Conventional Commits.
 ## [Unreleased]
 
 - Exercise the strict Service Client 6.0 stream candidate with a separate invocation ceiling and retry controls for retained and released reservations.
+- Adopt the signed Serializer 4.0.1 for the existing strict JSON and canonicalization owner; preserve the provider-neutral API and the unchanged formal instruction baseline.
 
 - Add a bounded internal Anthropic Messages text-only SSE adapter, with cumulative terminal usage, explicit named-event validation and shared loopback transport/accounting evidence. Unsupported features and unknown events fail closed. No live provider or released transport dependency.
 

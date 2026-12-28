@@ -51,3 +51,35 @@ measured values, raw evidence, candidate identity and provenance, including
 manual G2/G3 review and owner-controlled G6. Use official commands discovered
 from the pinned DevKit; no gate, baseline or threshold may be relaxed to
 manufacture a pass.
+
+## Serializer 4.0.1 dependency verification
+
+Composer 2.11.4 resolved and installed the published v4.0.1 archive at
+source `ea9933f7cb4df7059df6058733715f198a2798ad`, retaining the existing
+Contract, Exception and Database package versions. With the admitted DevKit
+1.14.2 and PHP 8.4.29, the complete test suite passed (1,680 tests / 8,553
+assertions), PHPStan maximum and Psalm level 1 passed. The unchanged formal
+Cachegrind benchmark (Valgrind 3.24.0, baseline PHP 8.4.29, tolerance 1%)
+measured 11,565,080 instructions in OPcache (−11.01%) and 8,820,284 in JIT
+(−19.10%), with zero GC runs. These measurements use the dependency-change
+working tree based on `9a502d3`, not a new admission verdict. The currently
+published Serializer still restricts Exception to 2.x; its independent
+compatibility candidate is [Serializer PR 25](https://github.com/KaririCode-PHP/serializer/pull/25).
+No runtime source, benchmark, baseline or gate was weakened. Fresh CI,
+full mutation and admission are still required.
+
+The AI-002 stack (PR #13, based on `ee939fc`) independently passed the
+same dependency migration: 1,690 tests / 8,618 assertions, PHPStan and
+Psalm, style, 163 methods within complexity budgets, 44 files with zero
+performance-audit findings, documentation and secret scan. Its formal
+lanes measured 11,565,083 and 8,820,288 instructions (−11.01% and −19.10%).
+The merge preserves the original AI-002 runtime and test source, and
+retains both parent histories. Exact merged-candidate CI remains required.
+
+The AI-003 stack (PR #14, based on `af136cb`) independently passed the
+same migration: 1,703 tests / 8,738 assertions, PHPStan and Psalm, style,
+184 methods within complexity budgets, 50 files with zero performance-audit
+findings, documentation and secret scan. Its formal lanes measured
+11,565,083 and 8,820,284 instructions (−11.01% and −19.10%). No runtime or
+test source changed relative to that branch; both parent histories are
+retained. Exact merged-candidate CI remains required.
