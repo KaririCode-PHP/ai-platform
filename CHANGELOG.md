@@ -39,6 +39,8 @@ for released APIs and Conventional Commits.
 
 ### Fixed
 
+- Composer requires `ext-mbstring` and `ext-sodium`: the reservation checks call the first and the signature of the charge authority needs the second, so an installation without
+  them failed at run time.
 - Check blocked and ambiguous budget rows, protect the grammar boundary and simplify terminal observation handling. Terminate structured copying on stack exhaustion and schedule nested validation once per child.
 
 - Revoke terminal usage after a rejected Chat Completions stream finalization, matching the Anthropic Messages fail-closed boundary on cancellation, expired or regressed observation time and repeated finalization.
