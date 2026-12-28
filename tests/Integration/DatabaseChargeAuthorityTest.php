@@ -77,6 +77,26 @@ final class DatabaseChargeAuthorityTest extends TestCase
         return sodium_crypto_sign_detached($receipt->message(self::SOURCE), $this->secret);
     }
 
+    public function testIndependentOpenSslReceiptVector(): void
+    {
+        // Sorted, compact ASCII JSON generated independently of PHP Serializer.
+        // OpenSSL signed the exact bytes without a trailing newline.
+        $message = '{"actual_micros":"41","attempt":"1","ceiling_micros":"40","currency":"USD","invocation":"i","outcome":"committed","price_revision":"one","purpose":"kariricode.ai.charge.v1","receipt":"receipt-42","reservation":"r1","source":"billing/account-1","tenant":"a"}';
+        $pk = hex2bin('599cd0c104cbdcf053943956164d7df148e5b2ddaf8239850cd23394ff0e03e1');
+        $signature = hex2bin('4b9c4061fd4801f919ccf29a7d02330f951a2d11dcf98b5672f22845aed513719d0cfd351eed8602cae2515433d671806ce675f932bbc64fb84a7ef16d676a0d');
+        self::assertIsString($pk);
+        self::assertIsString($signature);
+        $r = $this->reservation();
+        $receipt = $this->receipt($r, 41);
+        self::assertSame($message, $receipt->message(self::SOURCE));
+        $authority = new DatabaseChargeAuthority(writer: $this->db, source: self::SOURCE, publicKey: $pk);
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($r)));
+        self::assertSame(BudgetDecision::Apply, $authority->record('a', $receipt, $signature));
+        self::assertSame(41, $authority->confirmed($r)?->actual);
+        $altered = $this->receipt($r, 41, 'receipt-43');
+        self::assertSame(BudgetDecision::Denied, $authority->record('a', $altered, $signature));
+    }
+
     public function testLateReceiptResolvesHoldOnlyOnceAndPreservesOverrun(): void
     {
         $r = $this->reservation();
