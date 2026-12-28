@@ -5,6 +5,8 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+- Adopt the signed Serializer 4.0.1 for the existing strict JSON and canonicalization owner; preserve the provider-neutral API and the unchanged formal instruction baseline.
+
 - Add a bounded internal Anthropic Messages text-only SSE adapter, with cumulative terminal usage, explicit named-event validation and shared loopback transport/accounting evidence. Unsupported features and unknown events fail closed. No live provider or released transport dependency.
 
 - Traverse structured response values and closed object schemas iteratively without reducing the 512-container limit; upstream strict JSON traversal remains a separate Serializer obligation.
