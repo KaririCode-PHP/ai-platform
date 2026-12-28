@@ -10,6 +10,32 @@ use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
  * Host-owned local transport identity and finite response limits. P1 bounds
  * a buffered response to one MiB and the Serializer's default depth or less.
  * This is not a streaming allocation or network deadline guarantee (P3/P4).
+ *
+ * Preconditions: provider and revision are not empty; 1 <= maxBytes <= 1 MiB, 1
+ * <= maxDepth <= 512.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Provider\ProviderOutcome;
+ * use KaririCode\AI\Platform\Provider\ProviderResponse;
+ * use KaririCode\AI\Platform\Provider\ResponsePolicy;
+ *
+ * $policy = new ResponsePolicy('local', '2026-01', maxBytes: 64, maxDepth: 2);
+ * $answer = static fn (string $body) => new ProviderResponse('local', '2026-01',
+ *     ProviderOutcome::Completed, $body);
+ *
+ * assert($policy->admits($answer('{"order":{"quantity":3}}')));
+ * assert(!$policy->admits($answer('{"a":{"b":{"c":1}}}')));   // too deep
+ * assert(!$policy->admits($answer(str_repeat('x', 65))));
+ * ```
+ *
+ * References: KC-AI-010-R08; ADR-004.
+ *
  * @api
  */
 final readonly class ResponsePolicy

@@ -12,6 +12,30 @@ use KaririCode\Serializer\ValueObject\JsonObject;
  * A closed, immutable data tree. Copies member values to prevent caller
  * references or a mutable arbitrary object from escaping into the result.
  * Contains data, not authority or a tool invocation.
+ *
+ * Preconditions: every member is an object, a string or an integer, under
+ * string names.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Chat\StructuredValue;
+ * use KaririCode\Serializer\ValueObject\JsonObject;
+ *
+ * $value = StructuredValue::fromDecoded(new JsonObject([
+ *     'order' => new JsonObject(['sku' => 'A-1', 'quantity' => 3]),
+ * ]));
+ *
+ * assert($value->fields['order'] instanceof StructuredValue);
+ * assert($value->fields['order']->fields['quantity'] === 3);
+ * ```
+ *
+ * References: KC-AI-010-R03, R05; ADR-004.
+ *
  * @api
  */
 final readonly class StructuredValue

@@ -10,6 +10,29 @@ use KaririCode\Exception\ErrorCode;
 /**
  * Stable reserved AI Platform exception codes (ADR-003).
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
+ * use KaririCode\AI\Platform\Exception\PlatformCode;
+ * use KaririCode\AI\Platform\Schema\StringSchema;
+ *
+ * try {
+ *     new StringSchema(minLength: 10, maxLength: 1);
+ * } catch (InvalidResponseSchemaException $refused) {
+ *     assert($refused->errorCode === PlatformCode::InvalidResponseSchema);
+ * }
+ * assert(isset($refused) && PlatformCode::prefix() === 'AIP');
+ * ```
+ *
+ * References: ADR-003.
+ *
  * @api
  */
 enum PlatformCode: int implements ErrorCode

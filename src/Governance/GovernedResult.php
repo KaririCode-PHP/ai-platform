@@ -10,6 +10,27 @@ use KaririCode\AI\Platform\Chat\ChatResult;
 /**
  * Immutable result of a governed inference execution (AI-003).
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Budget\BudgetDecision;
+ * use KaririCode\AI\Platform\Governance\GovernedResult;
+ * use KaririCode\AI\Platform\Governance\SettlementStatus;
+ *
+ * $governed = GovernedResult::notDispatched(BudgetDecision::Denied);
+ *
+ * assert($governed->status === SettlementStatus::NotDispatched);
+ * assert($governed->result === null && $governed->actualMicros === null);   // no model was called
+ * ```
+ *
+ * References: KC-AI-010-R09; ADR-006.
+ *
  * @api
  */
 final readonly class GovernedResult

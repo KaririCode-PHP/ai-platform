@@ -10,6 +10,62 @@ use KaririCode\Exception\RuntimeException;
  * A dependency returned malformed or schema-invalid output. Neither its
  * text nor the parser's diagnostic is retained (ADR-004, R08, Spec §8.4).
  *
+ * Preconditions: none.
+ *
+ * Thread-safety: belongs to the request that threw it.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Chat\BoundedChatModel;
+ * use KaririCode\AI\Platform\Chat\CapabilitySet;
+ * use KaririCode\AI\Platform\Chat\ChatCapability;
+ * use KaririCode\AI\Platform\Chat\ChatRequest;
+ * use KaririCode\AI\Platform\Chat\StructuredValue;
+ * use KaririCode\AI\Platform\Contract\ChatProvider;
+ * use KaririCode\AI\Platform\Contract\SemanticRule;
+ * use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
+ * use KaririCode\AI\Platform\Exception\PlatformCode;
+ * use KaririCode\AI\Platform\Provider\ProviderOutcome;
+ * use KaririCode\AI\Platform\Provider\ProviderResponse;
+ * use KaririCode\AI\Platform\Provider\ResponsePolicy;
+ * use KaririCode\AI\Platform\Schema\IntegerSchema;
+ * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ *
+ * $provider = new class implements ChatProvider {
+ *     public function capabilities(): CapabilitySet
+ *     {
+ *         return new CapabilitySet(ChatCapability::StructuredResponse);
+ *     }
+ *     public function complete(ChatRequest $request): ProviderResponse
+ *     {
+ *         $done = ProviderOutcome::Completed;
+ *         return new ProviderResponse('local', '2026-01', $done, '{"quantity":"3"}');
+ *     }
+ * };
+ * $semantics = new class implements SemanticRule {
+ *     public function accepts(StructuredValue $value): bool
+ *     {
+ *         return true;
+ *     }
+ * };
+ * $policy = new ResponsePolicy('local', '2026-01', maxBytes: 4_096, maxDepth: 8);
+ * $model = new BoundedChatModel($provider, $policy, $semantics);
+ * $request = new ChatRequest('Quantity ordered?', ChatCapability::StructuredResponse,
+ *     new ObjectSchema(['quantity' => new IntegerSchema(1, 99)]));
+ *
+ * try {
+ *     $model->chat($request);   // text where the schema asks for an integer
+ * } catch (InvalidStructuredResponseException $refused) {
+ *     assert($refused->getCode() === PlatformCode::InvalidStructuredResponse->value);
+ * }
+ * assert(isset($refused));
+ * ```
+ *
+ * References: KC-AI-010-R05, R08; ADR-004.
+ *
  * @api
  */
 final class InvalidStructuredResponseException extends RuntimeException

@@ -11,7 +11,32 @@ use KaririCode\Serializer\ValueObject\JsonObject;
  * A closed object; every field is required. Only the final P1 schema types
  * are accepted, so caller-supplied validators cannot relax the gate.
  *
+ * Preconditions: every field has a non-empty UTF-8 name and is one of the three
+ * schema types.
+ *
  * Thread-safety: immutable; fields are copied individually to remove aliases.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Schema\IntegerSchema;
+ * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\AI\Platform\Schema\StringSchema;
+ * use KaririCode\Serializer\ValueObject\JsonObject;
+ *
+ * $order = new ObjectSchema([
+ *     'sku' => new StringSchema(1, 20),
+ *     'quantity' => new IntegerSchema(1, 99),
+ * ]);
+ *
+ * assert($order->accepts(new JsonObject(['sku' => 'A-1', 'quantity' => 3])));
+ * assert(!$order->accepts(new JsonObject(['sku' => 'A-1'])));   // every field is required
+ * assert(!$order->accepts(new JsonObject(['sku' => 'A-1', 'quantity' => 3, 'free' => 1])));
+ * ```
+ *
+ * References: KC-AI-010-R05; ADR-004.
  *
  * @api
  */

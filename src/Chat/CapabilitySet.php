@@ -6,6 +6,27 @@ namespace KaririCode\AI\Platform\Chat;
 
 /**
  * Immutable provider capability set (KC-AI-010-R02).
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Chat\CapabilitySet;
+ * use KaririCode\AI\Platform\Chat\ChatCapability;
+ *
+ * $capabilities = new CapabilitySet(ChatCapability::StructuredResponse);
+ *
+ * assert($capabilities->supports(ChatCapability::StructuredResponse));
+ * assert(!$capabilities->supports(ChatCapability::ToolCalls));
+ * ```
+ *
+ * References: KC-AI-010-R02.
+ *
  * @api
  */
 final readonly class CapabilitySet

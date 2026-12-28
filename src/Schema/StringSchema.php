@@ -9,6 +9,25 @@ use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 /**
  * Required string field with inclusive Unicode code-point bounds.
  *
+ * Preconditions: 0 <= minLength <= maxLength, in code points.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Schema\StringSchema;
+ *
+ * $name = new StringSchema(minLength: 2, maxLength: 4);
+ *
+ * assert($name->accepts('José'));   // four code points, five bytes
+ * assert(!$name->accepts('J') && !$name->accepts('Joana'));
+ * ```
+ *
+ * References: KC-AI-010-R05; ADR-004.
+ *
  * @api
  */
 final readonly class StringSchema

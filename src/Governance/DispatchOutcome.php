@@ -10,6 +10,32 @@ use KaririCode\AI\Platform\Chat\ChatResult;
  * Classified outcome returned by a governed provider dispatch closure (AI-003).
  * Unknown charges are never coerced to zero.
  *
+ * Preconditions: actual costs are non-negative micro-units; a negative one is
+ * held.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Chat\ChatResult;
+ * use KaririCode\AI\Platform\Chat\StructuredValue;
+ * use KaririCode\AI\Platform\Governance\DispatchOutcome;
+ * use KaririCode\AI\Platform\Governance\SettlementStatus;
+ * use KaririCode\Serializer\ValueObject\JsonObject;
+ *
+ * $answer = StructuredValue::fromDecoded(new JsonObject(['quantity' => 3]));
+ * $outcome = DispatchOutcome::knownCharge(ChatResult::completed($answer), actualMicros: 1_200);
+ * assert($outcome->target === SettlementStatus::Committed && $outcome->actualMicros === 1_200);
+ *
+ * // after a timeout the provider may have charged: the cost stays unknown, not zero
+ * assert(DispatchOutcome::uncertainCharge()->actualMicros === null);
+ * ```
+ *
+ * References: KC-AI-010-R09, R10; ADR-006.
+ *
  * @api
  */
 final readonly class DispatchOutcome

@@ -21,6 +21,49 @@ use KaririCode\AI\Platform\Contract\ChargeAuthority;
  * - Propagates storage failures during settlement so the durable reservation remains
  *   reserved for reconciliation and cannot be dispatched a second time.
  *
+ * Preconditions: the tenant was authenticated by the host.
+ *
+ * Thread-safety: as safe as its store and its authority.
+ *
+ * Side effects: reserves, calls $dispatch once if the reservation applies, then
+ * settles.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Budget\BudgetDecision;
+ * use KaririCode\AI\Platform\Budget\BudgetEntry;
+ * use KaririCode\AI\Platform\Budget\BudgetScope;
+ * use KaririCode\AI\Platform\Budget\BudgetState;
+ * use KaririCode\AI\Platform\Budget\Reservation;
+ * use KaririCode\AI\Platform\Budget\ReservationKey;
+ * use KaririCode\AI\Platform\Contract\BudgetStore;
+ * use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
+ * use KaririCode\AI\Platform\Governance\SettlementStatus;
+ *
+ * // a real store locks the account and commits each call in its own transaction
+ * $store = new class implements BudgetStore {
+ *     public array $states = [];
+ *     public function apply(string $authenticatedTenant, BudgetEntry $next): BudgetDecision
+ *     {
+ *         $this->states[] = $next->state;
+ *         return BudgetDecision::Apply;
+ *     }
+ * };
+ * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
+ *     new ReservationKey('r-1', 'invoice-summary-42', 'attempt-1'), 5_000);
+ * assert($reservation !== null);
+ *
+ * $executor = new GovernedInferenceExecutor($store);
+ * $governed = $executor->execute('acme', $reservation,
+ *     static fn () => throw new RuntimeException('the provider timed out'));
+ *
+ * assert($governed->status === SettlementStatus::HeldUnknown);   // never released as free
+ * assert($store->states === [BudgetState::Reserved, BudgetState::HeldUnknown]);
+ * ```
+ *
+ * References: KC-AI-010-R06, R09; ADR-006.
+ *
  * @api
  */
 final readonly class GovernedInferenceExecutor

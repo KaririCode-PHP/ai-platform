@@ -18,6 +18,58 @@ use KaririCode\AI\Platform\Schema\StructuredResponseDecoder;
 /**
  * P1 four-gate boundary. No retries, external effects, tools or authority.
  * Host configuration and provider metadata are trusted; model text is not.
+ *
+ * Preconditions: the schema is no deeper than the maxDepth of the policy.
+ *
+ * Thread-safety: as safe as its provider and its semantic rule.
+ *
+ * Side effects: one call to the provider, none for an unsupported capability.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Chat\BoundedChatModel;
+ * use KaririCode\AI\Platform\Chat\CapabilitySet;
+ * use KaririCode\AI\Platform\Chat\ChatCapability;
+ * use KaririCode\AI\Platform\Chat\ChatRequest;
+ * use KaririCode\AI\Platform\Chat\ChatStatus;
+ * use KaririCode\AI\Platform\Chat\StructuredValue;
+ * use KaririCode\AI\Platform\Contract\ChatProvider;
+ * use KaririCode\AI\Platform\Contract\SemanticRule;
+ * use KaririCode\AI\Platform\Provider\ProviderOutcome;
+ * use KaririCode\AI\Platform\Provider\ProviderResponse;
+ * use KaririCode\AI\Platform\Provider\ResponsePolicy;
+ * use KaririCode\AI\Platform\Schema\IntegerSchema;
+ * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ *
+ * $provider = new class implements ChatProvider {
+ *     public function capabilities(): CapabilitySet
+ *     {
+ *         return new CapabilitySet(ChatCapability::StructuredResponse);
+ *     }
+ *     public function complete(ChatRequest $request): ProviderResponse
+ *     {
+ *         $done = ProviderOutcome::Completed;
+ *         return new ProviderResponse('local', '2026-01', $done, '{"quantity":3}');
+ *     }
+ * };
+ * $semantics = new class implements SemanticRule {
+ *     public function accepts(StructuredValue $value): bool
+ *     {
+ *         return $value->fields['quantity'] <= 10;
+ *     }
+ * };
+ * $policy = new ResponsePolicy('local', '2026-01', maxBytes: 4_096, maxDepth: 8);
+ * $model = new BoundedChatModel($provider, $policy, $semantics);
+ * $request = new ChatRequest('Quantity ordered?', ChatCapability::StructuredResponse,
+ *     new ObjectSchema(['quantity' => new IntegerSchema(1, 99)]));
+ * $result = $model->chat($request);
+ *
+ * assert($result->status === ChatStatus::Succeeded && $result->value?->fields['quantity'] === 3);
+ * ```
+ *
+ * References: KC-AI-010-R01, R05, R08; ADR-004.
+ *
  * @api
  */
 final readonly class BoundedChatModel implements ChatModel

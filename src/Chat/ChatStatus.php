@@ -6,6 +6,27 @@ namespace KaririCode\AI\Platform\Chat;
 
 /**
  * Expected outcomes, distinct from dependency faults.
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Chat\ChatResult;
+ * use KaririCode\AI\Platform\Chat\ChatStatus;
+ *
+ * $status = ChatResult::unsupported()->status;
+ *
+ * assert($status === ChatStatus::UnsupportedCapability);
+ * assert($status->value === 'unsupported_capability');
+ * ```
+ *
+ * References: KC-AI-010-R08; ADR-004.
+ *
  * @api
  */
 enum ChatStatus: string

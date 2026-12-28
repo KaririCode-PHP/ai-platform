@@ -9,6 +9,27 @@ namespace KaririCode\AI\Platform\Budget;
  * Overflow-safe: never sums exposure + attempt ceiling near PHP_INT_MAX.
  * Unknown/held charges remain part of committedAndHeldMicros until reconciled.
  *
+ * Preconditions: amounts are in micro-units; a negative one admits nothing.
+ *
+ * Thread-safety: immutable, so safe to share.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ * ```php
+ * use KaririCode\AI\Platform\Budget\InvocationBudget;
+ *
+ * // limit of 1 USD for one invocation; earlier attempts used or hold 0.70 USD
+ * $budget = new InvocationBudget(limitMicros: 1_000_000, committedAndHeldMicros: 700_000);
+ *
+ * assert($budget->admits(300_000));
+ * assert(!$budget->admits(300_001));
+ * assert(!$budget->admits(PHP_INT_MAX));   // no overflow on the way
+ * ```
+ *
+ * References: KC-AI-010-R06, R10; ADR-005.
+ *
  * @api
  */
 final readonly class InvocationBudget
