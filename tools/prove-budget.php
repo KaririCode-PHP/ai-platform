@@ -6,10 +6,13 @@ declare(strict_types=1);
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
+use KaririCode\AI\Platform\Budget\ChargeReceipt;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
+use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
+use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
 
@@ -80,7 +83,7 @@ function budgetRequest(string $tenant, string $id): Reservation
     return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), key: new ReservationKey(id: $id, invocation: 'call-' . $id, attempt: 'attempt-1'), ceiling: 60);
 }
 
-function budgetWrite(string $dsn, string $tenant, BudgetEntry $next): BudgetDecision
+function budgetWriter(string $dsn): Connection
 {
     $params = match (true) {
         str_starts_with($dsn, 'sqlite:') => new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7), driverOptions: [PDO::ATTR_TIMEOUT => 15]),
@@ -94,7 +97,37 @@ function budgetWrite(string $dsn, string $tenant, BudgetEntry $next): BudgetDeci
         default => "SET lock_timeout = '15s'",
     });
 
-    return (new DatabaseBudgetStore($db))->apply($tenant, $next);
+    return $db;
+}
+
+function budgetWrite(string $dsn, string $tenant, BudgetEntry $next): BudgetDecision
+{
+    return (new DatabaseBudgetStore(budgetWriter($dsn)))->apply($tenant, $next);
+}
+
+function verifyLateReceipt(string $dsn): void
+{
+    $tenant = 'signed-evidence';
+    provisionBudget($dsn, $tenant);
+    $r = budgetRequest($tenant, 'late');
+    verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::reserve($r)), 'reserve for evidence');
+    verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::hold($r)), 'hold for evidence');
+    $pair = sodium_crypto_sign_keypair();
+    $key = sodium_crypto_sign_publickey($pair);
+    $receipt = ChargeReceipt::forEntry(BudgetEntry::commit($r, 17), 'synthetic-42');
+    $signature = sodium_crypto_sign_detached($receipt->message('fixture'), sodium_crypto_sign_secretkey($pair));
+    $authority = new DatabaseChargeAuthority(writer: budgetWriter($dsn), source: 'fixture', publicKey: $key);
+    verifyBudget(BudgetDecision::Apply === $authority->record($tenant, $receipt, $signature), 'durable receipt');
+    unset($authority, $pair);
+    $writer = budgetWriter($dsn);
+    $fresh = new DatabaseChargeAuthority(writer: $writer, source: 'fixture', publicKey: $key);
+    $ledger = new DatabaseBudgetStore($writer);
+    verifyBudget(BudgetDecision::Replay === $fresh->record($tenant, $receipt, $signature), 'identical receipt replay');
+    verifyBudget(BudgetDecision::Apply === $ledger->reconcile($tenant, $r, $fresh), 'late settlement');
+    verifyBudget(BudgetDecision::Replay === $ledger->reconcile($tenant, $r, $fresh), 'duplicate settlement');
+    $row = $writer->executeQuery('SELECT admission_spent, reserved_micros FROM kc_ai_budget WHERE tenant_id = ?', [$tenant])->fetchNumeric();
+    verifyBudget([17, 0] === $row, 'single confirmed charge');
+    echo "PASS signed receipt, fresh connection, single late settlement and replay\n";
 }
 
 function provisionBudget(string $dsn, string $tenant): void
@@ -191,6 +224,8 @@ if ('mariadb' === $engine) {
 } else {
     $db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/budget.sql'));
 }
+$db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/charge-receipts.sql'));
+verifyLateReceipt($dsn);
 echo $engine . ' ' . $db->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
 unset($db);
 

@@ -11,6 +11,7 @@ use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\InvocationBudget;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Contract\BudgetStore;
+use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Streaming\StreamUsage;
 use KaririCode\AI\Platform\Streaming\TerminalUsage;
@@ -67,12 +68,33 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         }
     }
 
+    /** Resolve an existing hold without dispatch or any external call inside the transaction. */
+    public function reconcile(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): BudgetDecision
+    {
+        if ($authenticatedTenant !== $reservation->scope->tenant || $this->connection->isTransactionActive()) {
+            return BudgetDecision::Denied;
+        }
+
+        try {
+            $entry = $authority->confirmed($reservation);
+            if (null === $entry || !$entry->isFinal() || !$reservation->matches($entry->reservation)) {
+                return BudgetDecision::Denied;
+            }
+
+            return self::confirmed($this->connection->transactional(
+                fn(Connection $writer): BudgetDecision => $this->locked(writer: $writer, next: $entry, heldOnly: true),
+            ));
+        } catch (\Throwable) {
+            throw BudgetStorageException::unconfirmed();
+        }
+    }
+
     private static function confirmed(mixed $result): BudgetDecision
     {
         return $result instanceof BudgetDecision ? $result : throw BudgetStorageException::unconfirmed();
     }
 
-    private function locked(Connection $writer, BudgetEntry $next): BudgetDecision
+    private function locked(Connection $writer, BudgetEntry $next, bool $heldOnly = false): BudgetDecision
     {
         $request = $next->reservation;
         $tenant = $request->scope->tenant;
@@ -92,7 +114,11 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         if (false === $row && $this->attemptExists($writer, $next)) {
             return BudgetDecision::Conflict;
         }
-        $decision = $ledger->decide($next, false === $row ? null : StoredBudget::entry($row));
+        $current = false === $row ? null : StoredBudget::entry($row);
+        if ($heldOnly && $current?->state === BudgetState::Reserved) {
+            return BudgetDecision::Denied;
+        }
+        $decision = $ledger->decide($next, $current);
         if (BudgetDecision::Apply === $decision) {
             if (!$this->invocationAdmits($writer, $next)) {
                 return BudgetDecision::Denied;

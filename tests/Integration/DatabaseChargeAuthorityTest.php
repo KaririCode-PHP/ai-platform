@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\AI\Platform\Tests\Integration;
+
+use KaririCode\AI\Platform\Budget\BudgetDecision;
+use KaririCode\AI\Platform\Budget\BudgetEntry;
+use KaririCode\AI\Platform\Budget\BudgetScope;
+use KaririCode\AI\Platform\Budget\BudgetState;
+use KaririCode\AI\Platform\Budget\ChargeReceipt;
+use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
+use KaririCode\AI\Platform\Chat\ChatResult;
+use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Governance\DispatchOutcome;
+use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
+use KaririCode\AI\Platform\Governance\SettlementStatus;
+use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
+use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
+use KaririCode\Database\Contract\Connection;
+use KaririCode\Database\Core\Connection\ConnectionFactory;
+use KaririCode\Database\ValueObject\ConnectionParams;
+use PHPUnit\Framework\TestCase;
+
+final class DatabaseChargeAuthorityTest extends TestCase
+{
+    private const string SOURCE = 'billing/account-1';
+    private Connection $db;
+    private DatabaseBudgetStore $store;
+    private DatabaseChargeAuthority $authority;
+    private string $publicKey;
+    /** @var non-empty-string */
+    private string $secret;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
+        foreach (['budget', 'charge-receipts'] as $name) {
+            $sql = file_get_contents(\dirname(__DIR__, 2) . '/resources/database/' . $name . '.sql');
+            self::assertIsString($sql);
+            $this->db->executeStatement($sql);
+        }
+        $this->db->executeStatement("INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES ('a','USD','one',100),('b','USD','one',100)");
+        $pair = sodium_crypto_sign_keypair();
+        $this->secret = sodium_crypto_sign_secretkey($pair);
+        $this->publicKey = sodium_crypto_sign_publickey($pair);
+        $this->authority = new DatabaseChargeAuthority(writer: $this->db, source: self::SOURCE, publicKey: $this->publicKey);
+        $this->store = new DatabaseBudgetStore($this->db);
+    }
+
+    private function reservation(string $attempt = '1', string $tenant = 'a'): Reservation
+    {
+        $r = Reservation::create(
+            scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'),
+            key: new ReservationKey(id: 'r' . $attempt, invocation: 'i', attempt: $attempt),
+            ceiling: 40,
+        );
+        self::assertNotNull($r);
+
+        return $r;
+    }
+
+    private function receipt(Reservation $r, ?int $amount, string $reference = 'receipt-42'): ChargeReceipt
+    {
+        $entry = null === $amount ? BudgetEntry::release($r) : BudgetEntry::commit($r, $amount);
+        self::assertNotNull($entry);
+        $receipt = ChargeReceipt::forEntry($entry, $reference);
+        self::assertNotNull($receipt);
+
+        return $receipt;
+    }
+
+    private function sign(ChargeReceipt $receipt): string
+    {
+        return sodium_crypto_sign_detached($receipt->message(self::SOURCE), $this->secret);
+    }
+
+    public function testLateReceiptResolvesHoldOnlyOnceAndPreservesOverrun(): void
+    {
+        $r = $this->reservation();
+        $receipt = $this->receipt($r, 41);
+        $signature = $this->sign($receipt);
+        self::assertSame(BudgetDecision::Denied, $this->authority->record('a', $receipt, $signature));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($r)));
+        self::assertSame(BudgetDecision::Apply, $this->authority->record('a', $receipt, $signature));
+        self::assertSame(BudgetDecision::Denied, $this->store->reconcile('a', $r, $this->authority));
+        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::hold($r)));
+        $fresh = new DatabaseChargeAuthority(writer: $this->db, source: self::SOURCE, publicKey: $this->publicKey);
+        self::assertSame(BudgetDecision::Replay, $fresh->record('a', $receipt, $signature));
+        self::assertSame(BudgetDecision::Denied, $this->store->reconcile('b', $r, $fresh));
+        self::assertSame(BudgetDecision::Apply, $this->store->reconcile('a', $r, $fresh));
+        self::assertSame(BudgetDecision::Replay, $this->store->reconcile('a', $r, $fresh));
+        self::assertSame([41, 0, 1], $this->db->executeQuery("SELECT admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = 'a'")->fetchNumeric());
+    }
+
+    public function testSignedZeroCannotAuthorizeReleaseOrCrossAttemptReuse(): void
+    {
+        $r = $this->reservation();
+        $other = $this->reservation('2');
+        $foreign = $this->reservation(tenant: 'b');
+        foreach ([$r, $other, $foreign] as $request) {
+            self::assertSame(BudgetDecision::Apply, $this->store->apply($request->scope->tenant, BudgetEntry::reserve($request)));
+        }
+        $zero = $this->receipt($r, 0);
+        $signature = $this->sign($zero);
+        self::assertSame(BudgetDecision::Denied, $this->authority->record('b', $zero, $signature));
+        self::assertSame(BudgetDecision::Denied, $this->authority->record('a', $zero, 'bad'));
+        self::assertSame(BudgetDecision::Denied, $this->authority->record('a', $this->receipt($r, null), $signature));
+        self::assertSame(BudgetDecision::Apply, $this->authority->record('a', $zero, $signature));
+        foreach ([$other, $foreign] as $request) {
+            $tenant = $request->scope->tenant;
+            $reuse = $this->receipt($request, 0);
+            self::assertSame(BudgetDecision::Denied, $this->authority->record($tenant, $reuse, $signature));
+            self::assertSame(BudgetDecision::Conflict, $this->authority->record($tenant, $reuse, $this->sign($reuse)));
+            self::assertNull($this->authority->confirmed($request));
+        }
+        $different = $this->receipt($r, 10);
+        self::assertSame(BudgetDecision::Conflict, $this->authority->record('a', $different, $this->sign($different)));
+        $confirmed = $this->authority->confirmed($r);
+        self::assertNotNull($confirmed);
+        self::assertSame(BudgetState::Committed, $confirmed->state);
+        self::assertSame(0, $confirmed->actual);
+    }
+
+    public function testTamperingOrWrongAuthorityKeepsHold(): void
+    {
+        $r = $this->reservation();
+        $receipt = $this->receipt($r, 20);
+        $this->store->apply('a', BudgetEntry::reserve($r));
+        $this->store->apply('a', BudgetEntry::hold($r));
+        self::assertSame(BudgetDecision::Denied, $this->store->reconcile('a', $r, $this->authority));
+        self::assertSame(BudgetDecision::Apply, $this->authority->record('a', $receipt, $this->sign($receipt)));
+        $other = new DatabaseChargeAuthority(writer: $this->db, source: 'other', publicKey: $this->publicKey);
+        self::assertNull($other->confirmed($r));
+        $wrong = new DatabaseChargeAuthority(writer: $this->db, source: self::SOURCE, publicKey: sodium_crypto_sign_publickey(sodium_crypto_sign_keypair()));
+        self::assertNull($wrong->confirmed($r));
+        $this->db->executeStatement('UPDATE kc_ai_charge_receipt SET amount_micros = 21');
+        self::assertNull($this->authority->confirmed($r));
+        $this->db->executeStatement("UPDATE kc_ai_charge_receipt SET amount_micros = 20, signature_hex = 'not-hex'");
+        self::assertSame(BudgetDecision::Denied, $this->store->reconcile('a', $r, $this->authority));
+        self::assertSame(['held_unknown', null], $this->db->executeQuery('SELECT state, actual_micros FROM kc_ai_reservation')->fetchNumeric());
+    }
+
+    public function testIndependentReceiptPermitsExplicitRelease(): void
+    {
+        $r = $this->reservation();
+        $receipt = $this->receipt($r, null);
+        $executor = new GovernedInferenceExecutor($this->store, $this->authority);
+        $result = $executor->execute('a', $r, function () use ($receipt): DispatchOutcome {
+            $this->authority->record('a', $receipt, $this->sign($receipt));
+
+            return DispatchOutcome::noChargeConfirmed();
+        });
+        self::assertSame(SettlementStatus::Released, $result->status);
+        self::assertNull($result->actualMicros);
+        self::assertNull(ChargeReceipt::forEntry(BudgetEntry::hold($r), 'receipt'));
+        self::assertNull(ChargeReceipt::forEntry(BudgetEntry::release($r), ''));
+    }
+
+    public function testRecoveryRejectsForeignOrNonFinalEntries(): void
+    {
+        $r = $this->reservation();
+        $this->store->apply('a', BudgetEntry::reserve($r));
+        $this->store->apply('a', BudgetEntry::hold($r));
+        $authority = self::createStub(ChargeAuthority::class);
+        $authority->method('confirmed')->willReturn(BudgetEntry::release($this->reservation('2')), BudgetEntry::reserve($r));
+        self::assertSame(BudgetDecision::Denied, $this->store->reconcile('a', $r, $authority));
+        self::assertSame(BudgetDecision::Denied, $this->store->reconcile('a', $r, $authority));
+        self::assertSame(['held_unknown'], $this->db->executeQuery('SELECT state FROM kc_ai_reservation')->fetchNumeric());
+    }
+
+    public function testMaximumChargeIsNotRounded(): void
+    {
+        $r = $this->reservation();
+        $receipt = $this->receipt($r, PHP_INT_MAX);
+        $this->store->apply('a', BudgetEntry::reserve($r));
+        $this->store->apply('a', BudgetEntry::hold($r));
+        self::assertSame(BudgetDecision::Apply, $this->authority->record('a', $receipt, $this->sign($receipt)));
+        self::assertSame(BudgetDecision::Apply, $this->store->reconcile('a', $r, $this->authority));
+        self::assertSame([PHP_INT_MAX], $this->db->executeQuery('SELECT actual_micros FROM kc_ai_reservation')->fetchNumeric());
+    }
+
+    public function testProviderClaimAloneCannotSettle(): void
+    {
+        $r = $this->reservation();
+        $executor = new GovernedInferenceExecutor($this->store, $this->authority);
+        $result = $executor->execute('a', $r, static fn(): DispatchOutcome => DispatchOutcome::knownCharge(ChatResult::refused(), 10));
+        self::assertSame(SettlementStatus::HeldUnknown, $result->status);
+        self::assertNull($result->result);
+    }
+}

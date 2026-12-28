@@ -5,6 +5,8 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+- Verify host-signed, attempt-bound charge receipts with an optional database authority. Reconcile held reservations after restart without redispatch or usage-based billing.
+
 - Skip unchanged account writes after tenant locking. Exercise reservation migrations, no-op counts and concurrent settlement on isolated MariaDB.
 
 - Exercise the strict Service Client 6.0 stream candidate with a separate invocation ceiling and retry controls for retained and released reservations.

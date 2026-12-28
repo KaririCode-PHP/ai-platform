@@ -38,6 +38,38 @@ amount. A confirmed zero charge differs from a release. Missing, conflicting
 or unavailable evidence results in a hold, including when no authority is
 configured. No provider receipt adapter is admitted by this change.
 
+## Optional signed billing evidence
+
+Install resources/database/charge-receipts.sql after budget.sql. This internal
+profile requires PHP Sodium and a dedicated autocommit writer. The trusted
+host pins the raw Ed25519 public key and a stable source identifier for one
+provider billing account and environment. The signing key stays outside the
+model process. Neither the request nor the dispatch callback chooses the key.
+
+The billing authority independently verifies an authoritative per-attempt
+record and maps it to the original dispatch, price revision and reservation.
+It signs the exact bytes of ChargeReceipt::message using Serializer CanonicalJson.
+Integer micro-units are decimal strings to preserve values above 2^53.
+The receipt reference must be stable and unique within the source. Only a
+final charge (including zero) or explicit evidence of no charge is admissible.
+An aggregate cost bucket, local estimate, token report, timeout or missing
+invoice line cannot establish either outcome. This is a host attestation
+profile. No native OpenAI or Anthropic receipt format is assumed.
+
+DatabaseChargeAuthority::record verifies the detached signature and original
+reservation before persisting an append-only receipt. Restrict table writes to
+the trusted ingestion path. Conflicting receipts require investigation. Retain
+the source and historical verification key for outstanding reservations.
+A separate read verifies the signature again before settlement. After a
+connection loss the host can call DatabaseBudgetStore::reconcile with the
+authenticated tenant, original reservation and trusted authority. The ledger
+checks the held state under its existing lock and returns Replay for an
+identical final settlement. A reserved attempt still awaiting dispatch cannot
+be settled by this recovery path. No provider call or automatic retry occurs.
+
+The integration tests use ephemeral keys and synthetic evidence. Live provider
+correlation, key rotation and operational admission remain open.
+
 ## Verification Status
 
 | Gate | Status | Notes |
