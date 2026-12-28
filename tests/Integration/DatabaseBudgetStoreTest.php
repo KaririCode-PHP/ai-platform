@@ -11,6 +11,9 @@ use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
+use KaririCode\AI\Platform\Governance\DispatchOutcome;
+use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
+use KaririCode\AI\Platform\Governance\SettlementStatus;
 use KaririCode\AI\Platform\Integration\ChatCompletions\TextStream;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
@@ -197,6 +200,35 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'paid', ceiling: 1))));
         self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'free', ceiling: 0))));
         self::assertSame([PHP_INT_MAX, 0, 0], $this->balance('a'));
+    }
+
+    public function testFailedHoldAfterDispatchKeepsCeilingAndPreventsRedispatch(): void
+    {
+        $request = self::request();
+        $this->db->executeStatement("CREATE TRIGGER abort_hold BEFORE UPDATE OF state ON kc_ai_reservation BEGIN SELECT RAISE(ABORT, 'hold failed'); END");
+        $calls = 0;
+        $dispatch = static function () use (&$calls): DispatchOutcome {
+            ++$calls;
+
+            return DispatchOutcome::uncertainCharge();
+        };
+
+        try {
+            (new GovernedInferenceExecutor($this->store))->execute(authenticatedTenant: 'a', reservation: $request, dispatch: $dispatch);
+            self::fail('Expected unconfirmed settlement.');
+        } catch (BudgetStorageException $error) {
+            self::assertSame(5705, $error->getCode());
+        }
+
+        self::assertFalse($this->db->isTransactionActive());
+        self::assertSame(['reserved', null], $this->db->executeQuery('SELECT state, actual_micros FROM kc_ai_reservation')->fetchNumeric());
+        $this->db->executeStatement('DROP TRIGGER abort_hold');
+        $retry = new GovernedInferenceExecutor(new DatabaseBudgetStore($this->db));
+        $result = $retry->execute(authenticatedTenant: 'a', reservation: $request, dispatch: $dispatch);
+        self::assertSame(SettlementStatus::NotDispatched, $result->status);
+        self::assertSame(BudgetDecision::Replay, $result->decision);
+        self::assertSame(1, $calls);
+        self::assertSame([0, 60, 0], $this->balance('a'));
     }
 
     public function testFailedAccountWriteRollsBackReservationWithoutExposingSql(): void

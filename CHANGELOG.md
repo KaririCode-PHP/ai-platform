@@ -5,6 +5,8 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+- Verify that a failed SQLite hold after governed dispatch preserves the reservation and prevents a second provider call for the same attempt.
+
 - Verify host-signed, attempt-bound charge receipts with an optional database authority. Reconcile held reservations after restart without redispatch or usage-based billing.
 
 - Skip unchanged account writes after tenant locking. Exercise reservation migrations, no-op counts and concurrent settlement on isolated MariaDB.
