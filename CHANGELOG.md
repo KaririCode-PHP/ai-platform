@@ -4,6 +4,7 @@ All notable changes are recorded here. This project uses Semantic Versioning
 for released APIs and Conventional Commits.
 
 ## [Unreleased]
+- Adopt published Exception 3.0.1 and Serializer 5.0.0 without changing the provider-neutral API or the formal performance baseline.
 
 - Adopt the signed Serializer 4.0.1 for the existing strict JSON and canonicalization owner; preserve the provider-neutral API and the unchanged formal instruction baseline.
 
