@@ -5,6 +5,8 @@ for released APIs and Conventional Commits.
 
 ## [Unreleased]
 
+- Exercise the strict Service Client 6.0 stream candidate with a separate invocation ceiling and retry controls for retained and released reservations.
+
 - Add a bounded internal Anthropic Messages text-only SSE adapter, with cumulative terminal usage, explicit named-event validation and shared loopback transport/accounting evidence. Unsupported features and unknown events fail closed. No live provider or released transport dependency.
 
 - Traverse structured response values and closed object schemas iteratively without reducing the 512-container limit; upstream strict JSON traversal remains a separate Serializer obligation.

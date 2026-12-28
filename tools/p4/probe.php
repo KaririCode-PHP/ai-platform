@@ -89,6 +89,7 @@ $request = match (true) {
 $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
 $db->executeStatement(file_get_contents(dirname(__DIR__, 2) . '/resources/database/budget.sql'));
 $db->executeStatement("INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES ('a', 'USD', 'one', 100)");
+$db->executeStatement("INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('a', 'call', 'USD', 'one', 60)");
 $store = new DatabaseBudgetStore($db);
 $scope = new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'one');
 $reservation = Reservation::create(scope: $scope, key: new ReservationKey(id: 'r', invocation: 'call', attempt: 'attempt-1'), ceiling: 60);
@@ -195,6 +196,16 @@ checkProbe(($localDenial ? 0 : 1) === $breaker->successes + count($breaker->fail
 checkProbe([($localDenial ? 'released' : 'held_unknown'), null] === $db->executeQuery('SELECT state, actual_micros FROM kc_ai_reservation')->fetchNumeric());
 checkProbe(($localDenial ? 0 : 60) === $db->executeQuery('SELECT reserved_micros FROM kc_ai_budget')->fetchOne());
 checkProbe(BudgetDecision::Replay === $store->apply('a', BudgetEntry::reserve($reservation)));
+// The tenant still has room for one micro-unit. A held attempt consumes the entire invocation cap.
+$retry = Reservation::create(scope: $scope, key: new ReservationKey(id: 'r2', invocation: 'call', attempt: 'attempt-2'), ceiling: 1);
+checkProbe(null !== $retry);
+$retryDecision = $store->apply('a', BudgetEntry::reserve($retry));
+checkProbe(($localDenial ? BudgetDecision::Apply : BudgetDecision::Denied) === $retryDecision);
+if ($localDenial) {
+    // This second attempt is only a ledger control. It never reaches the transport.
+    checkProbe(BudgetDecision::Apply === $store->apply('a', BudgetEntry::release($retry)));
+}
+checkProbe(($localDenial ? 0 : 60) === $db->executeQuery('SELECT reserved_micros FROM kc_ai_budget')->fetchOne());
 $summary = [$status, $result->inputTokens, $result->outputTokens, $logs[0]['outcome']];
 if ('anthropic_overrun' === $scenario) {
     checkProbe(true === $result->exceedsOutputCeiling(32));
