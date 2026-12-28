@@ -12,6 +12,7 @@ use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Chat\ChatResult;
 use KaririCode\AI\Platform\Contract\BudgetStore;
+use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Governance\DispatchOutcome;
 use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
@@ -55,7 +56,7 @@ final class GovernedInferenceExecutorTest extends TestCase
     public function testDeniedOrConflictSettlementNeverReportsSuccess(BudgetDecision $settlementDecision): void
     {
         $store = new RecordingBudgetStore([BudgetDecision::Apply, $settlementDecision]);
-        $executor = new GovernedInferenceExecutor($store);
+        $executor = new GovernedInferenceExecutor($store, new FixedChargeAuthority(BudgetEntry::commit(self::reservation(), 25)));
 
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::knownCharge(ChatResult::refused(), 25));
 
@@ -76,7 +77,7 @@ final class GovernedInferenceExecutorTest extends TestCase
     public function testReplayOnSettlementPreservesReplayDecision(): void
     {
         $store = new RecordingBudgetStore([BudgetDecision::Apply, BudgetDecision::Replay]);
-        $executor = new GovernedInferenceExecutor($store);
+        $executor = new GovernedInferenceExecutor($store, new FixedChargeAuthority(BudgetEntry::commit(self::reservation(), 25)));
         $chatResult = ChatResult::refused();
 
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::knownCharge($chatResult, 25));
@@ -90,7 +91,7 @@ final class GovernedInferenceExecutorTest extends TestCase
     public function testKnownChargeCommitsAndReturnsResult(): void
     {
         $store = new RecordingBudgetStore([BudgetDecision::Apply, BudgetDecision::Apply]);
-        $executor = new GovernedInferenceExecutor($store);
+        $executor = new GovernedInferenceExecutor($store, new FixedChargeAuthority(BudgetEntry::commit(self::reservation(), 25)));
         $chatResult = ChatResult::refused();
 
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::knownCharge($chatResult, 25));
@@ -108,7 +109,7 @@ final class GovernedInferenceExecutorTest extends TestCase
     public function testInvalidResponseWithKnownChargeCommitsCostAndRejectsResult(): void
     {
         $store = new RecordingBudgetStore([BudgetDecision::Apply, BudgetDecision::Apply]);
-        $executor = new GovernedInferenceExecutor($store);
+        $executor = new GovernedInferenceExecutor($store, new FixedChargeAuthority(BudgetEntry::commit(self::reservation(), 33)));
 
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::rejectedWithKnownCharge(33));
 
@@ -123,7 +124,7 @@ final class GovernedInferenceExecutorTest extends TestCase
     public function testConfirmedNoChargeReleasesReservation(): void
     {
         $store = new RecordingBudgetStore([BudgetDecision::Apply, BudgetDecision::Apply]);
-        $executor = new GovernedInferenceExecutor($store);
+        $executor = new GovernedInferenceExecutor($store, new FixedChargeAuthority(BudgetEntry::release(self::reservation())));
 
         $result = $executor->execute('a', self::reservation(), static fn(): DispatchOutcome => DispatchOutcome::noChargeConfirmed());
 
@@ -170,7 +171,7 @@ final class GovernedInferenceExecutorTest extends TestCase
     public function testSettlementStorageFailurePropagatesWithoutReleasing(): void
     {
         $store = new RecordingBudgetStore([BudgetDecision::Apply], throwOnSecond: true);
-        $executor = new GovernedInferenceExecutor($store);
+        $executor = new GovernedInferenceExecutor($store, new FixedChargeAuthority(BudgetEntry::commit(self::reservation(), 10)));
 
         $this->expectException(BudgetStorageException::class);
         try {
@@ -179,6 +180,32 @@ final class GovernedInferenceExecutorTest extends TestCase
             self::assertCount(2, $store->entries);
             self::assertSame(BudgetState::Reserved, $store->entries[0]->state);
             self::assertSame(BudgetState::Committed, $store->entries[1]->state);
+        }
+    }
+
+    public function testMissingConflictingOrUnavailableEvidenceHolds(): void
+    {
+        $reservation = self::reservation();
+        $other = Reservation::create($reservation->scope, new ReservationKey('r1', 'inv-1', 'a2'), 40);
+        self::assertNotNull($other);
+        $charge = DispatchOutcome::knownCharge(ChatResult::refused(), 0);
+        $release = DispatchOutcome::noChargeConfirmed();
+        foreach ([
+            [$charge, null],
+            [$release, null],
+            [$charge, new FixedChargeAuthority(null)],
+            [$release, new FixedChargeAuthority(null, true)],
+            [$charge, new FixedChargeAuthority(BudgetEntry::commit($other, 0))],
+            [$charge, new FixedChargeAuthority(BudgetEntry::commit($reservation, 1))],
+            [$charge, new FixedChargeAuthority(BudgetEntry::release($reservation))],
+            [$release, new FixedChargeAuthority(BudgetEntry::commit($reservation, 0))],
+        ] as [$claim, $authority]) {
+            $store = new RecordingBudgetStore([BudgetDecision::Apply, BudgetDecision::Apply]);
+            $executor = new GovernedInferenceExecutor($store, $authority);
+            $result = $executor->execute('a', $reservation, static fn(): DispatchOutcome => $claim);
+            self::assertSame(SettlementStatus::HeldUnknown, $result->status);
+            self::assertNull($result->result);
+            self::assertSame(BudgetState::HeldUnknown, $store->entries[1]->state);
         }
     }
 
@@ -215,5 +242,19 @@ final class RecordingBudgetStore implements BudgetStore
         }
 
         return array_shift($this->decisions) ?? BudgetDecision::Denied;
+    }
+}
+
+final readonly class FixedChargeAuthority implements ChargeAuthority
+{
+    public function __construct(private ?BudgetEntry $proof, private bool $unavailable = false) {}
+
+    public function confirmed(Reservation $reservation): ?BudgetEntry
+    {
+        if ($this->unavailable) {
+            throw new \RuntimeException();
+        }
+
+        return $this->proof;
     }
 }

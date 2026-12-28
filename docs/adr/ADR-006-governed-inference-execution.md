@@ -29,11 +29,20 @@ Without an official composition layer, callers could invoke `BoundedChatModel` d
 | Interrupted stream with unknown cost | `Hold` (never zero) |
 | Invalid/negative `actualMicros` on commit outcome | Fail closed to `Hold` |
 
+## Independent charge confirmation
+
+Dispatch outcomes are claims. The host supplies a separate ChargeAuthority
+that looks up authenticated evidence by reservation, independently of dispatch.
+A commit or release must match the full reservation, final state and exact
+amount. A confirmed zero charge differs from a release. Missing, conflicting
+or unavailable evidence results in a hold, including when no authority is
+configured. No provider receipt adapter is admitted by this change.
+
 ## Verification Status
 
 | Gate | Status | Notes |
 |---|---|---|
-| `php -l` / PHPUnit / PHPStan / Psalm | `NOT_RUN` | PHP binary unavailable in local sandbox; verify in CI |
+| `php -l` / PHPUnit / PHPStan / Psalm | `NOT_RUN` | Historical baseline before the charge authority change |
 | DevKit `kcode complexity` / mutation / `perf-cachegrind` | `NOT_RUN` | Pending CI execution |
 | PostgreSQL / MariaDB integration test | `NOT_RUN` | Pending CI / DB environment |
 

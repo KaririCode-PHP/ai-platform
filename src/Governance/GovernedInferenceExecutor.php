@@ -9,6 +9,7 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Contract\BudgetStore;
+use KaririCode\AI\Platform\Contract\ChargeAuthority;
 
 /**
  * Governed reserve -> dispatch -> settle composition kept outside BoundedChatModel (AI-003).
@@ -24,7 +25,7 @@ use KaririCode\AI\Platform\Contract\BudgetStore;
  */
 final readonly class GovernedInferenceExecutor
 {
-    public function __construct(private BudgetStore $store) {}
+    public function __construct(private BudgetStore $store, private ?ChargeAuthority $authority = null) {}
 
     /**
      * @param callable(): DispatchOutcome $dispatch
@@ -63,7 +64,7 @@ final readonly class GovernedInferenceExecutor
         Reservation $reservation,
         DispatchOutcome $outcome,
     ): GovernedResult {
-        $entry = $this->entryFor($reservation, $outcome);
+        $entry = $this->verifiedEntry($this->entryFor($reservation, $outcome));
         $decision = $this->store->apply($authenticatedTenant, $entry);
         if (BudgetDecision::Apply !== $decision && BudgetDecision::Replay !== $decision) {
             return GovernedResult::settlementUnconfirmed($decision);
@@ -83,6 +84,26 @@ final readonly class GovernedInferenceExecutor
         return SettlementStatus::Committed === $outcome->target && null !== $outcome->result
             ? GovernedResult::committed($outcome->result, $entry->actual, $decision)
             : GovernedResult::committedRejected($entry->actual, $decision);
+    }
+
+    private function verifiedEntry(BudgetEntry $claim): BudgetEntry
+    {
+        if (!$claim->isFinal()) {
+            return $claim;
+        }
+
+        try {
+            $proof = $this->authority?->confirmed($claim->reservation);
+        } catch (\Throwable) {
+            $proof = null;
+        }
+
+        if (null === $proof || !$claim->reservation->matches($proof->reservation)
+            || $claim->state !== $proof->state || $claim->actual !== $proof->actual) {
+            return BudgetEntry::hold($claim->reservation);
+        }
+
+        return $proof;
     }
 
     private function entryFor(Reservation $reservation, DispatchOutcome $outcome): BudgetEntry
