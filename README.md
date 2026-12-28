@@ -52,8 +52,8 @@ demonstrated by this candidate stack.
 
 ## Requirements
 
-- PHP ^8.4, `kariricode/contract` ^2.17.2, `kariricode/exception` ^2.2.2
-  and `kariricode/serializer` ^4.0.1, as declared in the current
+- PHP ^8.4, `kariricode/contract` ^2.17.2, `kariricode/exception` ^3.0.1
+  and `kariricode/serializer` ^5.0, as declared in the current
   [Composer manifest](composer.json).
 - `kariricode/database` ^5.1.1 is optional for the transactional budget
   store and is included in the development lock.
