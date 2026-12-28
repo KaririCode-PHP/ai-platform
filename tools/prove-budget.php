@@ -24,6 +24,13 @@ function verifyBudget(bool $condition, string $case): void
 
 function connectBudget(string $dsn): PDO
 {
+    if (str_starts_with($dsn, 'mysql:')) {
+        $db = new PDO($dsn, 'agent', mariaPassword(), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $db->exec('SET SESSION innodb_lock_wait_timeout = 15');
+
+        return $db;
+    }
+
     $db = new PDO($dsn, options: [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     if ('sqlite' === $db->getAttribute(PDO::ATTR_DRIVER_NAME)) {
         $db->exec('PRAGMA busy_timeout = 15000');
@@ -34,6 +41,40 @@ function connectBudget(string $dsn): PDO
     return $db;
 }
 
+function mariaPassword(): string
+{
+    $password = getenv('MARIADB_PASSWORD');
+    verifyBudget('1' === getenv('KC_BUDGET_PROOF_MARIA') && is_string($password) && '' !== $password, 'isolated MariaDB opt-in');
+
+    return $password;
+}
+
+function migratedBudget(PDO $db): void
+{
+    $dir = dirname(__DIR__) . '/resources/database/migrations/';
+    $db->exec(file_get_contents(__DIR__ . '/ci/budget-legacy.sql'));
+    $db->exec("INSERT INTO kc_ai_budget (tenant_id,currency,price_revision,limit_micros,reserved_micros) VALUES ('legacy','USD','one',100,40)");
+    $db->exec("INSERT INTO kc_ai_reservation VALUES ('legacy','r1','inv','USD','one',40,'reserved',NULL)");
+    $db->exec(file_get_contents($dir . '20261227_add_reservation_attempt_id.mariadb.sql'));
+    $db->exec(file_get_contents($dir . '20261227_add_invocation_budget.mariadb.sql'));
+    verifyBudget(0 === $db->exec("UPDATE kc_ai_budget SET blocked = blocked WHERE tenant_id = 'legacy'"), 'expected changed-row semantics');
+    verifyBudget('r1' === $db->query("SELECT attempt_id FROM kc_ai_reservation WHERE reservation_id = 'r1'")->fetchColumn(), 'attempt backfill');
+    $db->exec("INSERT INTO kc_ai_invocation_budget VALUES ('legacy','inv','USD','one',80)");
+    $sql = "INSERT INTO kc_ai_reservation (tenant_id,reservation_id,invocation_id,currency,price_revision,ceiling_micros,state,attempt_id) VALUES ('legacy','r2','inv','USD','one',40,'reserved',?)";
+    foreach (['r1', null] as $invalid) {
+        try {
+            $db->prepare($sql)->execute([$invalid]);
+            throw new LogicException('Invalid attempt accepted.');
+        } catch (PDOException $failure) {
+            verifyBudget('23000' === $failure->getCode(), 'expected integrity constraint');
+        }
+    }
+    $db->prepare($sql)->execute(['a2']);
+    verifyBudget(80 === (int) $db->query('SELECT SUM(ceiling_micros) FROM kc_ai_reservation')->fetchColumn(), 'multiple attempts');
+    $db->exec("UPDATE kc_ai_budget SET reserved_micros = 80 WHERE tenant_id = 'legacy'");
+    echo "PASS migration, backfill, unique and non-null attempts, changed-row semantics\n";
+}
+
 function budgetRequest(string $tenant, string $id): Reservation
 {
     return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), key: new ReservationKey(id: $id, invocation: 'call-' . $id, attempt: 'attempt-1'), ceiling: 60);
@@ -41,11 +82,17 @@ function budgetRequest(string $tenant, string $id): Reservation
 
 function budgetWrite(string $dsn, string $tenant, BudgetEntry $next): BudgetDecision
 {
-    $params = str_starts_with($dsn, 'sqlite:')
-        ? new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7), driverOptions: [PDO::ATTR_TIMEOUT => 15])
-        : new ConnectionParams(driver: 'pdo_pgsql', host: getenv('PGHOST') ?: 'localhost', port: 5432, database: 'budget_proof', username: getenv('USER') ?: '');
+    $params = match (true) {
+        str_starts_with($dsn, 'sqlite:') => new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7), driverOptions: [PDO::ATTR_TIMEOUT => 15]),
+        str_starts_with($dsn, 'mysql:') => new ConnectionParams(driver: 'pdo_mysql', host: '127.0.0.1', port: 13306, database: 'budget_proof', username: 'agent', password: mariaPassword()),
+        default => new ConnectionParams(driver: 'pdo_pgsql', host: getenv('PGHOST') ?: 'localhost', port: 5432, database: 'budget_proof', username: getenv('USER') ?: ''),
+    };
     $db = (new ConnectionFactory())->createConnection($params);
-    $db->executeStatement('pdo_sqlite' === $params->driver ? 'PRAGMA busy_timeout = 15000' : "SET lock_timeout = '15s'");
+    $db->executeStatement(match ($params->driver) {
+        'pdo_sqlite' => 'PRAGMA busy_timeout = 15000',
+        'pdo_mysql' => 'SET SESSION innodb_lock_wait_timeout = 15',
+        default => "SET lock_timeout = '15s'",
+    });
 
     return (new DatabaseBudgetStore($db))->apply($tenant, $next);
 }
@@ -126,16 +173,24 @@ function budgetRace(string $dsn, int $workers, bool $same, bool $settle = false)
 }
 
 $engine = $argv[1] ?? 'sqlite';
-verifyBudget(\in_array($engine, ['sqlite', 'pgsql'], true), 'unsupported engine');
+verifyBudget(\in_array($engine, ['sqlite', 'pgsql', 'mariadb'], true), 'unsupported engine');
 $file = 'sqlite' === $engine ? tempnam(sys_get_temp_dir(), 'budget-') : null;
-$dsn = null === $file ? 'pgsql:dbname=budget_proof' : 'sqlite:' . $file;
+$dsn = match ($engine) {
+    'mariadb' => 'mysql:host=127.0.0.1;port=13306;dbname=budget_proof;charset=utf8mb4',
+    'pgsql' => 'pgsql:dbname=budget_proof',
+    default => 'sqlite:' . $file,
+};
 $db = connectBudget($dsn);
 if ('sqlite' === $engine) {
     // Establish WAL before the workers start opening independent connections.
     // The driver also sets journal_mode at connect time, before any later PRAGMA.
     verifyBudget('wal' === $db->query('PRAGMA journal_mode=WAL')->fetchColumn(), 'WAL initialization');
 }
-$db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/budget.sql'));
+if ('mariadb' === $engine) {
+    migratedBudget($db);
+} else {
+    $db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/budget.sql'));
+}
 echo $engine . ' ' . $db->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
 unset($db);
 
