@@ -27,7 +27,7 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
             && \function_exists('sodium_crypto_sign_verify_detached')
             && \strlen($this->publicKey) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
             && \strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES
-            && sodium_crypto_sign_verify_detached($signature, $receipt->message($this->source), $this->publicKey);
+            && sodium_crypto_sign_verify_detached(signature: $signature, message: $receipt->message($this->source), public_key: $this->publicKey);
     }
 
     /** Persist independently so a crash before settlement leaves recoverable evidence. */

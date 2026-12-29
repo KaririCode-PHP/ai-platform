@@ -75,7 +75,7 @@ final readonly class StructuredValue
                 throw InvalidStructuredResponseException::rejected();
             }
             if ($value->members[$name] instanceof JsonObject) {
-                return self::copyTree($value, $names, $index, $fields);
+                return self::copyTree(value: $value, names: $names, index: $index, fields: $fields);
             }
             $fields[$name] = self::copyScalar($value->members[$name]);
         }

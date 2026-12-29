@@ -139,7 +139,7 @@ final readonly class GovernedInferenceExecutor
     {
         try {
             $held = $this->store->hold($tenant, $reservation);
-            $settled = $this->store->settle($tenant, $reservation, $this->authority);
+            $settled = $this->store->settle(authenticatedTenant: $tenant, reservation: $reservation, authority: $this->authority);
         } catch (BudgetStorageException $error) {
             return GovernedResult::settlementUnconfirmed(decision: null, withheld: $withheld, failure: $failure ?? $error);
         } catch (\Throwable $error) {

@@ -41,6 +41,6 @@ final readonly class CapabilitySet
 
     public function supports(ChatCapability $capability): bool
     {
-        return \in_array($capability, $this->capabilities, true);
+        return \in_array(needle: $capability, haystack: $this->capabilities, strict: true);
     }
 }
