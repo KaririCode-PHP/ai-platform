@@ -593,6 +593,9 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertEquals($found, $this->store->unresolved('acme', $before, 1_000));
         self::assertEquals($found, $this->store->unresolved('acme', $before->setTimezone(new \DateTimeZone('Asia/Tokyo')), 3));
         self::assertEquals([$open['c-running']], $this->store->unresolved('acme', $before, 1));
+        self::assertEquals([$open['b-waiting']], $this->store->unresolved('acme', $before, 1, skip: 1));
+        self::assertEquals([$open['a-waiting']], $this->store->unresolved('acme', $before, 1_000, skip: 2));
+        self::assertSame([], $this->store->unresolved('acme', $before, 1_000, skip: 3));
         self::assertEquals([...$found, $open['f-new']], $this->store->unresolved('acme', $this->now, 10));
         self::assertSame([], $this->store->unresolved('acme', new \DateTimeImmutable('2026-12-29 12:00:00 UTC'), 10));
         self::assertSame([], $this->store->unresolved('initech', $this->now, 10));
@@ -623,6 +626,37 @@ final class DatabaseBudgetStoreTest extends TestCase
         yield 'negative' => [-1];
         yield 'none' => [0];
         yield 'too many' => [1_001];
+    }
+
+    #[Test]
+    public function aListCannotBeginBeforeItsFirstReservation(): void
+    {
+        $this->expectException(InvalidLimitException::class);
+        $this->expectExceptionMessage('[AIP_5710] The number of reservations to skip is below zero.');
+        $this->store->unresolved('acme', $this->now, 1, skip: -1);
+    }
+
+    /** More calls than one list holds, and nobody will ever know what they cost. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function callsThatNobodyCanSettleDoNotHideALaterOne(): void
+    {
+        foreach (['1', '2', '3', 'paid'] as $name) {
+            $this->reserve('acme', self::request($name, ceiling: 10));
+            $this->now = $this->now->modify('+1 second');
+        }
+        $bill = new FixedChargeAuthority(BudgetEntry::commit(self::request('paid', ceiling: 10), 5));
+
+        $waiting = 0;
+        while ([] !== $open = $this->store->unresolved('acme', $this->now, limit: 2, skip: $waiting)) {
+            foreach ($open as $reservation) {
+                $booked = $this->store->settle('acme', $reservation, $bill);
+                $waiting += $booked instanceof BudgetEntry && $booked->isFinal() ? 0 : 1;
+            }
+        }
+
+        self::assertSame(3, $waiting);
+        self::assertSame([5, 30, 0], $this->balance('acme'));
     }
 
     /** A list without the row would say that nothing is open. */

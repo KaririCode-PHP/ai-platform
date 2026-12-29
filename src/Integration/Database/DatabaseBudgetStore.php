@@ -61,7 +61,8 @@ use KaririCode\Database\Enum\ParameterType;
  * $question = RequestDigest::of(new ChatRequest('Is invoice 42 paid?',
  *     ChatCapability::StructuredResponse, new ObjectSchema([])));
  *
- * assert($store->reserve('acme', $reservation, $question) === BudgetDecision::Apply);
+ * $decision = $store->reserve('acme', $reservation, $question);
+ * assert($decision === BudgetDecision::Apply);
  *
  * // This process dies during the call. Another one looks for what is still open.
  * $open = $store->unresolved('acme', new DateTimeImmutable('2026-12-29 10:05 UTC'), limit: 100);
@@ -124,22 +125,29 @@ final readonly class DatabaseBudgetStore implements BudgetStore
      * Take a moment before which every call is over by now. A younger reservation may belong to a call that is running.
      * settle() books a charge at once. Before "nothing was charged", call hold(): it says that the call is over.
      *
+     * A call whose cost nobody ever finds out stays at the front of the list. To get past such calls, skip as many as
+     * you have looked at and could not settle.
+     *
      * @param int $limit 1 to 1,000 reservations
+     * @param int $skip how many of the oldest are left out
      *
      * @return list<Reservation>
      *
-     * @throws InvalidLimitException the limit is out of its range
+     * @throws InvalidLimitException the limit is out of its range, or $skip is below zero
      * @throws BudgetStorageException the reservations cannot be read
      * @throws CorruptRecordException one of the rows cannot be right, and a person has to look at it
      */
-    public function unresolved(string $authenticatedTenant, \DateTimeImmutable $before, int $limit): array
+    public function unresolved(string $authenticatedTenant, \DateTimeImmutable $before, int $limit, int $skip = 0): array
     {
         if ($limit < 1 || $limit > self::MAX_UNRESOLVED) {
             throw InvalidLimitException::unresolvedOutOfRange();
         }
+        if ($skip < 0) {
+            throw InvalidLimitException::skipBelowZero();
+        }
 
         $open = [];
-        $rows = StoredBudget::openRows(connection: $this->connection, tenant: $authenticatedTenant, before: StoredBudget::micros($before), limit: $limit);
+        $rows = StoredBudget::openRows(connection: $this->connection, tenant: $authenticatedTenant, before: StoredBudget::micros($before), page: [$limit, $skip]);
         foreach ($rows as $row) {
             $reservation = StoredBudget::entry($row)->reservation;
             // A database that ignores case or accents finds the rows of a tenant with a similar name too.

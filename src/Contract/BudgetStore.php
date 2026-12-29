@@ -21,7 +21,8 @@ use KaririCode\AI\Platform\ValueObject\Reservation;
  * free money that was spent.
  *
  * Preconditions: the application has authenticated the tenant. The connection
- * of a store in a database has no open transaction.
+ * of a store in a database has no open transaction. A store of your own keeps
+ * the names of the parameters, because the executor passes them by name.
  *
  * Thread-safety: a store decides about one account at one place and one moment,
  * so that two processes cannot both take the last amount.
@@ -84,13 +85,16 @@ use KaririCode\AI\Platform\ValueObject\Reservation;
  * $question = $digest('Is invoice 42 paid?');
  * $another = $digest('Is invoice 43 paid?');
  *
- * assert($store->reserve('acme', $reservation, $question) === BudgetDecision::Apply);     // the call may leave
- * assert($store->reserve('acme', $reservation, $question) === BudgetDecision::Replay);    // it has left before
- * assert($store->reserve('acme', $reservation, $another) === BudgetDecision::Conflict);   // not for this one
- * $store->hold('acme', $reservation);                                                     // the call is over
- * assert($store->settle('acme', $reservation, $bill)->state === BudgetState::HeldUnknown);
- * $bill->micros = 1_200;                                                                  // the bill has arrived
- * assert($store->settle('acme', $reservation, $bill)->actual === 1_200);
+ * $first = $store->reserve('acme', $reservation, $question);     // Apply: the call may leave
+ * $again = $store->reserve('acme', $reservation, $question);     // Replay: it has left before
+ * $other = $store->reserve('acme', $reservation, $another);      // Conflict: not for this one
+ * assert([$first, $again, $other] === [BudgetDecision::Apply, BudgetDecision::Replay, BudgetDecision::Conflict]);
+ *
+ * $store->hold('acme', $reservation);                            // the call is over
+ * $waiting = $store->settle('acme', $reservation, $bill);
+ * $bill->micros = 1_200;                                         // the bill has arrived
+ * $booked = $store->settle('acme', $reservation, $bill);
+ * assert($waiting->state === BudgetState::HeldUnknown && $booked->actual === 1_200);
  * ```
  *
  * References: KC-AI-010-R06, R09, R10; ADR-005, ADR-006.

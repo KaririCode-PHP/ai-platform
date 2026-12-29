@@ -4,8 +4,9 @@ This guide is for the work behind the calls: open and change an account, give ea
 end the calls of a process that died, and change the key of the billing process.
 [Govern the cost of a model call](govern-a-model-call.md) shows the call itself.
 
-The examples go on from these lines. They use SQLite in memory and a clock that stands still. Your application uses its
-own database, and `static fn(): DateTimeImmutable => new DateTimeImmutable()` as the clock.
+Each example goes on from these lines, and not from the example before it. They use SQLite in memory and a clock that
+stands still. Your application uses its own database, and
+`static fn(): DateTimeImmutable => new DateTimeImmutable()` as the clock.
 
 ```php
 <?php
@@ -21,6 +22,10 @@ use KaririCode\AI\Platform\ValueObject\Reservation;
 use KaririCode\AI\Platform\ValueObject\ReservationKey;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
+
+if (!class_exists(DatabaseBudgetStore::class)) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
 
 // The tables, and an account of one dollar for the tenant "acme".
 $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
@@ -72,13 +77,14 @@ $db->executeStatement('UPDATE kc_ai_budget SET blocked = 0 WHERE tenant_id = ?',
 ```
 
 You can run them while calls are open. Each one waits until the account is free, and changes one column. Never read an
-amount and write a sum back: a call can change it in between.
+amount and write a sum back: a call can change it in between. Change `currency` only when no call is open: a charge in
+the old one is `Denied` until the account has that currency again.
 
 | Statement | What happens to the calls that are open |
 |---|---|
-| Change the limit | They stay reserved. The database refuses a limit below what is spent and reserved |
+| Change the limit | They stay reserved. The database refuses a limit below what is spent and reserved, unless the account is blocked |
 | Begin a new period | They stay reserved, and their cost counts in the new period |
-| Take new prices | They are settled by the prices that they started with. The `BudgetScope` of a new one must name the new prices |
+| Take new prices | They are settled by the prices that they started with. The `BudgetScope` of a new one must name the new prices, and so must its row in `kc_ai_invocation_budget`, if it has one |
 | Open a blocked account | They are settled as before. The database refuses the statement while more is spent and reserved than the limit allows |
 
 A charge above its ceiling blocks the account, because the ceiling was wrong and the next one may be wrong too. Find out
@@ -88,7 +94,17 @@ same statement: `SET blocked = 0, admission_spent = 0`.
 `admission_spent` only decides about new calls. An invoice is the sum of the single charges in `kc_ai_reservation`.
 
 A row in `kc_ai_invocation_budget` limits what all attempts of one question may cost together. Your application writes
-it as well.
+it before the first attempt, with the currency and the prices of the account:
+
+```php
+// The question "question-7" of "acme" may cost two cents in all.
+$db->executeStatement(
+    'INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?, ?)',
+    ['acme', 'question-7', 'USD', '2026-12', 20_000],
+);
+```
+
+Without such a row only the limit of the account counts. An attempt that does not fit is `Denied`.
 
 ## Give each process its rights
 
@@ -132,14 +148,18 @@ $pair = sodium_crypto_sign_keypair();
 $secretKey = sodium_crypto_sign_secretkey($pair);
 $authority = new DatabaseChargeAuthority($db, source: 'billing', publicKey: sodium_crypto_sign_publickey($pair));
 
-// The billing process, for every call without a bill that is older than ten minutes.
+// The billing process, for the calls older than ten minutes that nobody has settled. One that has its receipt already
+// gives Replay.
 foreach ($store->unresolved('acme', new DateTimeImmutable('2026-12-29 10:10 UTC'), limit: 100) as $reservation) {
     // Here it looks for the record of this call. The record "2026-12-0042" says 1,200 micro-units.
     $charge = BudgetEntry::commit($reservation, 1_200);
     $receipt = ChargeReceipt::forEntry($charge, reference: '2026-12-0042');
     $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'billing'), $secretKey);
 
-    assert($authority->record('acme', $receipt, $signature) === BudgetDecision::Apply);
+    $kept = $authority->record('acme', $receipt, $signature);
+    if ($kept !== BudgetDecision::Apply && $kept !== BudgetDecision::Replay) {
+        throw new RuntimeException('A person has to look at ' . $reservation->key->id . ': ' . $kept->name);
+    }
 }
 ```
 
@@ -174,12 +194,15 @@ $authority = new class implements ChargeAuthority {
     }
 };
 
+$before = new DateTimeImmutable('2026-12-29 10:30 UTC');
 $waiting = [];
-foreach ($store->unresolved('acme', new DateTimeImmutable('2026-12-29 10:30 UTC'), limit: 100) as $reservation) {
-    $store->hold('acme', $reservation);   // this call is over
-    $booked = $store->settle('acme', $reservation, $authority);
-    if (!$booked instanceof BudgetEntry || !$booked->isFinal()) {
-        $waiting[] = $reservation->key->id;   // nobody knows its cost yet
+while ([] !== $open = $store->unresolved('acme', $before, limit: 100, skip: count($waiting))) {
+    foreach ($open as $reservation) {
+        $store->hold('acme', $reservation);   // this call is over
+        $booked = $store->settle('acme', $reservation, $authority);
+        if (!$booked instanceof BudgetEntry || !$booked->isFinal()) {
+            $waiting[] = $reservation->key->id;   // nobody knows its cost yet
+        }
     }
 }
 
@@ -190,8 +213,9 @@ assert($waiting === []);
   must have had the time to arrive. `hold()` says that the call is over. The library cannot know that.
 - **Without `hold()` a charge is booked as well**, but "nothing was charged" is refused, because a call that is still
   running can still cost money.
-- **The oldest come first.** A call whose cost nobody ever finds out stays at the front of the list. When the same ones
-  come back each time, a person has to look at them.
+- **The oldest come first**, and a call whose cost nobody ever finds out stays at the front of the list. `skip` takes
+  the job past those that it could not settle. When the same ones come back each time, a person decides: nothing was
+  charged, if the provider says so for this call, and the whole ceiling otherwise.
 
 After that the question is free. Ask it again as a new attempt, with a new reservation id.
 
@@ -230,10 +254,13 @@ $authority = new readonly class ($new, $old) implements ChargeAuthority {
     }
 };
 
-assert($store->settle('acme', $reservation, $authority)->actual === 1_200);
+$booked = $store->settle('acme', $reservation, $authority);
+
+assert($booked instanceof BudgetEntry && $booked->actual === 1_200);
 ```
 
 New receipts go to `$new->record()`. The old authority can go when `unresolved()` finds nothing from before the change.
 
-If somebody has stolen the old key, do not keep it. Delete the receipts of the calls that are still open, and let the
-billing process sign them again with the new key.
+If somebody has stolen the old key, do not keep it. Delete the receipts of the calls that are still open with the login
+that owns the tables, because neither `web` nor `billing` may do it. Then let the billing process sign them again with
+the new key.

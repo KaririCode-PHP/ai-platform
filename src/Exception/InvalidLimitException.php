@@ -40,4 +40,9 @@ final class InvalidLimitException extends ConfigurationException
     {
         return new self('The limit is not from 1 to 1000 reservations.');
     }
+
+    public static function skipBelowZero(): self
+    {
+        return new self('The number of reservations to skip is below zero.');
+    }
 }

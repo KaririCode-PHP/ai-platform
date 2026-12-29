@@ -80,9 +80,12 @@ use KaririCode\Database\Exception\QueryException;
  * // your application: it knows the public key
  * $authority = new DatabaseChargeAuthority(connection: $db, source: 'billing',
  *     publicKey: sodium_crypto_sign_publickey($keys));
- * assert($authority->record('acme', $receipt, $signature) === BudgetDecision::Apply);
- * assert($authority->record('acme', $receipt, $signature) === BudgetDecision::Replay);
- * assert($store->settle('acme', $reservation, $authority)->actual === 1_200);
+ * $first = $authority->record('acme', $receipt, $signature);
+ * $again = $authority->record('acme', $receipt, $signature);
+ * assert($first === BudgetDecision::Apply && $again === BudgetDecision::Replay);
+ *
+ * $booked = $store->settle('acme', $reservation, $authority);
+ * assert($booked instanceof BudgetEntry && $booked->actual === 1_200);
  * ```
  *
  * References: KC-AI-010-R09; ADR-006.
