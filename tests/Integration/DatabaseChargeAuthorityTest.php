@@ -152,7 +152,22 @@ final class DatabaseChargeAuthorityTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
-    public function aChangedRowOrAnotherKeyConfirmsNothing(): void
+    public function anotherSourceOrAnotherKeyConfirmsNothing(): void
+    {
+        $r = self::reservation();
+        $receipt = self::receipt($r, 20);
+        $this->reserve($r);
+        self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
+
+        self::assertNull($this->authority(source: 'other')->confirmed($r));
+        self::assertNull($this->authority(publicKey: sodium_crypto_sign_publickey(sodium_crypto_sign_keypair()))->confirmed($r));
+        self::assertEquals($receipt->entry, $this->authority->confirmed($r));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('changesOfARow')]
+    public function aChangedRowConfirmsNothing(string $change): void
     {
         $r = self::reservation();
         $receipt = self::receipt($r, 20);
@@ -160,13 +175,22 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $this->store->hold('acme', $r);
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
 
-        self::assertNull($this->authority(source: 'other')->confirmed($r));
-        self::assertNull($this->authority(publicKey: sodium_crypto_sign_publickey(sodium_crypto_sign_keypair()))->confirmed($r));
-        $this->db->executeStatement('UPDATE kc_ai_charge_receipt SET amount_micros = 21');
+        $this->db->executeStatement('UPDATE kc_ai_charge_receipt SET ' . $change);
+
         self::assertNull($this->authority->confirmed($r));
-        $this->db->executeStatement("UPDATE kc_ai_charge_receipt SET amount_micros = 20, signature_hex = 'not-hex'");
         self::assertEquals(BudgetEntry::hold($r), $this->store->settle('acme', $r, $this->authority));
         self::assertSame([0, 40, 0], $this->balance());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function changesOfARow(): iterable
+    {
+        yield 'another amount' => ['amount_micros = 21'];
+        yield 'no charge at all' => ["outcome = 'released', amount_micros = NULL"];
+        yield 'another reference' => ["receipt_id = 'receipt-43'"];
+        // This column keeps a reference from being used twice, and the signature does not cover it.
+        yield 'another key for the same reference' => ["receipt_key = 'another'"];
+        yield 'no signature' => ["signature_hex = 'not-hex'"];
     }
 
     #[Test]

@@ -12,6 +12,7 @@ use KaririCode\AI\Platform\Schema\ObjectSchema;
 use KaririCode\AI\Platform\Schema\StringSchema;
 use KaririCode\Exception\ErrorCodeTable;
 use KaririCode\Serializer\ValueObject\JsonObject;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -77,6 +78,23 @@ final class SchemaDefinitionTest extends TestCase
         self::assertTrue($schema->accepts(new JsonObject(['count' => 1])));
         self::assertFalse($schema->accepts(new JsonObject(['count' => 100])));
         self::assertFalse($schema->accepts(new JsonObject(['unexpected' => 1])));
+    }
+
+    /** The number of fields is right at the root, in its child and further down. Only one name is not. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aFieldWithAnotherNameIsRefusedAtEveryLevel(): void
+    {
+        $schema = new ObjectSchema(['status' => new StringSchema(0, 9)]);
+        $right = new JsonObject(['status' => 'paid']);
+        $wrong = new JsonObject(['state' => 'paid']);
+        for ($level = 1; $level <= 3; ++$level) {
+            self::assertTrue($schema->accepts($right), "level {$level}");
+            self::assertFalse($schema->accepts($wrong), "level {$level}");
+            $schema = new ObjectSchema(['invoice' => $schema]);
+            $right = new JsonObject(['invoice' => $right]);
+            $wrong = new JsonObject(['invoice' => $wrong]);
+        }
     }
 
     #[Test]
