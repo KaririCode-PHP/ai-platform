@@ -119,7 +119,7 @@ function openAccount(string $dsn, string $tenant, int $limit = 100): void
 
 function reservation(string $tenant, string $name, string $invocation = ''): Reservation
 {
-    return Reservation::create(
+    return new Reservation(
         scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'),
         key: new ReservationKey(id: 'reservation-of-' . $name, invocation: $invocation ?: 'call-' . $name, attempt: 'attempt-' . $name),
         ceiling: 60,
@@ -373,7 +373,7 @@ function proveSimilarNames(string $dsn, bool $apart): void
     verify([$r->key->id] === unresolved($dsn, 'Acme'), 'the reservation of Acme is still open');
     verifyBalance($dsn, 'Acme', 0, 60);
 
-    $loud = Reservation::create($r->scope, new ReservationKey(id: strtoupper($r->key->id), invocation: 'another', attempt: 'another'), ceiling: 60);
+    $loud = new Reservation($r->scope, new ReservationKey(id: strtoupper($r->key->id), invocation: 'another', attempt: 'another'), ceiling: 60);
     verifyAnswer($answer('Apply', 'Conflict'), reserve($dsn, $loud), 'the same id in capital letters');
     verifyBalance($dsn, 'Acme', 0, $apart ? 120 : 60);
     verifyAnswer($answer('Apply', 'Conflict'), reserve($dsn, reservation('Acme', 'third', strtoupper($r->key->invocation))), 'the same invocation in capital letters');
@@ -409,7 +409,7 @@ function proveLongestNames(string $dsn): void
 {
     $name = str_repeat('é', 128);
     openAccount($dsn, $name);
-    $r = Reservation::create(
+    $r = new Reservation(
         scope: new BudgetScope(tenant: $name, currency: 'USD', priceRevision: 'one'),
         key: new ReservationKey(id: str_repeat('k', 255), invocation: $name, attempt: $name),
         ceiling: 60,

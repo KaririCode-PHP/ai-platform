@@ -16,6 +16,9 @@ use KaririCode\AI\Platform\ValueObject\Reservation;
  * answer is null as long as nobody knows. A token count, an estimate, a timeout
  * and a total for the whole day prove nothing about one call.
  *
+ * When it throws, the ceiling stays held, and the exception is in the result of
+ * the call. Null says "not yet", and never "something is wrong".
+ *
  * Preconditions: the evidence belongs to this reservation and to no other one.
  *
  * Thread-safety: left to the implementation.
@@ -38,9 +41,8 @@ use KaririCode\AI\Platform\ValueObject\Reservation;
  *         return BudgetEntry::commit($reservation, 0);
  *     }
  * };
- * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
+ * $reservation = new Reservation(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
- * assert($reservation !== null);
  *
  * assert($authority->confirmed($reservation)?->actual === 0);   // a charge of zero, not a missing one
  * ```

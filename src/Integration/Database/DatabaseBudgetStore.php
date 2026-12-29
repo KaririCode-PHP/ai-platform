@@ -320,7 +320,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         $cost = $next->actual ?? 0;
         $overflow = $cost > PHP_INT_MAX - $spent;
         $wasBlocked = StoredBudget::flag($account['blocked'] ?? null);
-        $blocked = $wasBlocked || $next->overrun() || $overflow;
+        $blocked = $wasBlocked || $next->exceedsCeiling() || $overflow;
         $total = $overflow ? PHP_INT_MAX : $spent + $cost;
         // Drivers may report zero changed rows on a no-op. Keep the tenant
         // lock and require exactly one affected row for every actual change.

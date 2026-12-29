@@ -53,6 +53,8 @@ enum PlatformCode: int implements ErrorCode
     case ProviderTimeout = 5713;
     case InvalidProviderSetup = 5714;
     case UnusableCompletion = 5715;
+    case InvalidReservation = 5716;
+    case InvalidCharge = 5717;
 
     #[\Override]
     public static function prefix(): string

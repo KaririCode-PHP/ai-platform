@@ -77,7 +77,6 @@ final class CrashRecoveryTest extends TestCase
         $left = $store->unresolved('acme', new \DateTimeImmutable('+1 second'), 10);
         self::assertEquals([self::reservation()], $left);
         $charge = BudgetEntry::commit($left[0], 1_200);
-        self::assertNotNull($charge);
         $this->bill($charge);
 
         self::assertEquals($charge, $store->settle('acme', $left[0], $authority));
@@ -148,7 +147,6 @@ final class CrashRecoveryTest extends TestCase
     private function bill(BudgetEntry $evidence): void
     {
         $receipt = ChargeReceipt::forEntry($evidence, 'bill-42');
-        self::assertNotNull($receipt);
         $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'billing'), $this->secret);
         self::assertSame(BudgetDecision::Apply, $this->authority()->record('acme', $receipt, $signature));
     }
@@ -177,13 +175,10 @@ final class CrashRecoveryTest extends TestCase
 
     private static function reservation(): Reservation
     {
-        $reservation = Reservation::create(
+        return new Reservation(
             scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
             key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'attempt-1'),
             ceiling: 5_000,
         );
-        self::assertNotNull($reservation);
-
-        return $reservation;
     }
 }

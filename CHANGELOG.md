@@ -26,6 +26,7 @@ The first release.
 - `BudgetStore` keeps the account of a tenant in millionths of a currency unit. The library has an implementation for
   PostgreSQL, MySQL, MariaDB and SQLite, with the tables. It needs `kariricode/database`, which is optional. Its method
   `unresolved()` finds the calls whose cost is still open, also those of a process that died.
+- A name of another form and an amount that is no integer are refused at once, and the exception says which one it is.
 - `ChargeAuthority` says what a call really cost. The library has an implementation that reads charges which your
   billing process signed with Ed25519. It needs ext-sodium.
 - An exception has a fixed text and a code from `AIP_5700` to `AIP_5799`. It never holds the prompt or the answer. When

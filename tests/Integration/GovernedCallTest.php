@@ -236,9 +236,7 @@ final class GovernedCallTest extends TestCase
     private function bill(int $micros): void
     {
         $entry = BudgetEntry::commit(self::reservation(), $micros);
-        self::assertNotNull($entry);
         $receipt = ChargeReceipt::forEntry($entry, 'bill-42');
-        self::assertNotNull($receipt);
         self::assertSame(BudgetDecision::Apply, $this->bills->record('acme', $receipt, sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'billing'), $this->secret)));
     }
 
@@ -262,13 +260,10 @@ final class GovernedCallTest extends TestCase
 
     private static function reservation(): Reservation
     {
-        $reservation = Reservation::create(
+        return new Reservation(
             scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
             key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'attempt-1'),
             ceiling: 5_000,
         );
-        self::assertNotNull($reservation);
-
-        return $reservation;
     }
 }

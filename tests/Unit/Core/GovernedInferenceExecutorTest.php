@@ -335,13 +335,10 @@ final class GovernedInferenceExecutorTest extends TestCase
 
     private static function reservation(): Reservation
     {
-        $reservation = Reservation::create(
+        return new Reservation(
             scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: 'v1'),
             key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'a1'),
             ceiling: 40,
         );
-        self::assertNotNull($reservation);
-
-        return $reservation;
     }
 }

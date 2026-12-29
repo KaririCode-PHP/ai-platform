@@ -259,14 +259,11 @@ final class ChatCompletionsTest extends TestCase
 
     private static function reservation(): Reservation
     {
-        $reservation = Reservation::create(
+        return new Reservation(
             scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
             key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'attempt-1'),
             ceiling: 5_000,
         );
-        self::assertNotNull($reservation);
-
-        return $reservation;
     }
 
     private static function question(): ChatRequest

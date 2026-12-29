@@ -77,12 +77,11 @@ $bill = new class implements ChargeAuthority {
 };
 
 // 4. The call. It may cost half a cent at most.
-$reservation = Reservation::create(
+$reservation = new Reservation(
     scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
     key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'attempt-1'),
     ceiling: 5_000,
 );
-assert($reservation !== null);
 $request = new ChatRequest(
     prompt: 'Invoice 42 was due on 2026-12-20. The bank shows no payment for it. Is it paid?',
     capability: ChatCapability::StructuredResponse,
@@ -116,8 +115,8 @@ A reservation needs three names:
 - **The invocation** is the question. All attempts to answer it share the name, and only one of them can be open.
 - **The attempt** is one try. A new try needs a new attempt name and a new reservation id.
 
-The invocation and the attempt have 1 to 128 characters and no control character. `Reservation::create()` returns null
-for a name of another form.
+The invocation and the attempt have 1 to 128 characters and no control character. A name of another form throws an
+`InvalidReservationException` that says which one it is.
 
 The tenant is the first parameter of `execute()` as well. Take it from your authenticated context, never from the
 request of a user.

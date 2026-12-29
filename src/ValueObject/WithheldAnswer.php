@@ -33,9 +33,8 @@ namespace KaririCode\AI\Platform\ValueObject;
  * use KaririCode\AI\Platform\ValueObject\ReservationKey;
  * use KaririCode\AI\Platform\ValueObject\WithheldAnswer;
  *
- * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
+ * $reservation = new Reservation(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
- * assert($reservation !== null);
  * $withheld = new WithheldAnswer($reservation, ChatResult::refused());   // the executor does this
  *
  * assert($withheld->reservation->key->invocation === 'question-7');

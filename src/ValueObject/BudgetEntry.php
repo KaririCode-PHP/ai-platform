@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\AI\Platform\ValueObject;
 
 use KaririCode\AI\Platform\Enum\BudgetState;
+use KaririCode\AI\Platform\Exception\InvalidChargeException;
 
 /** Candidate or stored row. Settlement evidence is verified by the host. @internal */
 final readonly class BudgetEntry
@@ -31,11 +32,17 @@ final readonly class BudgetEntry
         return new self(reservation: $reservation, state: BudgetState::Released, actual: null);
     }
 
-    /** Only authoritative charges, including real zero and amounts above the ceiling. */
-    public static function commit(Reservation $reservation, mixed $actual): ?self
+    /**
+     * Only authoritative charges, including real zero and amounts above the ceiling.
+     *
+     * @param mixed $actual an integer. For a parameter of that type, PHP would cut 1.5 to 1 in a file without strict types
+     *
+     * @throws InvalidChargeException the amount is no integer, or it is below zero
+     */
+    public static function commit(Reservation $reservation, mixed $actual): self
     {
         if (!\is_int($actual) || $actual < 0) {
-            return null;
+            throw InvalidChargeException::amount();
         }
 
         return new self(reservation: $reservation, state: BudgetState::Committed, actual: $actual);
@@ -46,13 +53,8 @@ final readonly class BudgetEntry
         return BudgetState::Committed === $this->state || BudgetState::Released === $this->state;
     }
 
-    public function overrun(): bool
+    public function exceedsCeiling(): bool
     {
         return null !== $this->actual && $this->actual > $this->reservation->ceiling;
-    }
-
-    public function requiresReconciliation(): bool
-    {
-        return BudgetState::HeldUnknown === $this->state || $this->overrun();
     }
 }

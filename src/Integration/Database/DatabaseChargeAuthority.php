@@ -11,6 +11,7 @@ use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\Exception\InvalidChargeAuthorityException;
+use KaririCode\AI\Platform\Exception\InvalidChargeException;
 use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\ChargeReceipt;
@@ -64,18 +65,15 @@ use KaririCode\Database\Exception\QueryException;
  *     VALUES ('acme', 'USD', '2026-12', 1000000)");
  *
  * $store = new DatabaseBudgetStore($db, static fn() => new DateTimeImmutable());
- * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
+ * $reservation = new Reservation(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
- * assert($reservation !== null);
  * $store->reserve('acme', $reservation, RequestDigest::of(new ChatRequest('Is invoice 42 paid?',
  *     ChatCapability::StructuredResponse, new ObjectSchema([]))));
  *
  * // the billing process: it alone has the private key
  * $keys = sodium_crypto_sign_keypair();
  * $charge = BudgetEntry::commit($reservation, 1_200);
- * assert($charge !== null);
  * $receipt = ChargeReceipt::forEntry($charge, 'bill-2026-12-0042');
- * assert($receipt !== null);
  * $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'billing'),
  *     sodium_crypto_sign_secretkey($keys));
  *
@@ -222,18 +220,40 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
     private function verifyRow(Reservation $reservation, string $reference, array $row): ?ChargeReceipt
     {
         $signature = self::decodeSignature($row['signature_hex'] ?? null);
-        if (null === $signature || !\array_key_exists('amount_micros', $row)) {
+        $entry = self::statedBy($row, $reservation);
+        if (null === $signature || null === $entry) {
             return null;
         }
 
-        $entry = match ($row['outcome'] ?? null) {
-            BudgetState::Committed->value => BudgetEntry::commit($reservation, $row['amount_micros']),
-            BudgetState::Released->value => null === $row['amount_micros'] ? BudgetEntry::release($reservation) : null,
-            default => null,
-        };
-        $receipt = null === $entry ? null : ChargeReceipt::forEntry($entry, $reference);
+        try {
+            $receipt = ChargeReceipt::forEntry($entry, $reference);
+        } catch (InvalidChargeException) {
+            return null;
+        }
 
-        return null !== $receipt && $this->authentic($receipt, $signature) ? $receipt : null;
+        return $this->authentic($receipt, $signature) ? $receipt : null;
+    }
+
+    /**
+     * What a row says about the call, or null when no receipt can say that: somebody has changed the row.
+     *
+     * @param array<string,mixed> $row
+     */
+    private static function statedBy(array $row, Reservation $reservation): ?BudgetEntry
+    {
+        if (!\array_key_exists('amount_micros', $row)) {
+            return null;
+        }
+
+        try {
+            return match ($row['outcome'] ?? null) {
+                BudgetState::Committed->value => BudgetEntry::commit($reservation, $row['amount_micros']),
+                BudgetState::Released->value => null === $row['amount_micros'] ? BudgetEntry::release($reservation) : null,
+                default => null,
+            };
+        } catch (InvalidChargeException) {
+            return null;
+        }
     }
 
     private static function decodeSignature(mixed $hex): ?string

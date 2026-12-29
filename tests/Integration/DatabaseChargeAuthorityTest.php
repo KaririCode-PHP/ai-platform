@@ -276,14 +276,12 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertNull($this->authority->confirmed($r));
     }
 
-    /** Both are part of the signed text, so they have one plain form. */
+    /** It is part of the signed text, so it has one plain form. */
     #[Test]
     #[Group('fail-closed')]
     #[DataProvider('malformedNames')]
-    public function aSourceOrAReferenceWithAnotherFormIsRefused(string $name): void
+    public function aSourceOfAnotherFormIsRefused(string $name): void
     {
-        self::assertNull(ChargeReceipt::forEntry(self::receipt(self::reservation(), 20)->entry, $name));
-
         $this->expectException(InvalidChargeAuthorityException::class);
         $this->expectExceptionMessage('[AIP_5709] The name of the source is not 1 to 255 letters, digits or characters of ". _ : / -".');
         $this->authority(source: $name);
@@ -349,16 +347,6 @@ final class DatabaseChargeAuthorityTest extends TestCase
     }
 
     #[Test]
-    public function onlyAFinalEntryCanBeAReceipt(): void
-    {
-        $r = self::reservation();
-
-        self::assertNull(ChargeReceipt::forEntry(BudgetEntry::reserve($r), 'receipt-42'));
-        self::assertNull(ChargeReceipt::forEntry(BudgetEntry::hold($r), 'receipt-42'));
-        self::assertSame(255, \strlen(self::receipt($r, 1, str_repeat('r', 255))->reference));
-    }
-
-    #[Test]
     public function maximumChargeIsNotRounded(): void
     {
         $r = self::reservation();
@@ -384,25 +372,17 @@ final class DatabaseChargeAuthorityTest extends TestCase
 
     private static function reservation(string $number = '1', string $tenant = 'acme'): Reservation
     {
-        $r = Reservation::create(
+        return new Reservation(
             scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'),
             key: new ReservationKey(id: 'reservation-of-' . $number, invocation: 'call-' . $number, attempt: 'attempt-1'),
             ceiling: 40,
         );
-        self::assertNotNull($r);
-
-        return $r;
     }
 
     /** A charge, or the statement that nothing was charged. */
     private static function receipt(Reservation $r, ?int $amount, string $reference = 'receipt-42'): ChargeReceipt
     {
-        $entry = null === $amount ? BudgetEntry::release($r) : BudgetEntry::commit($r, $amount);
-        self::assertNotNull($entry);
-        $receipt = ChargeReceipt::forEntry($entry, $reference);
-        self::assertNotNull($receipt);
-
-        return $receipt;
+        return ChargeReceipt::forEntry(null === $amount ? BudgetEntry::release($r) : BudgetEntry::commit($r, $amount), $reference);
     }
 
     private function sign(ChargeReceipt $receipt): string

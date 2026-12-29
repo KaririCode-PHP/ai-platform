@@ -7,7 +7,7 @@ namespace KaririCode\AI\Platform\Exception;
 use KaririCode\Exception\RuntimeException;
 
 /**
- * A row of the budget tables is not one that this library wrote.
+ * A row of the budget tables cannot be right.
  *
  * Nobody can say any more what the account has, so nothing is reserved and nothing is settled with it. Calling again
  * does not help: a person has to look at the rows of this tenant.
@@ -33,9 +33,9 @@ use KaririCode\Exception\RuntimeException;
  */
 final class CorruptRecordException extends RuntimeException
 {
-    private function __construct(string $message)
+    private function __construct(string $message, ?\Throwable $previous = null)
     {
-        parent::__construct(errorCode: PlatformCode::CorruptRecord, message: $message);
+        parent::__construct(errorCode: PlatformCode::CorruptRecord, message: $message, previous: $previous);
     }
 
     /** Another type, an empty text, a negative amount, or a state that nobody knows. */
@@ -44,9 +44,9 @@ final class CorruptRecordException extends RuntimeException
         return new self('A column of the budget tables holds a value that this library never writes.');
     }
 
-    public static function impossibleName(): self
+    public static function impossibleName(\Throwable $previous): self
     {
-        return new self('A reservation in the database has a name that no reservation can have.');
+        return new self(message: 'A row of the budget tables has a name that no account and no reservation can have. The previous exception says which one.', previous: $previous);
     }
 
     /** A charge without an amount, or an amount without a charge. */

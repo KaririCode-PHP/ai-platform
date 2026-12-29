@@ -42,7 +42,7 @@ final class StoredBudgetTest extends TestCase
         yield 'missing state' => [$value, [], 'state'];
         yield 'coerced ceiling' => [$value, ['ceiling_micros' => '60']];
 
-        $name = 'A reservation in the database has a name that no reservation can have.';
+        $name = 'A row of the budget tables has a name that no account and no reservation can have. The previous exception says which one.';
         yield 'invalid UTF-8 tenant' => [$name, ['tenant_id' => "\xFF"]];
         yield 'reservation that is no idempotency key' => [$name, ['reservation_id' => 'r']];
         yield 'invalid price revision' => [$name, ['price_revision' => "v\0one"]];
@@ -52,9 +52,28 @@ final class StoredBudgetTest extends TestCase
         yield 'noncommitted charge' => [$amount, ['actual_micros' => 0]];
         yield 'unknown held charge' => [$amount, ['state' => 'held_unknown', 'actual_micros' => 1]];
         yield 'unknown committed charge' => [$amount, ['state' => 'committed']];
-        yield 'coerced committed charge' => [$amount, ['state' => 'committed', 'actual_micros' => '0']];
-        yield 'fractional committed charge' => [$amount, ['state' => 'committed', 'actual_micros' => 1.0]];
-        yield 'negative committed charge' => [$amount, ['state' => 'committed', 'actual_micros' => -1]];
+        yield 'coerced committed charge' => [$value, ['state' => 'committed', 'actual_micros' => '0']];
+        yield 'fractional committed charge' => [$value, ['state' => 'committed', 'actual_micros' => 1.0]];
+        yield 'negative committed charge' => [$value, ['state' => 'committed', 'actual_micros' => -1]];
+    }
+
+    #[Test]
+    #[DataProvider('impossibleNames')]
+    public function theCauseSaysWhichNameIsWrong(string $column, string $rule): void
+    {
+        try {
+            StoredBudget::entry([$column => 'x'] + self::validRow());
+            self::fail($column);
+        } catch (CorruptRecordException $refused) {
+            self::assertStringContainsString($rule, (string) $refused->getPrevious()?->getMessage());
+        }
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function impossibleNames(): iterable
+    {
+        yield 'currency' => ['currency', 'The currency is'];
+        yield 'reservation' => ['reservation_id', 'The reservation id is'];
     }
 
     #[Test]

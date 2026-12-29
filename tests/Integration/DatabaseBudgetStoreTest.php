@@ -33,6 +33,8 @@ use PHPUnit\Framework\TestCase;
 
 final class DatabaseBudgetStoreTest extends TestCase
 {
+    private const string IMPOSSIBLE_NAME = 'A row of the budget tables has a name that no account and no reservation can have. The previous exception says which one.';
+
     /** @var list<array{array<int|string, mixed>, array<int|string, int>}> */
     private array $recordedWrites = [];
     private Connection $db;
@@ -201,7 +203,6 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->reserve('acme', $r);
         $this->store->hold('acme', $r);
         $foreign = BudgetEntry::commit(self::request('other'), 1);
-        self::assertNotNull($foreign);
 
         foreach ([$foreign, BudgetEntry::reserve($r), BudgetEntry::hold($r)] as $answer) {
             $entry = $this->store->settle('acme', $r, new FixedChargeAuthority($answer));
@@ -218,7 +219,6 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->reserve('acme', $r);
         $charge = $this->charge($r, 25);
         $higher = BudgetEntry::commit($r, 26);
-        self::assertNotNull($higher);
 
         self::assertSame($charge, $this->settle($charge));
         self::assertSame(BudgetDecision::Conflict, $this->settle($higher));
@@ -248,7 +248,6 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $r = self::request();
         $charge = BudgetEntry::commit($r, 25);
-        self::assertNotNull($charge);
         $this->reserve('acme', $r);
         $this->db->executeStatement("UPDATE kc_ai_reservation SET currency = 'usd'");
 
@@ -259,9 +258,20 @@ final class DatabaseBudgetStoreTest extends TestCase
             fn(): mixed => $this->store->settle('acme', $r, new FixedChargeAuthority(null)),
         ];
         foreach ($steps as $step) {
-            self::assertCorrupt('A reservation in the database has a name that no reservation can have.', $step);
+            self::assertCorrupt(self::IMPOSSIBLE_NAME, $step);
         }
         self::assertSame([0, 60, 0], $this->balance('acme'));
+    }
+
+    /** Your application writes the accounts, so a slip of the pen gets a name too. It would look like an empty account. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function anAccountWithAnImpossibleCurrencyIsAFailureAndNotARefusal(): void
+    {
+        $this->db->executeStatement("UPDATE kc_ai_budget SET currency = 'usd' WHERE tenant_id = 'acme'");
+
+        self::assertCorrupt(self::IMPOSSIBLE_NAME, fn(): mixed => $this->reserve('acme', self::request()));
+        self::assertSame(0, $this->reservations());
     }
 
     /** The sum of an account counts every open reservation, so it cannot be smaller than one of them. */
@@ -271,7 +281,6 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $r = self::request();
         $charge = BudgetEntry::commit($r, 25);
-        self::assertNotNull($charge);
         $this->reserve('acme', $r);
         $this->db->executeStatement("UPDATE kc_ai_budget SET reserved_micros = 59 WHERE tenant_id = 'acme'");
 
@@ -434,7 +443,6 @@ final class DatabaseBudgetStoreTest extends TestCase
         $store = $this->storeOn($writer);
         $request = self::request();
         $charge = BudgetEntry::commit($request, 61);
-        self::assertNotNull($charge);
         self::assertSame(BudgetDecision::Apply, $store->reserve('acme', $request, self::question()));
         self::assertSame(BudgetDecision::Apply, $store->hold('acme', $request));
         self::assertSame($charge, $store->settle('acme', $request, new FixedChargeAuthority($charge)));
@@ -621,7 +629,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->reserve('acme', self::request());
         $this->db->executeStatement("UPDATE kc_ai_reservation SET currency = 'usd'");
 
-        self::assertCorrupt('A reservation in the database has a name that no reservation can have.', fn(): mixed => $this->store->unresolved('acme', $this->now->modify('+1 second'), 10));
+        self::assertCorrupt(self::IMPOSSIBLE_NAME, fn(): mixed => $this->store->unresolved('acme', $this->now->modify('+1 second'), 10));
     }
 
     #[Test]
@@ -690,7 +698,6 @@ final class DatabaseBudgetStoreTest extends TestCase
     private function charge(Reservation $reservation, int $actual): BudgetEntry
     {
         $charge = BudgetEntry::commit($reservation, $actual);
-        self::assertNotNull($charge);
         self::assertSame(BudgetState::Committed, $charge->state);
         self::assertSame($charge, $this->settle($charge));
 
@@ -744,9 +751,6 @@ final class DatabaseBudgetStoreTest extends TestCase
     ): Reservation {
         $scope = new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one');
         $key = new ReservationKey(id: 'reservation-of-' . $name, invocation: '' === $invocation ? 'call-' . $name : $invocation, attempt: $attempt);
-        $request = Reservation::create(scope: $scope, key: $key, ceiling: $ceiling);
-        self::assertNotNull($request);
-
-        return $request;
+        return new Reservation(scope: $scope, key: $key, ceiling: $ceiling);
     }
 }

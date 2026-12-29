@@ -78,9 +78,8 @@ use KaririCode\AI\Platform\ValueObject\WithheldAnswer;
  * };
  * $store = new DatabaseBudgetStore($db, static fn() => new DateTimeImmutable());
  * $executor = new GovernedInferenceExecutor($model, $store, $bill);
- * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
+ * $reservation = new Reservation(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
- * assert($reservation !== null);
  *
  * $governed = $executor->execute('acme', $reservation, new ChatRequest('Is invoice 42 paid?',
  *     ChatCapability::StructuredResponse, new ObjectSchema(['invoice' => new IntegerSchema(1, 999)])));

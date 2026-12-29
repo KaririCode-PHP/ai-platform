@@ -77,9 +77,8 @@ use KaririCode\AI\Platform\ValueObject\Reservation;
  *         return $this->micros === null ? null : BudgetEntry::commit($reservation, $this->micros);
  *     }
  * };
- * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
+ * $reservation = new Reservation(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
- * assert($reservation !== null);
  * $digest = static fn(string $prompt): RequestDigest => RequestDigest::of(new ChatRequest($prompt,
  *     ChatCapability::StructuredResponse, new ObjectSchema([])));
  * $question = $digest('Is invoice 42 paid?');

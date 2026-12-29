@@ -69,13 +69,10 @@ final class WithheldAnswerTest extends TestCase
 
     private static function reservation(string $attempt = 'attempt-1'): Reservation
     {
-        $reservation = Reservation::create(
+        return new Reservation(
             scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
             key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: $attempt),
             ceiling: 5_000,
         );
-        self::assertNotNull($reservation);
-
-        return $reservation;
     }
 }

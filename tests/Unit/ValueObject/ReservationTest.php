@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Unit\ValueObject;
 
+use KaririCode\AI\Platform\Exception\InvalidReservationException;
 use KaririCode\AI\Platform\ValueObject\BudgetScope;
 use KaririCode\AI\Platform\ValueObject\Reservation;
 use KaririCode\AI\Platform\ValueObject\ReservationKey;
@@ -18,7 +19,7 @@ final class ReservationTest extends TestCase
     #[DataProvider('ids')]
     public function anIdempotencyKeyIsAnId(string $id): void
     {
-        self::assertSame($id, self::reservation(id: $id)?->key->id);
+        self::assertSame($id, (new ReservationKey(id: $id, invocation: 'question-7', attempt: 'attempt-1'))->id);
     }
 
     /** @return iterable<string, array{string}> */
@@ -35,7 +36,10 @@ final class ReservationTest extends TestCase
     #[DataProvider('otherIds')]
     public function anIdOfAnotherFormIsRefused(string $id): void
     {
-        self::assertNull(self::reservation(id: $id));
+        $this->expectException(InvalidReservationException::class);
+        $this->expectExceptionMessage('[AIP_5716] The reservation id is not an idempotency key: 16 to 255 letters, digits, dots, underscores, tildes or hyphens.');
+
+        new ReservationKey(id: $id, invocation: 'question-7', attempt: 'attempt-1');
     }
 
     /** @return iterable<string, array{string}> */
@@ -55,9 +59,10 @@ final class ReservationTest extends TestCase
     #[DataProvider('names')]
     public function aNameIsShortTextInAnyLanguage(string $name): void
     {
-        foreach (self::named($name) as $reservation) {
-            self::assertNotNull($reservation);
-        }
+        $scope = new BudgetScope(tenant: $name, currency: 'USD', priceRevision: $name);
+        $key = new ReservationKey(id: 'question-7-attempt-1', invocation: $name, attempt: $name);
+
+        self::assertSame([$name, $name, $name, $name], [$scope->tenant, $scope->priceRevision, $key->invocation, $key->attempt]);
     }
 
     /** @return iterable<string, array{string}> */
@@ -71,9 +76,23 @@ final class ReservationTest extends TestCase
     #[Test]
     #[Group('fail-closed')]
     #[DataProvider('otherNames')]
-    public function aNameOfAnotherFormIsRefused(string $name): void
+    public function aNameOfAnotherFormIsRefusedAndTheFailureSaysWhichOne(string $name): void
     {
-        self::assertSame([null, null, null, null], self::named($name));
+        $places = [
+            'tenant' => static fn(): object => new BudgetScope(tenant: $name, currency: 'USD', priceRevision: '2026-12'),
+            'price revision' => static fn(): object => new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: $name),
+            'invocation' => static fn(): object => new ReservationKey(id: 'question-7-attempt-1', invocation: $name, attempt: 'attempt-1'),
+            'attempt' => static fn(): object => new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: $name),
+        ];
+
+        foreach ($places as $place => $build) {
+            try {
+                $build();
+                self::fail($place);
+            } catch (InvalidReservationException $refused) {
+                self::assertSame("[AIP_5716] The {$place} is not 1 to 128 characters of UTF-8 text without a control character.", $refused->getMessage());
+            }
+        }
     }
 
     /** @return iterable<string, array{string}> */
@@ -89,41 +108,53 @@ final class ReservationTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
-    public function aCurrencyIsThreeCapitalLetters(): void
+    #[DataProvider('otherCurrencies')]
+    public function aCurrencyIsThreeCapitalLetters(string $currency): void
     {
-        self::assertNotNull(self::reservation(currency: 'BRL'));
-        foreach (['', 'usd', 'US', 'EURO', "USD\n", 'ÜSD'] as $currency) {
-            self::assertNull(self::reservation(currency: $currency));
-        }
+        $this->expectException(InvalidReservationException::class);
+        $this->expectExceptionMessage('[AIP_5716] The currency is not three capital letters.');
+
+        new BudgetScope(tenant: 'acme', currency: $currency, priceRevision: '2026-12');
     }
 
-    /**
-     * The same name in each of the four places.
-     *
-     * @return list<?Reservation>
-     */
-    private static function named(string $name): array
+    /** @return iterable<string, array{string}> */
+    public static function otherCurrencies(): iterable
     {
-        return [
-            self::reservation(tenant: $name),
-            self::reservation(invocation: $name),
-            self::reservation(attempt: $name),
-            self::reservation(priceRevision: $name),
-        ];
+        yield 'none' => [''];
+        yield 'small letters' => ['usd'];
+        yield 'two' => ['US'];
+        yield 'four' => ['EURO'];
+        yield 'a line break at the end' => ["USD\n"];
+        yield 'a letter outside of ASCII' => ['ÜSD'];
     }
 
-    private static function reservation(
-        string $id = 'question-7-attempt-1',
-        string $tenant = 'acme',
-        string $invocation = 'question-7',
-        string $attempt = 'attempt-1',
-        string $currency = 'USD',
-        string $priceRevision = '2026-12',
-    ): ?Reservation {
-        return Reservation::create(
-            scope: new BudgetScope(tenant: $tenant, currency: $currency, priceRevision: $priceRevision),
-            key: new ReservationKey(id: $id, invocation: $invocation, attempt: $attempt),
-            ceiling: 5_000,
-        );
+    /** For an int, PHP would cut 1.5 to 1 in a file without strict types. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('otherAmounts')]
+    public function aCeilingIsAWholeNumberOfMicroUnits(mixed $ceiling): void
+    {
+        $this->expectException(InvalidReservationException::class);
+        $this->expectExceptionMessage('[AIP_5716] The ceiling is not an integer from zero up. It counts micro-units.');
+
+        new Reservation(scope: new BudgetScope('acme', 'USD', '2026-12'), key: new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), ceiling: $ceiling);
+    }
+
+    /** @return iterable<string, array{mixed}> */
+    public static function otherAmounts(): iterable
+    {
+        yield 'below zero' => [-1];
+        yield 'a fraction' => [0.001];
+        yield 'a whole number that is no integer' => [1.0];
+        yield 'a text' => ['0'];
+        yield 'nothing' => [null];
+        yield 'true or false' => [false];
+    }
+
+    /** A model of your own can cost nothing. */
+    #[Test]
+    public function aCeilingCanBeZero(): void
+    {
+        self::assertSame(0, (new Reservation(new BudgetScope('acme', 'USD', '2026-12'), new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 0))->ceiling);
     }
 }

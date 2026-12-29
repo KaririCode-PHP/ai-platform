@@ -30,7 +30,7 @@ use KaririCode\Serializer\Core\CanonicalJson;
  * use KaririCode\AI\Platform\ValueObject\ReservationKey;
  *
  * // In the billing process: the provider's record "receipt-42" says that this call cost 1,200 micro-units.
- * $reservation = Reservation::create(
+ * $reservation = new Reservation(
  *     scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
  *     key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'attempt-1'),
  *     ceiling: 5_000,

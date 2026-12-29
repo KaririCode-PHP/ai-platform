@@ -45,24 +45,17 @@ final class ChargeReceiptJsonTest extends TestCase
         );
     }
 
-    private static function text(?BudgetEntry $entry, string $source = 'billing/account-1'): string
+    private static function text(BudgetEntry $entry, string $source = 'billing/account-1'): string
     {
-        self::assertNotNull($entry);
-        $receipt = ChargeReceipt::forEntry($entry, 'receipt-42');
-        self::assertNotNull($receipt);
-
-        return ChargeReceiptJson::write($receipt, $source);
+        return ChargeReceiptJson::write(ChargeReceipt::forEntry($entry, 'receipt-42'), $source);
     }
 
     private static function reservation(?ReservationKey $key = null, int $ceiling = 40): Reservation
     {
-        $r = Reservation::create(
+        return new Reservation(
             scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: 'one'),
             key: $key ?? new ReservationKey(id: 'reservation-of-1', invocation: 'call-1', attempt: 'attempt-1'),
             ceiling: $ceiling,
         );
-        self::assertNotNull($r);
-
-        return $r;
     }
 }

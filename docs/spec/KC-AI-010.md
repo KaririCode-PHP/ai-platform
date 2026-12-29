@@ -70,8 +70,9 @@ under most collations, MUST NOT mix up two tenants or lead to a second call. It 
   repeated. The reservation of a process that died MUST be findable, and evidence MUST settle it without another call.
 - **KC-AI-010-R10** MUST count money in integer micro-units, and MUST bind a price revision, a currency and the
   request itself to each reservation. The same reservation with another request MUST be refused, and no call is made.
-  There MUST NOT be a reservation with a name of another form than the one [above](#names). A charge above the ceiling
-  is stored as it is, blocks new reservations of the account and waits for a person. It is not cut and not discarded.
+  A name of another form than the one [above](#names), and an amount that is not an integer from zero up, MUST be
+  refused when it is given, by a failure that says which one it is. A charge above the ceiling is stored as it is,
+  blocks new reservations of the account and waits for a person. It is not cut and not discarded.
 - **KC-AI-010-R12** MUST pass on the token counts that a provider reports, and MUST say "unknown" when it reports
   none. A count is information. It never settles a charge.
 - **KC-AI-010-R13** MUST keep the key of a provider and the texts of a request out of every exception, dump and log. A
@@ -103,7 +104,7 @@ fixtures are synthetic.
 | KC-AI-010-R09 | KC-AI-010-T18 | The reservation of a process that died is found and settled, and the model is not called again |
 | KC-AI-010-R10 | KC-AI-010-T10 | A fraction of a micro-unit is refused; a charge above the ceiling is kept and blocks the next reservation |
 | KC-AI-010-R10 | KC-AI-010-T15 | A reservation that comes again with another request is a conflict, and no model is called |
-| KC-AI-010-R10 | KC-AI-010-T17 | A name of another form makes no reservation |
+| KC-AI-010-R10 | KC-AI-010-T17 | A name of another form makes no reservation, and the failure says which name it is |
 | KC-AI-010-R12 | KC-AI-010-T12 | A response without usage gives no token count, and no guess |
 | KC-AI-010-R13 | KC-AI-010-T20 | Neither the key nor the prompt is in an exception, its trace or a dump, and no key goes over plain HTTP to another computer |
 
