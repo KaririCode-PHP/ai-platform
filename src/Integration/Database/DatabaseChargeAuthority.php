@@ -114,12 +114,6 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
         $this->publicKey = $publicKey;
     }
 
-    private function authentic(ChargeReceipt $receipt, string $signature): bool
-    {
-        return \strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES
-            && sodium_crypto_sign_verify_detached(signature: $signature, message: ChargeReceiptJson::write($receipt, $this->source), public_key: $this->publicKey);
-    }
-
     /**
      * Keeps a receipt of the billing process, once.
      *
@@ -154,6 +148,31 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
         }
     }
 
+    /**
+     * @throws BudgetStorageException the receipts cannot be read
+     * @throws OpenTransactionException the connection has an open transaction
+     */
+    #[\Override]
+    public function confirmed(Reservation $reservation): ?BudgetEntry
+    {
+        $this->requireNoTransaction();
+
+        return $this->read($reservation)?->entry;
+    }
+
+    private function requireNoTransaction(): void
+    {
+        if ($this->connection->isTransactionActive()) {
+            throw OpenTransactionException::aroundAReceipt();
+        }
+    }
+
+    private function authentic(ChargeReceipt $receipt, string $signature): bool
+    {
+        return \strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES
+            && sodium_crypto_sign_verify_detached(signature: $signature, message: ChargeReceiptJson::write($receipt, $this->source), public_key: $this->publicKey);
+    }
+
     private function insert(ChargeReceipt $receipt, string $signature): BudgetDecision
     {
         $entry = $receipt->entry;
@@ -178,25 +197,6 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
 
         return null !== $stored && ChargeReceiptJson::write($stored, $this->source) === ChargeReceiptJson::write($receipt, $this->source)
             ? BudgetDecision::Replay : BudgetDecision::Conflict;
-    }
-
-    /**
-     * @throws BudgetStorageException the receipts cannot be read
-     * @throws OpenTransactionException the connection has an open transaction
-     */
-    #[\Override]
-    public function confirmed(Reservation $reservation): ?BudgetEntry
-    {
-        $this->requireNoTransaction();
-
-        return $this->read($reservation)?->entry;
-    }
-
-    private function requireNoTransaction(): void
-    {
-        if ($this->connection->isTransactionActive()) {
-            throw OpenTransactionException::aroundAReceipt();
-        }
     }
 
     private function read(Reservation $reservation): ?ChargeReceipt
