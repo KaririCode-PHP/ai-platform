@@ -11,7 +11,7 @@
     "require": {
         "php": "^8.4",
         "ext-mbstring": "*",
-        "kariricode/exception": "^3.0.1",
+        "kariricode/exception": "^3.0",
         "kariricode/serializer": "^5.0"
     },
     "require-dev": {
@@ -19,7 +19,6 @@
         "ext-pcntl": "*",
         "ext-posix": "*",
         "ext-sodium": "*",
-        "kariricode/contract": "^2.17.2",
         "kariricode/database": "^5.2",
         "kariricode/service-client": "^6.0"
     },

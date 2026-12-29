@@ -9,7 +9,6 @@ use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
 use KaririCode\AI\Platform\ValueObject\IntegerSchema;
 use KaririCode\AI\Platform\ValueObject\ObjectSchema;
 use KaririCode\AI\Platform\ValueObject\StringSchema;
-use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Serializer\ValueObject\JsonObject;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -56,8 +55,7 @@ final class StructuredResponseDecoderTest extends TestCase
             try {
                 (new StructuredResponseDecoder())->decode(json: $body, schema: $schema, depth: 8);
                 self::fail('Invalid response reached the next gate.');
-            } catch (Runtime $failure) {
-                self::assertInstanceOf(InvalidStructuredResponseException::class, $failure);
+            } catch (InvalidStructuredResponseException $failure) {
                 self::assertSame(5700, $failure->getCode());
                 self::assertContains($failure->getMessage(), [self::NOT_JSON, self::NOT_THE_SCHEMA]);
                 self::assertNull($failure->getPrevious());
