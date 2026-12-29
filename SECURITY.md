@@ -2,7 +2,7 @@
 
 Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target level 2, with three requirements of level 3
 for a text that two programs read (V1.5.3) and for calls at the same time (V15.4.2, V15.4.3). KaririCode Specification
-V4.11.0 §12, §20–§24 and §32.
+V4.11.1 §12, §20–§24 and §32.
 
 ## Policy boundaries
 
@@ -135,7 +135,7 @@ The refusals among them are in the group `fail-closed`, which `composer security
 - The tools are pinned in `devkit.php`. CI installs the kcode release that `.github/workflows/ci.yml` names, after it
   checked the signature of its tag, its SHA-256 and its attestation. Every action is pinned by its full commit SHA, and
   every test database by the digest of its image.
-- Release tags are signed by the maintainer (Specification V4.11.0 §32).
+- Release tags are signed by the maintainer (Specification V4.11.1 §32).
 
 ## Hardening checklist for applications
 

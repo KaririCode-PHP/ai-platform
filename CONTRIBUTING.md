@@ -14,7 +14,7 @@ by version and SHA-256.
 PHP needs the extensions openssl, pcntl, pdo_sqlite, posix and sodium for the suites, and pcov or Xdebug for the
 mutation tests. No server is needed: the budget runs on SQLite, and the tests start the provider that they ask.
 
-## Gates (KaririCode Specification 4.11.0 §29.1)
+## Gates (KaririCode Specification 4.11.1 §29.1)
 
 | Command | Passes when |
 |---|---|

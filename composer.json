@@ -112,7 +112,7 @@
     "prefer-stable": true,
     "extra": {
         "kariricode": {
-            "spec": "4.11.0",
+            "spec": "4.11.1",
             "error-code-range": "AIP 5700–5799"
         }
     }

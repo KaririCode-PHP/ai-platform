@@ -1,4 +1,4 @@
-# The gates of the KaririCode Specification 4.11.0 (§13.3, §24, §29.1), run with the official DevKit, and the proof of
+# The gates of the KaririCode Specification 4.11.1 (§13.3, §24, §29.1), run with the official DevKit, and the proof of
 # the budget on every database that the library names. Pinned are: the actions by commit SHA, the databases by the
 # digest of their image, the tools of the gates in devkit.php, and kcode by its signed tag, source commit, SHA-256 and
 # attestation.
