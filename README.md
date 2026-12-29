@@ -271,6 +271,8 @@ PHP 8.4 and 8.5 are tested, and PostgreSQL, MySQL, MariaDB and SQLite.
 `composer psalm`, `composer mutation` and `composer docs-check`.
 
 `php tools/prove-budget.php sqlite` starts 4 and then 16 processes that compete for one account.
+`bash tools/ci/prove-budget-on.sh mysql mysql:8.4` does the same on a server in a container. It takes `pgsql` and
+`mariadb` as well.
 
 `php tools/ask-a-model.php http://127.0.0.1:11434/v1 qwen2.5-coder:7b` asks a real model through the whole library, and
 says for each call whether it ended as it must. Run it when you connect a new server.

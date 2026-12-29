@@ -8,13 +8,14 @@ declare(strict_types=1);
  *
  *     php tools/prove-budget.php sqlite|pgsql|mariadb|mysql
  *
- * It creates the tables and changes settings of the database, so give it an empty one named budget_proof that nobody
- * else uses:
+ * tools/ci/prove-budget-on.sh starts a server in a container and runs this on it. To take a server of your own, give it
+ * an empty database named budget_proof that nobody else uses. This creates the tables and changes its settings:
  *
  * - sqlite: a temporary file.
- * - pgsql: the server of PGHOST and the user of USER.
- * - mariadb and mysql: 127.0.0.1, the port of KC_BUDGET_PROOF_PORT (13306 without it), the user "agent" and the
- *   password of MARIADB_PASSWORD. KC_BUDGET_PROOF_MARIA=1 confirms that this server is there for the proof.
+ * - pgsql: the server of PGHOST, the user of USER and the password of PGPASSWORD.
+ * - mariadb and mysql: the server of KC_BUDGET_PROOF_HOST (127.0.0.1 without it), the port of KC_BUDGET_PROOF_PORT
+ *   (13306 without it), the user "agent" and the password of MARIADB_PASSWORD. KC_BUDGET_PROOF_MARIA=1 confirms that
+ *   this server is there for the proof.
  */
 
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
@@ -66,6 +67,11 @@ function mariaPassword(): string
     return $password;
 }
 
+function mariaHost(): string
+{
+    return getenv('KC_BUDGET_PROOF_HOST') ?: '127.0.0.1';
+}
+
 function mariaPort(): int
 {
     return (int) (getenv('KC_BUDGET_PROOF_PORT') ?: 13306);
@@ -89,8 +95,8 @@ function writer(string $dsn): Connection
 {
     $params = match (true) {
         str_starts_with($dsn, 'sqlite:') => new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7), driverOptions: [PDO::ATTR_TIMEOUT => 15]),
-        str_starts_with($dsn, 'mysql:') => new ConnectionParams(driver: 'pdo_mysql', host: '127.0.0.1', port: mariaPort(), database: 'budget_proof', username: 'agent', password: mariaPassword()),
-        default => new ConnectionParams(driver: 'pdo_pgsql', host: getenv('PGHOST') ?: 'localhost', port: 5432, database: 'budget_proof', username: getenv('USER') ?: ''),
+        str_starts_with($dsn, 'mysql:') => new ConnectionParams(driver: 'pdo_mysql', host: mariaHost(), port: mariaPort(), database: 'budget_proof', username: 'agent', password: mariaPassword()),
+        default => new ConnectionParams(driver: 'pdo_pgsql', host: getenv('PGHOST') ?: 'localhost', port: 5432, database: 'budget_proof', username: getenv('USER') ?: '', password: getenv('PGPASSWORD') ?: ''),
     };
     $db = (new ConnectionFactory())->createConnection($params);
     $db->executeStatement(waitingForLocks(substr($params->driver, 4)));
@@ -482,7 +488,7 @@ $engine = $argv[1] ?? 'sqlite';
 verify(\in_array($engine, ['sqlite', 'pgsql', 'mariadb', 'mysql'], true), 'unknown engine');
 $file = 'sqlite' === $engine ? tempnam(sys_get_temp_dir(), 'budget-') : null;
 $dsn = match ($engine) {
-    'mariadb', 'mysql' => 'mysql:host=127.0.0.1;port=' . mariaPort() . ';dbname=budget_proof;charset=utf8mb4',
+    'mariadb', 'mysql' => 'mysql:host=' . mariaHost() . ';port=' . mariaPort() . ';dbname=budget_proof;charset=utf8mb4',
     'pgsql' => 'pgsql:dbname=budget_proof',
     default => 'sqlite:' . $file,
 };
