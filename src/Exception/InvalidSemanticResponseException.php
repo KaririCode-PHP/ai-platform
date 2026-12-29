@@ -7,7 +7,10 @@ namespace KaririCode\AI\Platform\Exception;
 use KaririCode\Exception\RuntimeException;
 
 /**
- * Fixed failure; untrusted content and dependency diagnostics are not retained.
+ * The answer has the right form, and the semantic rule of the application did not accept it.
+ *
+ * The message does not repeat the answer. When the rule itself failed, its exception is not kept, because it can quote
+ * the answer.
  *
  * Preconditions: none.
  *
@@ -69,13 +72,19 @@ use KaririCode\Exception\RuntimeException;
  */
 final class InvalidSemanticResponseException extends RuntimeException
 {
-    private function __construct()
+    private function __construct(string $message)
     {
-        parent::__construct(errorCode: PlatformCode::InvalidSemanticResponse, message: 'The model response violates a semantic invariant.');
+        parent::__construct(errorCode: PlatformCode::InvalidSemanticResponse, message: $message);
     }
 
-    public static function rejected(): self
+    public static function refused(): self
     {
-        return new self();
+        return new self('The semantic rule of the application refused the answer of the model.');
+    }
+
+    /** The rule threw an exception. */
+    public static function ruleFailed(): self
+    {
+        return new self('The semantic rule of the application failed on the answer of the model.');
     }
 }

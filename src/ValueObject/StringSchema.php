@@ -36,8 +36,11 @@ final readonly class StringSchema
         public int $minLength,
         public int $maxLength,
     ) {
-        if ($minLength < 0 || $maxLength < $minLength) {
-            throw InvalidResponseSchemaException::unsupported();
+        if ($minLength < 0) {
+            throw InvalidResponseSchemaException::negativeLength();
+        }
+        if ($maxLength < $minLength) {
+            throw InvalidResponseSchemaException::emptyRange();
         }
     }
 

@@ -48,7 +48,7 @@ final readonly class StructuredValue
         $fields = [];
         foreach (array_keys($value->members) as $name) {
             if (!\is_string($name)) {
-                throw InvalidStructuredResponseException::rejected();
+                throw InvalidStructuredResponseException::notDescribable();
             }
             $fields[$name] = self::copyRootMember($value->members[$name]);
         }
@@ -61,7 +61,7 @@ final readonly class StructuredValue
         return match (true) {
             $member instanceof JsonObject => self::copy($member),
             \is_int($member), \is_string($member) => $member,
-            default => throw InvalidStructuredResponseException::rejected(),
+            default => throw InvalidStructuredResponseException::notDescribable(),
         };
     }
 
@@ -71,7 +71,7 @@ final readonly class StructuredValue
         $fields = [];
         foreach ($names as $index => $name) {
             if (!\is_string($name)) {
-                throw InvalidStructuredResponseException::rejected();
+                throw InvalidStructuredResponseException::notDescribable();
             }
             if ($value->members[$name] instanceof JsonObject) {
                 return self::copyTree(value: $value, names: $names, index: $index, fields: $fields);
@@ -94,17 +94,20 @@ final readonly class StructuredValue
         $parents = [];
         $members = $value->members;
 
-        while (isset($names[$index]) || [] !== $parents) {
+        while (true) {
             $name = $names[$index] ?? null;
             if (null === $name) {
                 $copy = new self($fields);
-                [$members, $names, $index, $fields, $key] = array_pop($parents)
-                    ?? throw InvalidStructuredResponseException::rejected();
+                $parent = array_pop($parents);
+                if (null === $parent) {
+                    return $copy;
+                }
+                [$members, $names, $index, $fields, $key] = $parent;
                 $fields[$key] = $copy;
                 continue;
             }
             if (!\is_string($name)) {
-                throw InvalidStructuredResponseException::rejected();
+                throw InvalidStructuredResponseException::notDescribable();
             }
             ++$index;
             if ($members[$name] instanceof JsonObject) {
@@ -118,15 +121,13 @@ final readonly class StructuredValue
             }
             $fields[$name] = self::copyScalar($members[$name]);
         }
-
-        return new self($fields);
     }
 
     private static function checkChildDepth(int $suspendedParents): void
     {
         // The root and current object occupy two levels before a child is opened.
         if ($suspendedParents + 2 >= ResponsePolicy::MAX_DEPTH) {
-            throw InvalidStructuredResponseException::rejected();
+            throw InvalidStructuredResponseException::tooDeep();
         }
     }
 
@@ -134,7 +135,7 @@ final readonly class StructuredValue
     {
         return match (true) {
             \is_int($member), \is_string($member) => $member,
-            default => throw InvalidStructuredResponseException::rejected(),
+            default => throw InvalidStructuredResponseException::notDescribable(),
         };
     }
 }

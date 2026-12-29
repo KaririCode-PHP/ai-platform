@@ -12,6 +12,7 @@ use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
 use KaririCode\AI\Platform\ValueObject\StringSchema;
 use KaririCode\Exception\ErrorCodeTable;
 use KaririCode\Serializer\ValueObject\JsonObject;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -27,26 +28,34 @@ final class SchemaDefinitionTest extends TestCase
         self::assertSame(5799, PlatformCode::block()->last);
     }
 
+    /** @param \Closure(): object $definition */
     #[Test]
-    public function reversedIntegerBoundsCannotBeConstructed(): void
+    #[DataProvider('brokenDefinitions')]
+    public function aDefinitionIsRefusedWithTheRuleThatItBreaks(\Closure $definition, string $rule): void
     {
-        $this->expectException(InvalidResponseSchemaException::class);
-        $this->expectExceptionCode(5701);
-        new IntegerSchema(minimum: 2, maximum: 1);
+        try {
+            $definition();
+            self::fail('The definition was accepted.');
+        } catch (InvalidResponseSchemaException $refused) {
+            self::assertSame('[AIP_5701] ' . $rule, $refused->getMessage());
+            self::assertSame(PlatformCode::InvalidResponseSchema, $refused->errorCode);
+        }
     }
 
-    #[Test]
-    public function reversedStringBoundsCannotBeConstructed(): void
+    /** @return iterable<string, array{\Closure(): object, string}> */
+    public static function brokenDefinitions(): iterable
     {
-        $this->expectException(InvalidResponseSchemaException::class);
-        new StringSchema(minLength: 2, maxLength: 1);
-    }
-
-    #[Test]
-    public function negativeStringMinimumCannotBeConstructed(): void
-    {
-        $this->expectException(InvalidResponseSchemaException::class);
-        new StringSchema(minLength: -1, maxLength: 1);
+        $text = new StringSchema(0, 1);
+        $range = 'The smallest value of a field is above its largest one.';
+        yield 'an integer with its limits in reverse' => [static fn(): object => new IntegerSchema(minimum: 2, maximum: 1), $range];
+        yield 'a text with its limits in reverse' => [static fn(): object => new StringSchema(minLength: 2, maxLength: 1), $range];
+        yield 'a text shorter than nothing' => [static fn(): object => new StringSchema(minLength: -1, maxLength: 1), 'The smallest length of a text is negative.'];
+        $name = 'The name of a field is empty, a number or not UTF-8 text.';
+        yield 'an empty name' => [static fn(): object => new ObjectSchema(['' => $text]), $name];
+        yield 'a list' => [static fn(): object => new ObjectSchema([$text]), $name];
+        yield 'a name that PHP turns into a number' => [static fn(): object => new ObjectSchema(['7' => $text]), $name];
+        yield 'a name that is not UTF-8' => [static fn(): object => new ObjectSchema(["\xFF" => $text]), $name];
+        yield 'another type' => [static fn(): object => new ObjectSchema(['field' => true]), 'A field is neither an ObjectSchema nor a StringSchema nor an IntegerSchema.'];
     }
 
     #[Test]
@@ -105,34 +114,6 @@ final class SchemaDefinitionTest extends TestCase
         self::assertFalse($schema->accepts([]));
     }
 
-    #[Test]
-    public function emptyNameCannotBeConstructed(): void
-    {
-        $this->expectException(InvalidResponseSchemaException::class);
-        new ObjectSchema(['' => new StringSchema(0, 1)]);
-    }
-
-    #[Test]
-    public function numericFieldNameCannotBeConstructed(): void
-    {
-        $this->expectException(InvalidResponseSchemaException::class);
-        new ObjectSchema([0 => new IntegerSchema(0, 1)]);
-    }
-
-    #[Test]
-    public function invalidUtf8FieldNameCannotBeConstructed(): void
-    {
-        $this->expectException(InvalidResponseSchemaException::class);
-        new ObjectSchema(["\xFF" => new StringSchema(0, 1)]);
-    }
-
-    #[Test]
-    public function arbitrarySchemaCannotBeConstructed(): void
-    {
-        $this->expectException(InvalidResponseSchemaException::class);
-        new ObjectSchema(['field' => true]);
-    }
-
     /** No policy admits an answer that is deeper, so nobody could ever fulfil such a schema. */
     #[Test]
     public function aSchemaIsNotDeeperThanAnAnswerMayBe(): void
@@ -144,6 +125,7 @@ final class SchemaDefinitionTest extends TestCase
         self::assertSame(ResponsePolicy::MAX_DEPTH, $schema->depth());
 
         $this->expectException(InvalidResponseSchemaException::class);
+        $this->expectExceptionMessage('[AIP_5701] The response schema has more than 512 levels.');
         new ObjectSchema(['child' => $schema]);
     }
 

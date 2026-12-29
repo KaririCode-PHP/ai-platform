@@ -54,10 +54,10 @@ final readonly class ObjectSchema
         $depth = 1;
         foreach ($fields as $name => $field) {
             if (!\is_string($name) || '' === $name || !mb_check_encoding($name, 'UTF-8')) {
-                throw InvalidResponseSchemaException::unsupported();
+                throw InvalidResponseSchemaException::unnamedField();
             }
             if (!$field instanceof self && !$field instanceof StringSchema && !$field instanceof IntegerSchema) {
-                throw InvalidResponseSchemaException::unsupported();
+                throw InvalidResponseSchemaException::unknownFieldType();
             }
             $copy[$name] = $field;
             if ($field instanceof self) {
@@ -65,7 +65,7 @@ final readonly class ObjectSchema
             }
         }
         if ($depth > ResponsePolicy::MAX_DEPTH) {
-            throw InvalidResponseSchemaException::unsupported();
+            throw InvalidResponseSchemaException::tooDeep();
         }
 
         $this->fields = $copy;

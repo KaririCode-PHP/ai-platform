@@ -24,11 +24,11 @@ final readonly class StructuredResponseDecoder
         try {
             $value = StrictJsonReader::read(json: $json, depth: $depth);
         } catch (MalformedPayloadException) {
-            throw InvalidStructuredResponseException::rejected();
+            throw InvalidStructuredResponseException::notStrictJson();
         }
 
         if (!$value instanceof JsonObject || !$schema->accepts($value)) {
-            throw InvalidStructuredResponseException::rejected();
+            throw InvalidStructuredResponseException::outsideTheSchema();
         }
 
         return $value;

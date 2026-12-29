@@ -44,6 +44,7 @@ final class BoundedChatModelTest extends TestCase
             $this->expectException(InvalidStructuredResponseException::class);
         } elseif ('semantic' === $gate) {
             $this->expectException(InvalidSemanticResponseException::class);
+            $this->expectExceptionMessage('[AIP_5703] The semantic rule of the application refused the answer of the model.');
         }
         $result = $model->chat(self::request());
         self::assertSame(ChatStatus::Succeeded, $result->status);
@@ -133,6 +134,7 @@ final class BoundedChatModelTest extends TestCase
         $rule->expects(self::never())->method('accepts');
         $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 1);
         $this->expectException(InvalidResponseSchemaException::class);
+        $this->expectExceptionMessage('[AIP_5701] The response schema is deeper than the response policy admits.');
         (new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule))->chat(self::request());
     }
 
@@ -190,7 +192,7 @@ final class BoundedChatModelTest extends TestCase
             (new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: $rule))->chat(self::request());
             self::fail('Semantic failure was not refused.');
         } catch (InvalidSemanticResponseException $failure) {
-            self::assertSame('[AIP_5703] The model response violates a semantic invariant.', $failure->getMessage());
+            self::assertSame('[AIP_5703] The semantic rule of the application failed on the answer of the model.', $failure->getMessage());
             self::assertNull($failure->getPrevious());
         }
     }
@@ -209,25 +211,26 @@ final class BoundedChatModelTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidValues')]
-    public function directValueConstructionRefusesUntrustedTypes(JsonObject $input): void
+    public function directValueConstructionRefusesUntrustedTypes(JsonObject $input, string $rule = 'The answer of the model holds a value that no schema describes.'): void
     {
         $this->expectException(InvalidStructuredResponseException::class);
+        $this->expectExceptionMessage('[AIP_5700] ' . $rule);
         StructuredValue::fromDecoded($input);
     }
 
-    /** @return iterable<array{JsonObject}> */
+    /** @return iterable<string, array{0: JsonObject, 1?: string}> */
     public static function invalidValues(): iterable
     {
-        yield [new JsonObject([0 => 'not a supported field name'])];
-        yield [new JsonObject(['item' => new \stdClass()])];
-        yield [new JsonObject(['item' => []])];
-        yield [new JsonObject(['item' => 15.0])];
-        yield [new JsonObject(['item' => false])];
+        yield 'a number as a name' => [new JsonObject([0 => 'not a supported field name'])];
+        yield 'an object of PHP' => [new JsonObject(['item' => new \stdClass()])];
+        yield 'a list' => [new JsonObject(['item' => []])];
+        yield 'a fraction' => [new JsonObject(['item' => 15.0])];
+        yield 'true or false' => [new JsonObject(['item' => false])];
         $deep = new JsonObject();
         for ($i = 0; $i < ResponsePolicy::MAX_DEPTH; ++$i) {
             $deep = new JsonObject(['child' => $deep]);
         }
-        yield [$deep];
+        yield 'one level too many' => [$deep, 'The answer of the model has more than 512 levels.'];
     }
 
     #[Test]
@@ -298,23 +301,26 @@ final class BoundedChatModelTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidBounds')]
-    public function invalidHostPolicyIsRejected(string $provider, string $revision, int $bytes, int $depth): void
+    public function invalidHostPolicyIsRejected(string $provider, string $revision, int $bytes, int $depth, string $rule): void
     {
         $this->expectException(InvalidResponsePolicyException::class);
         $this->expectExceptionCode(5704);
-        $this->expectExceptionMessage('[AIP_5704] The response policy is invalid.');
+        $this->expectExceptionMessage('[AIP_5704] ' . $rule);
         new ResponsePolicy(provider: $provider, revision: $revision, maxBytes: $bytes, maxDepth: $depth);
     }
 
-    /** @return iterable<array{string, string, int, int}> */
+    /** @return iterable<string, array{string, string, int, int, string}> */
     public static function invalidBounds(): iterable
     {
-        yield ['', 'fixed-1', 256, 8];
-        yield ['synthetic', '', 256, 8];
-        yield ['synthetic', 'fixed-1', 0, 8];
-        yield ['synthetic', 'fixed-1', 256, 0];
-        yield ['synthetic', 'fixed-1', 1_048_577, 8];
-        yield ['synthetic', 'fixed-1', 256, 513];
+        $names = 'The response policy names no provider or no revision.';
+        $bytes = 'maxBytes is not from 1 to 1048576.';
+        $depth = 'maxDepth is not from 1 to 512.';
+        yield 'no provider' => ['', 'fixed-1', 256, 8, $names];
+        yield 'no revision' => ['synthetic', '', 256, 8, $names];
+        yield 'no byte' => ['synthetic', 'fixed-1', 0, 8, $bytes];
+        yield 'no level' => ['synthetic', 'fixed-1', 256, 0, $depth];
+        yield 'one byte too many' => ['synthetic', 'fixed-1', 1_048_577, 8, $bytes];
+        yield 'one level too many' => ['synthetic', 'fixed-1', 256, 513, $depth];
     }
 
     private static function bookSemanticRule(StructuredValue $value): bool

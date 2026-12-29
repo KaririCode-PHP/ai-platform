@@ -55,9 +55,14 @@ final readonly class ResponsePolicy
         int $maxBytes,
         int $maxDepth,
     ) {
-        if ('' === $provider || '' === $revision || $maxBytes < 1 || $maxBytes > self::MAX_BYTES
-            || $maxDepth < 1 || $maxDepth > self::MAX_DEPTH) {
-            throw InvalidResponsePolicyException::invalid();
+        if ('' === $provider || '' === $revision) {
+            throw InvalidResponsePolicyException::unnamedProvider();
+        }
+        if ($maxBytes < 1 || $maxBytes > self::MAX_BYTES) {
+            throw InvalidResponsePolicyException::bytesOutOfRange();
+        }
+        if ($maxDepth < 1 || $maxDepth > self::MAX_DEPTH) {
+            throw InvalidResponsePolicyException::depthOutOfRange();
         }
 
         $this->maxBytes = $maxBytes;

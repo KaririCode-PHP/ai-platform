@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Exception;
 
+use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
 use KaririCode\Exception\ConfigurationException;
 
 /**
- * Fixed failure; untrusted content and dependency diagnostics are not retained.
+ * A response policy that cannot protect the application. It is a mistake of the set-up.
  *
  * Preconditions: none.
  *
@@ -36,13 +37,23 @@ use KaririCode\Exception\ConfigurationException;
  */
 final class InvalidResponsePolicyException extends ConfigurationException
 {
-    private function __construct()
+    private function __construct(string $message)
     {
-        parent::__construct(errorCode: PlatformCode::InvalidResponsePolicy, message: 'The response policy is invalid.');
+        parent::__construct(errorCode: PlatformCode::InvalidResponsePolicy, message: $message);
     }
 
-    public static function invalid(): self
+    public static function unnamedProvider(): self
     {
-        return new self();
+        return new self('The response policy names no provider or no revision.');
+    }
+
+    public static function bytesOutOfRange(): self
+    {
+        return new self('maxBytes is not from 1 to ' . ResponsePolicy::MAX_BYTES . '.');
+    }
+
+    public static function depthOutOfRange(): self
+    {
+        return new self('maxDepth is not from 1 to ' . ResponsePolicy::MAX_DEPTH . '.');
     }
 }

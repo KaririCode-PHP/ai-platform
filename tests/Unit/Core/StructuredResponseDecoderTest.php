@@ -12,10 +12,36 @@ use KaririCode\AI\Platform\ValueObject\StringSchema;
 use KaririCode\Contract\Exception\Runtime;
 use KaririCode\Serializer\ValueObject\JsonObject;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class StructuredResponseDecoderTest extends TestCase
 {
+    private const string NOT_JSON = '[AIP_5700] The answer of the model is not one strict JSON value.';
+    private const string NOT_THE_SCHEMA = '[AIP_5700] The answer of the model does not fit the schema of the request.';
+
+    #[Test]
+    #[DataProvider('brokenRules')]
+    public function aFailureNamesTheRuleThatTheAnswerBreaks(string $body, string $message): void
+    {
+        $this->expectException(InvalidStructuredResponseException::class);
+        $this->expectExceptionMessage($message);
+
+        (new StructuredResponseDecoder())->decode(json: $body, schema: new ObjectSchema(['invoice' => new IntegerSchema(1, 999)]), depth: 2);
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function brokenRules(): iterable
+    {
+        yield 'text around the answer' => ['The answer is {"invoice":42}', self::NOT_JSON];
+        yield 'a name twice' => ['{"invoice":42,"invoice":43}', self::NOT_JSON];
+        yield 'cut off' => ['{"invoice":4', self::NOT_JSON];
+        yield 'deeper than allowed' => ['{"invoice":[[42]]}', self::NOT_JSON];
+        yield 'another type' => ['{"invoice":"42"}', self::NOT_THE_SCHEMA];
+        yield 'another name' => ['{"bill":42}', self::NOT_THE_SCHEMA];
+        yield 'no object' => ['42', self::NOT_THE_SCHEMA];
+    }
+
     #[DataProvider('vectors')]
     public function testStrictSchemaMatchesIndependentVectors(string $body, string $gate): void
     {
@@ -33,7 +59,7 @@ final class StructuredResponseDecoderTest extends TestCase
             } catch (Runtime $failure) {
                 self::assertInstanceOf(InvalidStructuredResponseException::class, $failure);
                 self::assertSame(5700, $failure->getCode());
-                self::assertSame('[AIP_5700] The model response violates the structured response schema.', $failure->getMessage());
+                self::assertContains($failure->getMessage(), [self::NOT_JSON, self::NOT_THE_SCHEMA]);
                 self::assertNull($failure->getPrevious());
             }
 

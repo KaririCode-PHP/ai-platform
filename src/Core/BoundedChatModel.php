@@ -94,7 +94,7 @@ final readonly class BoundedChatModel implements ChatModel
             return ChatResult::unsupported();
         }
         if ($request->schema->depth() > $this->policy->maxDepth) {
-            throw InvalidResponseSchemaException::unsupported();
+            throw InvalidResponseSchemaException::deeperThanThePolicy();
         }
         $response = $this->dispatch($request);
         if (!$this->policy->admits($response)) {
@@ -131,7 +131,7 @@ final readonly class BoundedChatModel implements ChatModel
         $decoded = $this->decoder->decode(json: $response->body, schema: $request->schema, depth: $this->policy->maxDepth);
         $value = StructuredValue::fromDecoded($decoded);
         if (!$this->semanticAcceptance($value)) {
-            throw InvalidSemanticResponseException::rejected();
+            throw InvalidSemanticResponseException::refused();
         }
 
         return ChatResult::completed($value);
@@ -142,7 +142,7 @@ final readonly class BoundedChatModel implements ChatModel
         try {
             return $this->semantics->accepts($value);
         } catch (\Throwable) {
-            throw InvalidSemanticResponseException::rejected();
+            throw InvalidSemanticResponseException::ruleFailed();
         }
     }
 }

@@ -38,7 +38,7 @@ final readonly class IntegerSchema
         public int $maximum,
     ) {
         if ($maximum < $minimum) {
-            throw InvalidResponseSchemaException::unsupported();
+            throw InvalidResponseSchemaException::emptyRange();
         }
     }
 

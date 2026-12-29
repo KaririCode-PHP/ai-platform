@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Exception;
 
+use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
 use KaririCode\Exception\RuntimeException;
 
 /**
- * A dependency returned malformed or schema-invalid output. Neither its
- * text nor the parser's diagnostic is retained (ADR-004, R08, Spec §8.4).
+ * The answer of the model is not what the request asked for. It does not become a value.
+ *
+ * The message says which rule the answer broke. It repeats neither the answer nor what the JSON reader said about it.
  *
  * Preconditions: none.
  *
@@ -70,16 +72,31 @@ use KaririCode\Exception\RuntimeException;
  */
 final class InvalidStructuredResponseException extends RuntimeException
 {
-    private function __construct()
+    private function __construct(string $message)
     {
-        parent::__construct(
-            errorCode: PlatformCode::InvalidStructuredResponse,
-            message: 'The model response violates the structured response schema.',
-        );
+        parent::__construct(errorCode: PlatformCode::InvalidStructuredResponse, message: $message);
     }
 
-    public static function rejected(): self
+    /** Not JSON, more than one value, a name twice in one object, or deeper than the response policy admits. */
+    public static function notStrictJson(): self
     {
-        return new self();
+        return new self('The answer of the model is not one strict JSON value.');
+    }
+
+    /** A field too many or missing, another type, or a value outside of its limits. Nothing is converted. */
+    public static function outsideTheSchema(): self
+    {
+        return new self('The answer of the model does not fit the schema of the request.');
+    }
+
+    /** A list, a fraction, true, false, null, or a name that is a number. */
+    public static function notDescribable(): self
+    {
+        return new self('The answer of the model holds a value that no schema describes.');
+    }
+
+    public static function tooDeep(): self
+    {
+        return new self('The answer of the model has more than ' . ResponsePolicy::MAX_DEPTH . ' levels.');
     }
 }
