@@ -1,4 +1,8 @@
-name: AI Platform development checks
+# The gates of the KaririCode Specification 4.11.0 (§13.3, §24, §29.1), run with the official DevKit, and the proof of
+# the budget on every database that the library names. Pinned are: the actions by commit SHA, the databases by the
+# digest of their image, the tools of the gates in devkit.php, and kcode by its signed tag, source commit, SHA-256 and
+# attestation.
+name: CI
 
 on:
   push:
@@ -9,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: p1-development-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -22,8 +26,8 @@ env:
   KCODE_SHA256: '27d68088e0d467b7c1f2a3349dab10608198415d88ef086192c7b56169a1bc9a'
 
 jobs:
-  draft:
-    name: P1 and P2 development checks (PHP ${{ matrix.php }})
+  gates:
+    name: Gates (PHP ${{ matrix.php }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
@@ -38,9 +42,9 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: xdebug
-          extensions: pdo_pgsql, pdo_sqlite, pdo_mysql, pcntl
+          extensions: openssl, pcntl, pdo_mysql, pdo_pgsql, pdo_sqlite, posix, sodium
           tools: composer:2.11.4
-      - name: Validate manifest and audit the lock
+      - name: Validate the manifest, install the locked runtime and audit it
         run: |
           composer validate --strict
           composer install --no-interaction --no-plugins --no-scripts
@@ -49,7 +53,7 @@ jobs:
         env:
           DEVKIT_TAG_TOKEN: ${{ github.token }}
         run: bash tools/ci/install-admitted-devkit.sh
-      - name: Execute the official DevKit development gates
+      - name: The gates of the official DevKit
         run: |
           kcode --no-docker init
           composer audit --locked --working-dir=.kcode --abandoned=fail --no-plugins --no-scripts
@@ -64,11 +68,11 @@ jobs:
           kcode --no-docker complexity src
           kcode --no-docker perf:audit
           kcode --no-docker run infection --threads=2 --only-covering-test-cases --no-progress --show-mutations=30
-          # Report source locations even for mutants that errored or timed out.
+          # Name the source lines of the mutants, also of those that ended in an error or a timeout.
           if test -f build/infection/infection.log; then
             awk '/src\/.*\.php:[0-9]+/ && ++n <= 120 { print substr($0,1,240) }' build/infection/infection.log
           fi
-          kcode --no-docker sbom "$RUNNER_TEMP/p1.cdx.json"
+          kcode --no-docker sbom "$RUNNER_TEMP/sbom.cdx.json"
       - name: The configuration of the specification, without the two levels that a maintainer has to approve
         run: |
           if kcode --no-docker spec:check --json > "$RUNNER_TEMP/spec-check.json"; then
@@ -77,21 +81,19 @@ jobs:
           fi
           jq -e '[.checks[] | select(.status != "passed") | .check]
             == ["extra.kariricode.arfa.level", "extra.kariricode.asvs.level"]' "$RUNNER_TEMP/spec-check.json"
-      - name: Verify instruction baseline on its recorded PHP build
+      - name: The instruction baseline, on the PHP version that it was recorded on
         if: matrix.php == '8.4.29'
         run: |
           sudo apt-get update
           sudo apt-get install -y valgrind
           kcode --no-docker perf:cachegrind --json
-      - name: Validate independent oracle (not full runtime admission)
+      - name: The shared fixtures, read by a second program without PHP
         run: |
           python3 -m venv "$RUNNER_TEMP/schema-venv"
           source "$RUNNER_TEMP/schema-venv/bin/activate"
           python -m pip install --disable-pip-version-check --no-deps -r tools/requirements.txt
           python -m pip check
-          python tools/validate-schemas.py
-          python tools/verify-p1-fixtures.py
-          python tools/generate-p1-corpus.py --check
+          composer fixtures-check
       - name: The budget on SQLite
         run: php tools/prove-budget.php sqlite
       - name: The budget on PostgreSQL 17
