@@ -96,65 +96,11 @@ final readonly class ObjectSchema
             return false;
         }
         foreach ($this->fields as $name => $field) {
-            if (!\array_key_exists($name, $value->members)) {
-                return false;
-            }
-            if ($field instanceof self
-                ? !$field->acceptsChild($value->members[$name])
-                : !$field->accepts($value->members[$name])) {
+            if (!\array_key_exists($name, $value->members) || !$field->accepts($value->members[$name])) {
                 return false;
             }
         }
 
         return true;
-    }
-
-    private function acceptsChild(mixed $value): bool
-    {
-        if (!$value instanceof JsonObject || \count($value->members) !== \count($this->fields)) {
-            return false;
-        }
-        if (1 !== $this->depth) {
-            return $this->acceptsObject($value);
-        }
-        foreach ($this->fields as $name => $field) {
-            if (!\array_key_exists($name, $value->members) || $field instanceof self || !$field->accepts($value->members[$name])) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /** Keeps the levels in a list of its own, so that 512 of them are not 512 calls inside of each other. */
-    private function acceptsObject(JsonObject $value): bool
-    {
-        /** @var list<array{ObjectSchema,mixed}> $pending */
-        $pending = [[$this, $value]];
-        while ([] !== $pending) {
-            $frame = array_pop($pending);
-            $schema = $frame[0];
-            $object = $schema->matchingObject($frame[1]);
-            if (null === $object) {
-                return false;
-            }
-            foreach ($schema->fields as $name => $field) {
-                if ($field instanceof self) {
-                    $pending[] = [$field, $object->members[$name] ?? null];
-                } elseif (!$field->accepts($object->members[$name] ?? null)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    /** The value, if it is an object with as many members as this schema has fields. */
-    private function matchingObject(mixed $value): ?JsonObject
-    {
-        return $value instanceof JsonObject && \count($value->members) === \count($this->fields)
-            ? $value
-            : null;
     }
 }
