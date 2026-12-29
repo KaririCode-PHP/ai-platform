@@ -59,7 +59,7 @@ You give a prompt and a closed schema. The answer passes four gates, in this ord
 | reach a remote or a local model | `ChatCompletionsProvider` | [ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md) |
 | refuse an answer that is well formed and still wrong | `SemanticRule` | [Usage](#usage) |
 | stop a tenant from spending more than its limit | `GovernedInferenceExecutor` with a `BudgetStore` | [Guide](docs/how-to/govern-a-model-call.md) |
-| settle a call whose bill comes later | your `ChargeAuthority`, or a signed charge | [Guide](docs/how-to/govern-a-model-call.md), [ADR-006](docs/adr/ADR-006-governed-inference-execution.md) |
+| settle a call whose bill comes later | your `ChargeAuthority`, or a signed charge | [Guide](docs/how-to/run-the-budget.md) |
 
 **Boundaries.** The library decides whether an answer is usable, never whether an action is allowed. An answer that
 proposes a refund is data; your authorization decides about the refund. You name the tenant, the prices and the
@@ -84,12 +84,12 @@ approvals, use [`kariricode/ai-agent`](https://github.com/KaririCode-PHP/ai-agen
 - **One attempt at a time.** While the cost of a call is unknown, the same question is not asked again, even when a
   queue delivers the message twice. A reservation is good for one question, and another one is refused.
   [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md)
-- **An unknown cost stays reserved.** After a timeout the ceiling is held. Nothing turns it into zero.
-  [ADR-006](docs/adr/ADR-006-governed-inference-execution.md)
+- **An unknown cost stays reserved.** After a timeout the ceiling is held. Nothing turns it into zero. A process that
+  died leaves a reservation that a job can find. [Guide](docs/how-to/run-the-budget.md#end-the-calls-of-a-process-that-died)
 - **The answer waits for its cost.** You get it when the charge is confirmed. Until then you hold an object that
   shows nothing of it, and asking again calls no model. [Guide](docs/how-to/govern-a-model-call.md)
 - **Signed charges.** Your billing process signs what a call cost with Ed25519. The library checks the signature and
-  the reservation that it belongs to. [ADR-006](docs/adr/ADR-006-governed-inference-execution.md)
+  the reservation that it belongs to. [Guide](docs/how-to/run-the-budget.md#book-the-bills)
 - **PostgreSQL, MySQL, MariaDB and SQLite** through
   [`kariricode/database`](https://github.com/KaririCode-PHP/database), with the tables in
   [`resources/database/`](resources/database).
@@ -285,6 +285,7 @@ python3 tools/verify-p1-fixtures.py
 ## Documentation
 
 - [Govern the cost of a model call](docs/how-to/govern-a-model-call.md): from the reservation to the bill.
+- [Run the budget](docs/how-to/run-the-budget.md): accounts, bills that come later, and calls of a process that died.
 - [KC-AI-010](docs/spec/KC-AI-010.md): what the library must do, and the tests that show it.
 - [ADR-004](docs/adr/ADR-004-p1-bounded-chat.md): the chat boundary.
 - [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md): reservations and attempts.

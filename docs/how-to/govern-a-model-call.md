@@ -1,8 +1,8 @@
 # Govern the cost of a model call
 
 This guide takes one question from the reservation of its cost to the bill. You need `kariricode/database` and one of
-its four databases. The example uses SQLite in memory and a provider that answers from memory, so it runs without a
-server, a model or a key.
+its four databases. The examples run without a server, a model or a key. [Run the budget](run-the-budget.md) shows the
+work behind the calls: the accounts, the bills that come later, and the calls of a process that died.
 
 ## The whole way
 
@@ -104,6 +104,124 @@ echo $governed->result?->value?->fields['status'], "\n";
 
 It prints `unpaid`.
 
+## Ask a real model
+
+`ChatCompletionsProvider` asks every server that answers in the Chat Completions format. It needs
+`kariricode/service-client`. Build the `$model` of the example above like this:
+
+```php
+<?php
+
+use KaririCode\AI\Platform\Contract\SemanticRule;
+use KaririCode\AI\Platform\Core\BoundedChatModel;
+use KaririCode\AI\Platform\Integration\ServiceClient\ChatCompletionsEndpoint;
+use KaririCode\AI\Platform\Integration\ServiceClient\ChatCompletionsProvider;
+use KaririCode\AI\Platform\ValueObject\OutputLimit;
+use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
+use KaririCode\AI\Platform\ValueObject\StructuredValue;
+
+$rule = new class implements SemanticRule {
+    public function accepts(StructuredValue $value): bool
+    {
+        return in_array($value->fields['status'], ['paid', 'unpaid', 'unknown'], true);
+    }
+};
+
+// A model on your own computer needs no key: new ChatCompletionsEndpoint('http://127.0.0.1:11434/v1')
+$endpoint = new ChatCompletionsEndpoint('https://models.example/v1', key: 'demo-key');
+$model = new BoundedChatModel(
+    provider: new ChatCompletionsProvider(
+        client: $endpoint->client(),
+        model: 'small:7b',
+        limit: OutputLimit::maxTokens(512),
+        timeoutSeconds: 60.0,
+    ),
+    policy: new ResponsePolicy(ChatCompletionsProvider::NAME, 'small:7b', maxBytes: 4_096, maxDepth: 8),
+    semantics: $rule,
+);
+```
+
+- The name of the model is there twice. The provider asks for it, and the policy says which name has to come back. Some
+  servers answer with a longer one, for example with a date. Look at `model` in a response of your server, and write
+  that name into the policy.
+- A call that reaches the timeout holds its ceiling, because the provider may have worked and may bill it. Take the
+  longest time that a good answer needs.
+- Try a new server with `$model->chat($request)` first. It needs no account, so a wrong address holds no ceiling.
+
+## Compute the ceiling
+
+The ceiling is the most that one call can cost: every token that goes in, and every token that the output limit allows.
+A price of 0.60 dollars for a million tokens is 0.60 micro-dollars for one token.
+
+```php
+<?php
+
+$tokensIn = 2_000;   // the most that the prompt, the system text and the schema can have
+$tokensOut = 512;    // OutputLimit::maxTokens(512)
+
+// 0.15 dollars for a million tokens in, 0.60 dollars for a million tokens out
+$ceiling = (int) ceil($tokensIn * 0.15 + $tokensOut * 0.60);
+
+assert($ceiling === 608);
+```
+
+- You do not need an exact count of the input. With the usual tokenizers a token is at least one byte of the text, so
+  the length in bytes is an upper bound. Add a few hundred for what the server puts around your texts. After some calls
+  `$governed->result->inputTokens` shows how many there really are.
+- Count everything that your provider bills, also what a model writes before its answer.
+- Round up. A charge above the ceiling is booked as it is, and the account takes no new call until a person has
+  [opened it again](run-the-budget.md#open-and-change-an-account).
+
+## Choose who confirms a cost
+
+Only you know who can prove what a call cost. The executor asks your `ChargeAuthority`:
+
+| Your model | The authority confirms | What the account limits |
+|---|---|---|
+| runs on a computer of your own | zero, at once | nothing. One question still has one open attempt |
+| is paid, and nobody can tell what one call cost | the whole ceiling, at once | the sum of the ceilings |
+| is paid, and your billing process finds the cost of each call | what the signed receipt says, later | the sum of the bills |
+
+The first two are a few lines of your own. With them the answer comes out of `execute()` at once:
+
+```php
+<?php
+
+use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\BudgetScope;
+use KaririCode\AI\Platform\ValueObject\Reservation;
+use KaririCode\AI\Platform\ValueObject\ReservationKey;
+
+$free = new class implements ChargeAuthority {
+    public function confirmed(Reservation $reservation): BudgetEntry
+    {
+        return BudgetEntry::commit($reservation, 0);
+    }
+};
+$wholeCeiling = new class implements ChargeAuthority {
+    public function confirmed(Reservation $reservation): BudgetEntry
+    {
+        return BudgetEntry::commit($reservation, $reservation->ceiling);
+    }
+};
+
+$reservation = new Reservation(
+    scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
+    key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'attempt-1'),
+    ceiling: 5_000,
+);
+
+assert($free->confirmed($reservation)->actual === 0);
+assert($wholeCeiling->confirmed($reservation)->actual === 5_000);
+```
+
+Without a record of the call, never confirm less than the ceiling. A cost that you compute from tokens is an estimate,
+and it frees money that may be spent.
+
+The third one is `DatabaseChargeAuthority`. [Run the budget](run-the-budget.md#book-the-bills) shows it together with
+the billing process.
+
 ## Choose the identifiers
 
 A reservation needs three names:
@@ -134,8 +252,10 @@ request of a user.
 
 `execute()` throws `BudgetStorageException` when the database fails at the reservation. No model was called. You can
 make the same call again: it goes on, or it answers `Replay`, because the database had stored the reservation before it
-failed. In that case nobody makes the call, and the ceiling stays reserved until evidence says that nothing was
-charged. The library does not decide that alone, since it cannot know which of its processes has made the call.
+failed. In that case nobody makes the call, and the ceiling stays reserved until evidence says that nothing was charged.
+The library does not decide that alone, since it cannot know which of its processes has made the call. A
+[job for the calls of a dead process](run-the-budget.md#end-the-calls-of-a-process-that-died) settles such a reservation
+too.
 
 The message of that exception is always the same. What the database said is in `getPrevious()`. Write it to your log,
 because it can name a tenant or a reservation, and give a client neither of them.
@@ -144,12 +264,12 @@ because it can name a tenant or a reservation, and give a client neither of them
 application, because a rollback would undo the reservation of a call that was made. End the transaction first, or give
 the store a connection of its own.
 
-`execute()` throws `CorruptRecordException` when a row of the budget cannot be right, for example after somebody
-changed it by hand. Calling again does not help. Look at the rows of this tenant.
+`execute()` throws `CorruptRecordException` when a row of the budget cannot be right, for example after somebody changed
+it by hand. Calling again does not help. Look at the rows of this tenant.
 
 ## Keep an answer
 
-A withheld answer lives in the memory of its process, and nothing writes it down. When the process ends before the
-bill arrives, the answer is gone. The reservation stays in the database and is settled as soon as evidence arrives,
-but the answer does not come back. If you cannot wait that long in one process, use an authority that confirms at
-once; [ADR-006](../adr/ADR-006-governed-inference-execution.md) says what it may confirm.
+A withheld answer lives in the memory of its process, and nothing writes it down. When the process ends before the bill
+arrives, the answer is gone. The reservation stays in the database and is settled as soon as evidence arrives, but the
+answer does not come back. If you cannot wait that long in one process, use an authority that
+[confirms at once](#choose-who-confirms-a-cost).

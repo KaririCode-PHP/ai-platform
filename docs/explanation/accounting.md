@@ -36,8 +36,9 @@ so a large amount cannot wrap around.
 ## Above the ceiling
 
 A provider can charge more than the ceiling, because the ceiling is an estimate of the application. The charge is
-stored as it is, and the account is blocked: it takes no new reservation until a person has looked at it. The calls
-that are already open can still be settled.
+stored as it is, and the account is blocked: it takes no new reservation until a person has looked at it and
+[opened it again](../how-to/run-the-budget.md#open-and-change-an-account). The calls that are already open can still be
+settled.
 
 The column `admission_spent` only decides about new reservations. If the sum of all charges does not fit into an
 integer of PHP, the column stays at the largest one and the account is blocked. An invoice is the sum of the single
