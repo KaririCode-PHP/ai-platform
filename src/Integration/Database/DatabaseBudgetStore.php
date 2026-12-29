@@ -16,9 +16,20 @@ use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Enum\ParameterType;
 
 /**
- * One dedicated writer connection per operation. The host binds the authenticated
- * tenant and verifies settlement evidence. Dispatch only after a new reservation
- * returns Apply. Never dispatch on replay or uncertain storage outcome.
+ * The budget store in PostgreSQL, MySQL, MariaDB or SQLite.
+ *
+ * Every write first locks the row of the account, so all processes that use one
+ * account queue up for a moment and none of them reads a stale balance.
+ *
+ * Preconditions: the tables of resources/database/budget.sql exist, the account
+ * of the tenant is in kc_ai_budget, and the connection writes to the primary
+ * server and has no open transaction.
+ *
+ * Thread-safety: safe between processes. One connection serves one process.
+ *
+ * Side effects: one short transaction for each method.
+ *
+ * References: KC-AI-010-R06, R09, R10; ADR-005, ADR-006.
  *
  * @internal
  */
@@ -28,17 +39,50 @@ final readonly class DatabaseBudgetStore implements BudgetStore
 
     /** @phpstan-impure */
     #[\Override]
-    public function apply(string $authenticatedTenant, #[\SensitiveParameter] BudgetEntry $next): BudgetDecision
+    public function reserve(string $authenticatedTenant, Reservation $reservation): BudgetDecision
     {
-        if ($authenticatedTenant !== $next->reservation->scope->tenant) {
+        return $this->apply($authenticatedTenant, BudgetEntry::reserve($reservation));
+    }
+
+    /** @phpstan-impure */
+    #[\Override]
+    public function hold(string $authenticatedTenant, Reservation $reservation): BudgetDecision
+    {
+        return $this->apply($authenticatedTenant, BudgetEntry::hold($reservation));
+    }
+
+    /** @phpstan-impure */
+    #[\Override]
+    public function settle(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): BudgetEntry|BudgetDecision
+    {
+        if (!$this->serves($authenticatedTenant, $reservation)) {
+            return BudgetDecision::Denied;
+        }
+
+        // The authority may read a file or call a service, so it is asked before the transaction.
+        $evidence = $authority->confirmed($reservation);
+        if (null === $evidence || !$evidence->isFinal() || !$evidence->reservation->matches($reservation)) {
+            return $this->standing($reservation);
+        }
+
+        $decision = $this->apply($authenticatedTenant, $evidence);
+
+        return BudgetDecision::Apply === $decision || BudgetDecision::Replay === $decision ? $evidence : $decision;
+    }
+
+    /** An open transaction of the caller could undo what the caller believes to be stored. */
+    private function serves(string $authenticatedTenant, Reservation $reservation): bool
+    {
+        return $authenticatedTenant === $reservation->scope->tenant && !$this->connection->isTransactionActive();
+    }
+
+    private function apply(string $authenticatedTenant, BudgetEntry $next): BudgetDecision
+    {
+        if (!$this->serves($authenticatedTenant, $next->reservation)) {
             return BudgetDecision::Denied;
         }
 
         try {
-            if ($this->connection->isTransactionActive()) {
-                return BudgetDecision::Denied;
-            }
-
             return self::confirmed($this->connection->transactional(
                 fn(Connection $writer): BudgetDecision => $this->locked($writer, $next),
             ));
@@ -47,25 +91,30 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         }
     }
 
-    /** Resolve an existing hold without dispatch or any external call inside the transaction. */
-    public function reconcile(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): BudgetDecision
+    /** What the account has now. It is read without the lock, because nothing is decided by it. */
+    private function standing(Reservation $reservation): BudgetEntry|BudgetDecision
     {
-        if ($authenticatedTenant !== $reservation->scope->tenant || $this->connection->isTransactionActive()) {
-            return BudgetDecision::Denied;
-        }
-
         try {
-            $entry = $authority->confirmed($reservation);
-            if (null === $entry || !$entry->isFinal() || !$reservation->matches($entry->reservation)) {
-                return BudgetDecision::Denied;
-            }
-
-            return self::confirmed($this->connection->transactional(
-                fn(Connection $writer): BudgetDecision => $this->locked(writer: $writer, next: $entry, heldOnly: true),
-            ));
+            $current = self::find($this->connection, $reservation);
         } catch (\Throwable) {
             throw BudgetStorageException::unconfirmed();
         }
+
+        if (null === $current) {
+            return BudgetDecision::Denied;
+        }
+
+        return $current->reservation->matches($reservation) ? $current : BudgetDecision::Conflict;
+    }
+
+    private static function find(Connection $connection, Reservation $reservation): ?BudgetEntry
+    {
+        $row = $connection->executeQuery(
+            'SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?',
+            [$reservation->scope->tenant, $reservation->key->id],
+        )->fetchAssociative();
+
+        return false === $row ? null : StoredBudget::entry($row);
     }
 
     private static function confirmed(mixed $result): BudgetDecision
@@ -73,10 +122,9 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         return $result instanceof BudgetDecision ? $result : throw BudgetStorageException::unconfirmed();
     }
 
-    private function locked(Connection $writer, BudgetEntry $next, bool $heldOnly = false): BudgetDecision
+    private function locked(Connection $writer, BudgetEntry $next): BudgetDecision
     {
-        $request = $next->reservation;
-        $tenant = $request->scope->tenant;
+        $tenant = $next->reservation->scope->tenant;
         // Serialize even the first insert across SQLite, PostgreSQL, MySQL, and MariaDB.
         // Do not reject count === 0 here: PdoMySqlDriver does not set PDO::MYSQL_ATTR_FOUND_ROWS,
         // so MySQL/MariaDB return 0 changed rows for a valid locked row. Confirm existence via SELECT.
@@ -89,14 +137,11 @@ final readonly class DatabaseBudgetStore implements BudgetStore
             return BudgetDecision::Denied;
         }
         $ledger = self::ledgerFromAccount($account);
-        $row = $writer->executeQuery('SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?', [$tenant, $request->key->id])->fetchAssociative();
-        if (false === $row && $this->attemptIsTaken($writer, $next)) {
+        $current = self::find($writer, $next->reservation);
+        if (null === $current && $this->attemptIsTaken($writer, $next)) {
             return BudgetDecision::Conflict;
         }
-        $current = false === $row ? null : StoredBudget::entry($row);
-        if ($heldOnly && $current?->state === BudgetState::Reserved) {
-            return BudgetDecision::Denied;
-        }
+
         $decision = $ledger->decide($next, $current);
         if (BudgetDecision::Apply === $decision) {
             if (!$this->invocationAdmits($writer, $next)) {

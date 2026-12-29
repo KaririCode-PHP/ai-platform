@@ -8,60 +8,46 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\Reservation;
 
 /**
- * Trusted host lookup independent of the dispatch callable.
+ * Says what one call really cost. The application writes this class, because only
+ * the application knows who can prove a cost.
  *
- * Return a final entry derived from authenticated provider evidence bound to
- * this exact reservation. Never reuse a receipt across attempts. Return null
- * for usage reports, calculated estimates or missing billing confirmation.
+ * The answer is a final entry for exactly this reservation: a charge of zero or
+ * more, or a release when it is proven that the provider charged nothing. The
+ * answer is null as long as nobody knows. A token count, an estimate, a timeout
+ * and a total for the whole day prove nothing about one call.
  *
- * Preconditions: the reservation was applied, and the evidence is bound to it
- * alone.
+ * Preconditions: the evidence belongs to this reservation and to no other one.
  *
  * Thread-safety: left to the implementation.
  *
- * Side effects: a lookup only; it changes no account.
+ * Side effects: none. It looks something up and changes nothing.
  *
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Budget\BudgetDecision;
  * use KaririCode\AI\Platform\Budget\BudgetEntry;
  * use KaririCode\AI\Platform\Budget\BudgetScope;
  * use KaririCode\AI\Platform\Budget\Reservation;
  * use KaririCode\AI\Platform\Budget\ReservationKey;
- * use KaririCode\AI\Platform\Contract\BudgetStore;
  * use KaririCode\AI\Platform\Contract\ChargeAuthority;
- * use KaririCode\AI\Platform\Governance\DispatchOutcome;
- * use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
- * use KaririCode\AI\Platform\Governance\SettlementStatus;
  *
- * // a real store locks the account and commits each call in its own transaction
- * $store = new class implements BudgetStore {
- *     public array $states = [];
- *     public function apply(string $authenticatedTenant, BudgetEntry $next): BudgetDecision
- *     {
- *         $this->states[] = $next->state;
- *         return BudgetDecision::Apply;
- *     }
- * };
- * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
- *     new ReservationKey('r-1', 'invoice-summary-42', 'attempt-1'), 5_000);
- * assert($reservation !== null);
+ * // the model runs on a machine of your own, so no call costs anything
  * $authority = new class implements ChargeAuthority {
  *     public function confirmed(Reservation $reservation): ?BudgetEntry
  *     {
- *         return BudgetEntry::commit($reservation, 1_200);   // read from the billing record
+ *         return BudgetEntry::commit($reservation, 0);
  *     }
  * };
+ * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
+ *     new ReservationKey('invoice-42-is-it-paid', 'invoice-42', 'attempt-1'), 5_000);
+ * assert($reservation !== null);
  *
- * $governed = (new GovernedInferenceExecutor($store, $authority))->execute('acme', $reservation,
- *     static fn (): DispatchOutcome => DispatchOutcome::rejectedWithKnownCharge(1_200));
- * assert($governed->status === SettlementStatus::CommittedRejected);
+ * assert($authority->confirmed($reservation)?->actual === 0);   // a charge of zero, not a missing one
  * ```
  *
  * References: KC-AI-010-R09; ADR-006.
  *
- * @api
+ * @experimental
  */
 interface ChargeAuthority
 {

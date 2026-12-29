@@ -10,11 +10,14 @@ use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class BudgetLedgerTest extends TestCase
 {
-    public function testOnlyExactNonnegativeMicrosAreAccepted(): void
+    #[Test]
+    public function onlyExactNonnegativeMicrosAreAccepted(): void
     {
         $reservation = self::reservation(ceiling: 0);
         foreach ([false, true, null, 1.0, 0.001, '0', -1] as $bad) {
@@ -27,7 +30,8 @@ final class BudgetLedgerTest extends TestCase
         self::assertFalse($zero->requiresReconciliation());
     }
 
-    public function testIdentityBounds(): void
+    #[Test]
+    public function identityBounds(): void
     {
         foreach (['usd', 'US', 'EURO', "USD\n"] as $currency) {
             self::assertNull(Reservation::create(scope: new BudgetScope(tenant: 'a', currency: $currency, priceRevision: 'v1'), key: new ReservationKey(id: 'r', invocation: 'i', attempt: '1'), ceiling: 0));
@@ -42,7 +46,8 @@ final class BudgetLedgerTest extends TestCase
         self::assertSame(128, mb_strlen(self::reservation(id: str_repeat('é', 128))->key->id, 'UTF-8'));
     }
 
-    public function testAdmissionUsesRemainingHeadroomWithoutOverflow(): void
+    #[Test]
+    public function admissionUsesRemainingHeadroomWithoutOverflow(): void
     {
         $ledger = self::ledger(limit: PHP_INT_MAX, spent: PHP_INT_MAX - 60, reserved: 20);
         $next = BudgetEntry::reserve(self::reservation());
@@ -54,7 +59,8 @@ final class BudgetLedgerTest extends TestCase
         }
     }
 
-    public function testZeroCeilingAtExactHeadroomAndInvalidSnapshots(): void
+    #[Test]
+    public function zeroCeilingAtExactHeadroomAndInvalidSnapshots(): void
     {
         $zero = BudgetEntry::reserve(self::reservation(ceiling: 0));
         self::assertSame(BudgetDecision::Apply, self::ledger(limit: 0)->decide($zero, null));
@@ -65,7 +71,8 @@ final class BudgetLedgerTest extends TestCase
         self::assertSame(BudgetDecision::Denied, self::ledger(limit: PHP_INT_MAX, spent: PHP_INT_MAX, reserved: 1)->decide($zero, null));
     }
 
-    public function testReservationBindingIsStrictAndTenantScoped(): void
+    #[Test]
+    public function reservationBindingIsStrictAndTenantScoped(): void
     {
         $ledger = self::ledger();
         $current = BudgetEntry::reserve(self::reservation());
@@ -80,7 +87,8 @@ final class BudgetLedgerTest extends TestCase
         self::assertSame(BudgetDecision::Denied, $ledger->decide(BudgetEntry::reserve(self::reservation(price: 'v2')), null));
     }
 
-    public function testTransitionsRemainIdempotentAcrossPriceChangesAndBlocks(): void
+    #[Test]
+    public function transitionsRemainIdempotentAcrossPriceChangesAndBlocks(): void
     {
         $ledger = self::ledger(blocked: true);
         $old = self::reservation(price: 'old');
@@ -104,13 +112,25 @@ final class BudgetLedgerTest extends TestCase
         }
         foreach ([$hold, $release, $commit] as $next) {
             self::assertSame(BudgetDecision::Denied, $ledger->decide($next, null));
-            self::assertSame(BudgetDecision::Apply, $ledger->decide($next, $reserve));
         }
+        self::assertSame(BudgetDecision::Apply, $ledger->decide($hold, $reserve));
         self::assertSame(BudgetDecision::Apply, $ledger->decide($release, $hold));
         self::assertSame(BudgetDecision::Apply, $ledger->decide($overrun, $hold));
         self::assertSame(BudgetDecision::Conflict, $ledger->decide($overrun, $commit));
         self::assertSame(BudgetDecision::Conflict, $ledger->decide($commit, $release));
         self::assertSame(BudgetDecision::Conflict, $ledger->decide($hold, $commit));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function whileACallMayRunOnlyAChargeSettlesIt(): void
+    {
+        $r = self::reservation();
+        $charge = BudgetEntry::commit($r, 0);
+        self::assertNotNull($charge);
+
+        self::assertSame(BudgetDecision::Denied, self::ledger()->decide(BudgetEntry::release($r), BudgetEntry::reserve($r)));
+        self::assertSame(BudgetDecision::Apply, self::ledger()->decide($charge, BudgetEntry::reserve($r)));
     }
 
     private static function reservation(

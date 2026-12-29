@@ -30,9 +30,12 @@ final readonly class BudgetLedger
         if (null === $current) {
             return $this->admit($next);
         }
-        if (!$current->reservation->matches($request)) {
-            return BudgetDecision::Conflict;
-        }
+
+        return $current->reservation->matches($request) ? self::transition($current, $next) : BudgetDecision::Conflict;
+    }
+
+    private static function transition(BudgetEntry $current, BudgetEntry $next): BudgetDecision
+    {
         if (BudgetState::Reserved === $next->state) {
             return BudgetDecision::Replay;
         }
@@ -40,7 +43,12 @@ final readonly class BudgetLedger
             return $current->actual === $next->actual ? BudgetDecision::Replay : BudgetDecision::Conflict;
         }
 
-        return $current->isFinal() ? BudgetDecision::Conflict : BudgetDecision::Apply;
+        return match ($current->state) {
+            // While the call may still run, it can still cost money (ADR-006).
+            BudgetState::Reserved => BudgetState::Released === $next->state ? BudgetDecision::Denied : BudgetDecision::Apply,
+            BudgetState::HeldUnknown => BudgetDecision::Apply,
+            BudgetState::Committed, BudgetState::Released => BudgetDecision::Conflict,
+        };
     }
 
     private function admit(BudgetEntry $next): BudgetDecision

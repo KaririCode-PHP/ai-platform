@@ -17,10 +17,14 @@ settled by the prices that it started with.
 
 | State | Meaning | Next |
 |---|---|---|
-| `reserved` | The ceiling is set aside, and the call may be running | `held_unknown`, `committed`, `released` |
+| `reserved` | The ceiling is set aside, and the call may be running | `held_unknown`, `committed` |
 | `held_unknown` | The call is over or cut off, and nobody has confirmed its cost. The whole ceiling stays set aside | `committed`, `released` |
 | `committed` | The confirmed cost is stored, also when it is above the ceiling or zero | none |
 | `released` | It is confirmed that the provider charged nothing. The ceiling is free again | none |
+
+A confirmed charge settles a call at any time, also while it seems to be running: the process may have died after the
+provider answered. "Nothing was charged" is different. As long as the call may be running, it can still cost money, so
+the ceiling is only freed after the reservation was held.
 
 A new reservation fits when this holds inside one transaction, with the account locked:
 

@@ -6,10 +6,10 @@ namespace KaririCode\AI\Platform\Governance;
 
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Exception\BudgetStorageException;
 
 /**
  * Governed reserve -> dispatch -> settle composition kept outside BoundedChatModel (AI-003).
@@ -17,7 +17,7 @@ use KaririCode\AI\Platform\Contract\ChargeAuthority;
  * - Never holds a database transaction open during the external dispatch callable.
  * - Never invokes the provider when reservation returns Denied, Conflict, or Replay.
  * - Never emits a settled result unless settlement persistence returns Apply or Replay.
- * - Fails closed to Hold (never zero) on unknown charges, invalid costs, or exceptions.
+ * - Holds the reservation after the call, and lets the store settle it by the evidence of the authority.
  * - Propagates storage failures during settlement so the durable reservation remains
  *   reserved for reconciliation and cannot be dispatched a second time.
  *
@@ -34,24 +34,33 @@ use KaririCode\AI\Platform\Contract\ChargeAuthority;
  * use KaririCode\AI\Platform\Budget\BudgetDecision;
  * use KaririCode\AI\Platform\Budget\BudgetEntry;
  * use KaririCode\AI\Platform\Budget\BudgetScope;
- * use KaririCode\AI\Platform\Budget\BudgetState;
  * use KaririCode\AI\Platform\Budget\Reservation;
  * use KaririCode\AI\Platform\Budget\ReservationKey;
  * use KaririCode\AI\Platform\Contract\BudgetStore;
+ * use KaririCode\AI\Platform\Contract\ChargeAuthority;
  * use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
  * use KaririCode\AI\Platform\Governance\SettlementStatus;
  *
  * // a real store locks the account and commits each call in its own transaction
  * $store = new class implements BudgetStore {
- *     public array $states = [];
- *     public function apply(string $authenticatedTenant, BudgetEntry $next): BudgetDecision
+ *     public array $calls = [];
+ *     public function reserve(string $authenticatedTenant, Reservation $reservation): BudgetDecision
  *     {
- *         $this->states[] = $next->state;
+ *         $this->calls[] = 'reserve';
  *         return BudgetDecision::Apply;
+ *     }
+ *     public function hold(string $authenticatedTenant, Reservation $reservation): BudgetDecision
+ *     {
+ *         $this->calls[] = 'hold';
+ *         return BudgetDecision::Apply;
+ *     }
+ *     public function settle(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): BudgetEntry|BudgetDecision
+ *     {
+ *         return $authority->confirmed($reservation) ?? BudgetEntry::hold($reservation);
  *     }
  * };
  * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
- *     new ReservationKey('r-1', 'invoice-summary-42', 'attempt-1'), 5_000);
+ *     new ReservationKey('invoice-42-is-it-paid', 'invoice-42', 'attempt-1'), 5_000);
  * assert($reservation !== null);
  *
  * $executor = new GovernedInferenceExecutor($store);
@@ -59,7 +68,7 @@ use KaririCode\AI\Platform\Contract\ChargeAuthority;
  *     static fn () => throw new RuntimeException('the provider timed out'));
  *
  * assert($governed->status === SettlementStatus::HeldUnknown);   // never released as free
- * assert($store->states === [BudgetState::Reserved, BudgetState::HeldUnknown]);
+ * assert($store->calls === ['reserve', 'hold']);
  * ```
  *
  * References: KC-AI-010-R06, R09; ADR-006.
@@ -81,7 +90,7 @@ final readonly class GovernedInferenceExecutor
         Reservation $reservation,
         callable $dispatch,
     ): GovernedResult {
-        $decision = $this->store->apply($authenticatedTenant, BudgetEntry::reserve($reservation));
+        $decision = $this->store->reserve($authenticatedTenant, $reservation);
         if (BudgetDecision::Apply !== $decision) {
             return GovernedResult::notDispatched($decision);
         }
@@ -107,55 +116,43 @@ final readonly class GovernedInferenceExecutor
         Reservation $reservation,
         DispatchOutcome $outcome,
     ): GovernedResult {
-        $entry = $this->verifiedEntry($this->entryFor($reservation, $outcome));
-        $decision = $this->store->apply($authenticatedTenant, $entry);
-        if (BudgetDecision::Apply !== $decision && BudgetDecision::Replay !== $decision) {
-            return GovernedResult::settlementUnconfirmed($decision);
+        $held = $this->store->hold($authenticatedTenant, $reservation);
+        $entry = $this->booked($authenticatedTenant, $reservation);
+        if ($entry instanceof BudgetEntry && $entry->isFinal()) {
+            return $this->resultFor($entry, $outcome);
+        }
+        if ($entry instanceof BudgetDecision) {
+            return GovernedResult::settlementUnconfirmed($entry);
         }
 
-        return $this->resultFor($entry, $outcome, $decision);
+        return BudgetDecision::Apply === $held || BudgetDecision::Replay === $held
+            ? GovernedResult::heldUnknown($held)
+            : GovernedResult::settlementUnconfirmed($held);
     }
 
-    private function resultFor(BudgetEntry $entry, DispatchOutcome $outcome, BudgetDecision $decision): GovernedResult
+    private function booked(string $authenticatedTenant, Reservation $reservation): BudgetEntry|BudgetDecision
     {
-        if (null === $entry->actual) {
-            return BudgetState::Released === $entry->state
-                ? GovernedResult::released($decision)
-                : GovernedResult::heldUnknown($decision);
-        }
-
-        return SettlementStatus::Committed === $outcome->target && null !== $outcome->result
-            ? GovernedResult::committed($outcome->result, $entry->actual, $decision)
-            : GovernedResult::committedRejected($entry->actual, $decision);
-    }
-
-    private function verifiedEntry(BudgetEntry $claim): BudgetEntry
-    {
-        if (!$claim->isFinal()) {
-            return $claim;
+        if (null === $this->authority) {
+            return BudgetEntry::hold($reservation);
         }
 
         try {
-            $proof = $this->authority?->confirmed($claim->reservation);
+            return $this->store->settle($authenticatedTenant, $reservation, $this->authority);
+        } catch (BudgetStorageException $failure) {
+            throw $failure;
         } catch (\Throwable) {
-            $proof = null;
+            return BudgetEntry::hold($reservation);
         }
-
-        if (null === $proof || !$claim->reservation->matches($proof->reservation)
-            || $claim->state !== $proof->state || $claim->actual !== $proof->actual) {
-            return BudgetEntry::hold($claim->reservation);
-        }
-
-        return $proof;
     }
 
-    private function entryFor(Reservation $reservation, DispatchOutcome $outcome): BudgetEntry
+    private function resultFor(BudgetEntry $entry, DispatchOutcome $outcome): GovernedResult
     {
-        return match ($outcome->target) {
-            SettlementStatus::Released => BudgetEntry::release($reservation),
-            SettlementStatus::Committed, SettlementStatus::CommittedRejected => BudgetEntry::commit($reservation, $outcome->actualMicros)
-                ?? BudgetEntry::hold($reservation),
-            default => BudgetEntry::hold($reservation),
-        };
+        if (null === $entry->actual) {
+            return GovernedResult::released();
+        }
+
+        return null !== $outcome->result
+            ? GovernedResult::committed($outcome->result, $entry->actual)
+            : GovernedResult::committedRejected($entry->actual);
     }
 }
