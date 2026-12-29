@@ -6,6 +6,7 @@ namespace KaririCode\AI\Platform\Contract;
 
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\RequestDigest;
 use KaririCode\AI\Platform\ValueObject\Reservation;
@@ -108,6 +109,7 @@ interface BudgetStore
      * @phpstan-impure
      *
      * @throws BudgetStorageException the store cannot say whether the ceiling is reserved; do not call the model
+     * @throws CorruptRecordException a stored row cannot be right, and a person has to look at it
      */
     public function reserve(string $authenticatedTenant, Reservation $reservation, RequestDigest $request): BudgetDecision;
 
@@ -118,6 +120,7 @@ interface BudgetStore
      * @phpstan-impure
      *
      * @throws BudgetStorageException the ceiling stays set aside in any case
+     * @throws CorruptRecordException a stored row cannot be right, and a person has to look at it
      */
     public function hold(string $authenticatedTenant, Reservation $reservation): BudgetDecision;
 
@@ -136,6 +139,7 @@ interface BudgetStore
      * @phpstan-impure
      *
      * @throws BudgetStorageException the store cannot say whether the charge is booked; ask again
+     * @throws CorruptRecordException a stored row cannot be right, and a person has to look at it
      */
     public function settle(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): BudgetEntry|BudgetDecision;
 }

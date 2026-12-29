@@ -10,6 +10,7 @@ use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Enum\SettlementStatus;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\Tests\Double\FixedChargeAuthority;
 use KaririCode\AI\Platform\Tests\Double\RecordingBudgetStore;
 use KaririCode\AI\Platform\Tests\Double\ScriptedChatModel;
@@ -60,11 +61,13 @@ final class GovernedInferenceExecutorTest extends TestCase
     public function aStoreThatFailsAtTheReservationThrowsAndNoModelIsCalled(): void
     {
         $model = new ScriptedChatModel(ChatResult::refused());
+        $failure = BudgetStorageException::unconfirmed(new \RuntimeException('gone'));
 
         try {
-            self::executor($model, new RecordingBudgetStore(failsAt: 'reserve'), self::charged(25))->execute('acme', self::reservation(), self::request());
+            self::executor($model, new RecordingBudgetStore(failsAt: 'reserve', failure: $failure), self::charged(25))->execute('acme', self::reservation(), self::request());
             self::fail('Expected the failure of the store.');
-        } catch (BudgetStorageException) {
+        } catch (BudgetStorageException $caught) {
+            self::assertSame($failure, $caught);
             self::assertSame([], $model->requests);
         }
     }
@@ -217,23 +220,28 @@ final class GovernedInferenceExecutorTest extends TestCase
     #[Test]
     #[Group('fail-closed')]
     #[DataProvider('failingSteps')]
-    public function aStoreThatFailsAfterTheCallWithholdsTheAnswer(string $step): void
+    public function aStoreThatFailsAfterTheCallWithholdsTheAnswer(string $step, \Throwable $failure): void
     {
-        $result = self::executor(new ScriptedChatModel(ChatResult::refused()), new RecordingBudgetStore(failsAt: $step), self::charged(25))->execute('acme', self::reservation(), self::request());
+        $store = new RecordingBudgetStore(failsAt: $step, failure: $failure);
+
+        $result = self::executor(new ScriptedChatModel(ChatResult::refused()), $store, self::charged(25))->execute('acme', self::reservation(), self::request());
 
         self::assertSame(SettlementStatus::SettlementUnconfirmed, $result->status);
         self::assertNull($result->decision);
-        self::assertInstanceOf(BudgetStorageException::class, $result->failure);
+        self::assertSame($failure, $result->failure);
         self::assertNull($result->result);
         self::assertNull($result->actualMicros);
         self::assertNotNull($result->withheld);
     }
 
-    /** @return iterable<string, array{string}> */
+    /** @return iterable<string, array{string, \Throwable}> */
     public static function failingSteps(): iterable
     {
-        yield 'hold' => ['hold'];
-        yield 'settle' => ['settle'];
+        foreach (['hold', 'settle'] as $step) {
+            yield "{$step}, and the database is gone" => [$step, BudgetStorageException::unconfirmed(new \RuntimeException('gone'))];
+            yield "{$step}, and the row cannot be right" => [$step, CorruptRecordException::unexpectedValue()];
+        }
+        yield 'hold, in a store of the application' => ['hold', new \RuntimeException('Nobody knows whether the ceiling is held.')];
     }
 
     #[Test]
@@ -256,6 +264,22 @@ final class GovernedInferenceExecutorTest extends TestCase
             yield "hold {$decision->name}" => [new RecordingBudgetStore(held: $decision), $decision];
             yield "settle {$decision->name}" => [new RecordingBudgetStore(settled: $decision), $decision];
         }
+    }
+
+    /** The store has refused to hold the ceiling, and the authority cannot say why: nobody may claim that it is held. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function anAuthorityThatFailsDoesNotHideARefusedHold(): void
+    {
+        $failure = new \RuntimeException('The billing service is down.');
+        $store = new RecordingBudgetStore(held: BudgetDecision::Conflict);
+
+        $result = self::executor(new ScriptedChatModel(ChatResult::refused()), $store, new FixedChargeAuthority(null, $failure))->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::SettlementUnconfirmed, $result->status);
+        self::assertSame(BudgetDecision::Conflict, $result->decision);
+        self::assertSame($failure, $result->failure);
+        self::assertNotNull($result->withheld);
     }
 
     #[Test]

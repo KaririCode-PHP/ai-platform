@@ -39,39 +39,44 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
             return BudgetDecision::Denied;
         }
 
+        $row = StoredBudget::row($this->writer, $reservation);
+        if (null === $row || !StoredBudget::entry($row)->reservation->matches($reservation)) {
+            return BudgetDecision::Denied;
+        }
+
         try {
             return $this->insert($receipt, $signature);
-        } catch (QueryException $error) {
-            if ($error->getCode() !== QueryException::uniqueViolation()->getCode()) {
-                throw BudgetStorageException::unconfirmed();
-            }
-
-            $existing = $this->read($reservation);
-
-            return null !== $existing && ChargeReceiptJson::write($existing, $this->source) === ChargeReceiptJson::write($receipt, $this->source)
-                ? BudgetDecision::Replay : BudgetDecision::Conflict;
+        } catch (BudgetStorageException $failure) {
+            throw $failure;
+        } catch (\Throwable $error) {
+            return self::isTaken($error) ? $this->compare($receipt) : throw BudgetStorageException::unconfirmed($error);
         }
     }
 
     private function insert(ChargeReceipt $receipt, string $signature): BudgetDecision
     {
         $entry = $receipt->entry;
-        $r = $entry->reservation;
-        $row = $this->writer->executeQuery(
-            'SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?',
-            [$r->scope->tenant, $r->key->id],
-        )->fetchAssociative();
-        if ($row === false || !StoredBudget::entry($row)->reservation->matches($r)) {
-            return BudgetDecision::Denied;
-        }
-
         $count = $this->writer->executeStatement(
             sql: 'INSERT INTO kc_ai_charge_receipt (tenant_id, reservation_id, source_key, receipt_id, receipt_key, outcome, amount_micros, signature_hex) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            params: [$r->scope->tenant, $r->key->id, hash('sha256', $this->source), $receipt->reference, hash('sha256', $receipt->reference), $entry->state->value, $entry->actual, bin2hex($signature)],
+            params: [$entry->reservation->scope->tenant, $entry->reservation->key->id, hash('sha256', $this->source), $receipt->reference, hash('sha256', $receipt->reference), $entry->state->value, $entry->actual, bin2hex($signature)],
             types: [6 => null === $entry->actual ? ParameterType::NULL->value : ParameterType::INTEGER->value],
         );
 
-        return $count === 1 ? BudgetDecision::Apply : throw BudgetStorageException::unconfirmed();
+        return 1 === $count ? BudgetDecision::Apply : throw BudgetStorageException::writeNotKept();
+    }
+
+    /** The reservation has a receipt already, or the reference of this one was used before. */
+    private static function isTaken(\Throwable $error): bool
+    {
+        return $error instanceof QueryException && $error->getCode() === QueryException::uniqueViolation()->getCode();
+    }
+
+    private function compare(ChargeReceipt $receipt): BudgetDecision
+    {
+        $stored = $this->read($receipt->entry->reservation);
+
+        return null !== $stored && ChargeReceiptJson::write($stored, $this->source) === ChargeReceiptJson::write($receipt, $this->source)
+            ? BudgetDecision::Replay : BudgetDecision::Conflict;
     }
 
     #[\Override]
@@ -82,10 +87,14 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
 
     private function read(Reservation $reservation): ?ChargeReceipt
     {
-        $row = $this->writer->executeQuery(
-            'SELECT receipt_id, receipt_key, outcome, amount_micros, signature_hex FROM kc_ai_charge_receipt WHERE tenant_id = ? AND reservation_id = ? AND source_key = ?',
-            [$reservation->scope->tenant, $reservation->key->id, hash('sha256', $this->source)],
-        )->fetchAssociative();
+        try {
+            $row = $this->writer->executeQuery(
+                'SELECT receipt_id, receipt_key, outcome, amount_micros, signature_hex FROM kc_ai_charge_receipt WHERE tenant_id = ? AND reservation_id = ? AND source_key = ?',
+                [$reservation->scope->tenant, $reservation->key->id, hash('sha256', $this->source)],
+            )->fetchAssociative();
+        } catch (\Throwable $error) {
+            throw BudgetStorageException::unreadable($error);
+        }
         if (false === $row || !\is_string($row['receipt_id']) || hash('sha256', $row['receipt_id']) !== $row['receipt_key']) {
             return null;
         }

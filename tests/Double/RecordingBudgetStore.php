@@ -7,7 +7,6 @@ namespace KaririCode\AI\Platform\Tests\Double;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
-use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\RequestDigest;
 use KaririCode\AI\Platform\ValueObject\Reservation;
@@ -25,6 +24,7 @@ final class RecordingBudgetStore implements BudgetStore
         private readonly BudgetDecision $held = BudgetDecision::Apply,
         private readonly BudgetEntry|BudgetDecision|null $settled = null,
         private readonly string $failsAt = '',
+        private readonly \Throwable $failure = new \RuntimeException('The database is gone.'),
     ) {}
 
     #[\Override]
@@ -56,7 +56,7 @@ final class RecordingBudgetStore implements BudgetStore
     {
         $this->calls[] = $step . ' ' . $tenant;
         if ($step === $this->failsAt) {
-            throw BudgetStorageException::unconfirmed();
+            throw $this->failure;
         }
     }
 }

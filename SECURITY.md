@@ -48,3 +48,14 @@ identity from model output. The host must verify settlement authority,
 restrict access to the writer and avoid capturing SQL parameters in event
 listeners. The storage proof uses synthetic identities and cannot authorize
 live traffic.
+
+## What an exception tells
+
+The message of an exception is a fixed sentence. It holds no prompt, no answer
+and no name of a tenant.
+
+`BudgetStorageException` also carries what the database said, as its previous
+exception. An operator needs it to find the cause. It can name a tenant, a
+reservation or an SQL statement, so write it to your own log and never into an
+answer to a client. Production sets `zend.exception_ignore_args=On`, which
+keeps the arguments of the calls out of the trace.

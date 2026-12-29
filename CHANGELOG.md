@@ -23,7 +23,8 @@ The first release.
   PostgreSQL, MySQL, MariaDB and SQLite, with the tables. It needs `kariricode/database`, which is optional.
 - `ChargeAuthority` says what a call really cost. The library has an implementation that reads charges which your
   billing process signed with Ed25519. It needs ext-sodium.
-- An exception has a fixed text and a code from `AIP_5700` to `AIP_5799`. It never holds the prompt or the answer.
+- An exception has a fixed text and a code from `AIP_5700` to `AIP_5799`. It never holds the prompt or the answer. When
+  the database failed, what it said is the previous exception, for your log only.
 
 [ADR-007](docs/adr/ADR-007-scope-of-the-first-release.md) says what is not part of it: embeddings, streaming, tool calls
 through the protocol of a provider, and telemetry.

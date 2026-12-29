@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
 use KaririCode\AI\Platform\Tests\Double\FixedChargeAuthority;
@@ -21,6 +22,7 @@ use KaririCode\AI\Platform\ValueObject\ReservationKey;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\Enum\ParameterType;
+use KaririCode\Database\Exception\DatabaseException;
 use KaririCode\Database\ValueObject\ConnectionParams;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -228,14 +230,87 @@ final class DatabaseBudgetStoreTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
-    public function aRowThatCannotBeReadIsAFailureAndNotAnOpenReservation(): void
+    public function aRowThatCannotBeRightIsAFailureAndNotAnOpenReservation(): void
     {
         $r = self::request();
+        $charge = BudgetEntry::commit($r, 25);
+        self::assertNotNull($charge);
         $this->reserve('acme', $r);
         $this->db->executeStatement("UPDATE kc_ai_reservation SET currency = 'usd'");
 
+        $steps = [
+            fn(): mixed => $this->reserve('acme', $r),
+            fn(): mixed => $this->store->hold('acme', $r),
+            fn(): mixed => $this->settle($charge),
+            fn(): mixed => $this->store->settle('acme', $r, new FixedChargeAuthority(null)),
+        ];
+        foreach ($steps as $step) {
+            self::assertCorrupt('A reservation in the database has a name that no reservation can have.', $step);
+        }
+        self::assertSame([0, 60, 0], $this->balance('acme'));
+    }
+
+    /** The sum of an account counts every open reservation, so it cannot be smaller than one of them. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aSumThatDoesNotCountAReservationIsNotCorrectedSilently(): void
+    {
+        $r = self::request();
+        $charge = BudgetEntry::commit($r, 25);
+        self::assertNotNull($charge);
+        $this->reserve('acme', $r);
+        $this->db->executeStatement("UPDATE kc_ai_budget SET reserved_micros = 59 WHERE tenant_id = 'acme'");
+
+        foreach ([fn(): mixed => $this->store->hold('acme', $r), fn(): mixed => $this->settle($charge)] as $step) {
+            self::assertCorrupt('The reserved sum of an account is smaller than one of its open reservations.', $step);
+        }
+        self::assertSame([0, 59, 0], $this->balance('acme'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anAccountThatCannotBeReadIsAFailureWithItsCause(): void
+    {
+        $r = self::request();
+        $this->reserve('acme', $r);
+        $this->db->executeStatement('ALTER TABLE kc_ai_reservation RENAME TO moved');
+
+        try {
+            $this->store->settle('acme', $r, new FixedChargeAuthority(null));
+            self::fail('The missing table was not noticed.');
+        } catch (BudgetStorageException $failure) {
+            self::assertSame('[AIP_5705] The budget could not be read.', $failure->getMessage());
+            self::assertInstanceOf(DatabaseException::class, $failure->getPrevious());
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aWriteThatTheDatabaseDidNotKeepIsAFailureAndUndoesTheRest(): void
+    {
+        $this->db->executeStatement('CREATE TRIGGER forget BEFORE INSERT ON kc_ai_reservation BEGIN SELECT RAISE(IGNORE); END');
+
+        try {
+            $this->reserve('acme', self::request());
+            self::fail('The lost write was not noticed.');
+        } catch (BudgetStorageException $failure) {
+            self::assertSame('[AIP_5705] The database did not keep a write of the budget.', $failure->getMessage());
+        }
+        self::assertSame([0, 0, 0], $this->balance('acme'));
+    }
+
+    /** A connection may be wrapped by code of the application. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aConnectionThatHidesTheDecisionConfirmsNothing(): void
+    {
+        $silent = self::createStub(Connection::class);
+        $silent->method('isTransactionActive')->willReturn(false);
+        $silent->method('transactional')->willReturn(true);
+
         $this->expectException(BudgetStorageException::class);
-        $this->store->settle('acme', $r, new FixedChargeAuthority(null));
+        $this->expectExceptionMessage('[AIP_5705] The transaction of the budget could not be confirmed.');
+        (new DatabaseBudgetStore($silent))->hold('acme', self::request());
     }
 
     #[Test]
@@ -313,7 +388,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     }
 
     #[Test]
-    public function failedAccountWriteRollsBackReservationWithoutExposingSql(): void
+    public function failedAccountWriteRollsBackTheReservationAndKeepsTheCauseApart(): void
     {
         $this->db->executeStatement("CREATE TRIGGER abort_balance BEFORE UPDATE OF reserved_micros ON kc_ai_budget BEGIN SELECT RAISE(ABORT, 'private'); END");
 
@@ -321,9 +396,10 @@ final class DatabaseBudgetStoreTest extends TestCase
             $this->reserve('acme', self::request());
             self::fail('Expected rollback.');
         } catch (BudgetStorageException $error) {
-            self::assertSame(5705, $error->getCode());
-            self::assertNull($error->getPrevious());
-            self::assertStringNotContainsString('private', $error->getMessage());
+            self::assertSame('[AIP_5705] The transaction of the budget could not be confirmed.', $error->getMessage());
+            $cause = $error->getPrevious();
+            self::assertInstanceOf(DatabaseException::class, $cause);
+            self::assertStringContainsString('private', (string) $cause->getPrevious()?->getMessage());
         }
 
         self::assertFalse($this->db->isTransactionActive());
@@ -377,14 +453,14 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->db->executeStatement('ALTER TABLE kc_ai_budget RENAME TO original_budget');
         $this->db->executeStatement('CREATE TABLE kc_ai_budget AS SELECT * FROM original_budget');
         $this->db->executeStatement('INSERT INTO kc_ai_budget SELECT * FROM original_budget');
-        $this->expectException(BudgetStorageException::class);
-        $this->reserve('acme', self::request());
+
+        self::assertCorrupt('A tenant has more than one account.', fn(): mixed => $this->reserve('acme', self::request()));
     }
 
     #[Test]
     public function missingChargeCannotBecomeZero(): void
     {
-        $this->expectException(BudgetStorageException::class);
+        $this->expectException(CorruptRecordException::class);
         StoredBudget::entry([
             'tenant_id' => 'a', 'reservation_id' => 'reservation-of-1', 'invocation_id' => 'i', 'attempt_id' => 'attempt-1',
             'currency' => 'USD', 'price_revision' => 'one', 'ceiling_micros' => 60,
@@ -464,9 +540,20 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->limitInvocation('inv-1', 60);
         $this->db->executeStatement('PRAGMA ignore_check_constraints = ON');
         $this->insertCharge('a1', -40);
+        $next = self::request('r2', ceiling: 100, invocation: 'inv-1', attempt: 'a2');
 
-        $this->expectException(BudgetStorageException::class);
-        $this->reserve('acme', self::request('r2', ceiling: 100, invocation: 'inv-1', attempt: 'a2'));
+        self::assertCorrupt('A column of the budget tables holds a value that this library never writes.', fn(): mixed => $this->reserve('acme', $next));
+    }
+
+    /** @param \Closure(): mixed $step */
+    private static function assertCorrupt(string $rule, \Closure $step): void
+    {
+        try {
+            $step();
+            self::fail('The corrupt row was accepted.');
+        } catch (CorruptRecordException $failure) {
+            self::assertSame('[AIP_5707] ' . $rule, $failure->getMessage());
+        }
     }
 
     private function limitInvocation(string $invocation, int $limit, string $tenant = 'acme', string $currency = 'USD', string $priceRevision = 'one'): void

@@ -313,7 +313,7 @@ function proveInterruption(string $dsn, string $engine): void
         reserve($dsn, $r);
         throw new LogicException('missing interruption');
     } catch (BudgetStorageException $error) {
-        verify(5705 === $error->getCode() && null === $error->getPrevious(), 'the failure shows its cause');
+        verify('[AIP_5705] The transaction of the budget could not be confirmed.' === $error->getMessage() && null !== $error->getPrevious(), 'the failure has no cause');
     }
     $db->exec('sqlite' === $engine ? 'DROP TRIGGER interrupt_write' : 'ALTER TABLE kc_ai_budget DROP CONSTRAINT interrupt_write');
     verify(0 === (int) $db->query("SELECT count(*) FROM kc_ai_reservation WHERE tenant_id = 'rollback'")->fetchColumn(), 'partial insert');

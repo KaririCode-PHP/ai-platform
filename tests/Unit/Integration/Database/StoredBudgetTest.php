@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\AI\Platform\Tests\Unit\Integration\Database;
 
 use KaririCode\AI\Platform\Enum\BudgetState;
-use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -17,39 +17,44 @@ final class StoredBudgetTest extends TestCase
     /** @param array<string, mixed> $changes */
     #[Test]
     #[DataProvider('invalidRows')]
-    public function malformedPersistedRowsAreRejected(array $changes, ?string $missing = null): void
+    public function malformedPersistedRowsAreRejected(string $rule, array $changes, ?string $missing = null): void
     {
         $row = array_replace(self::validRow(), $changes);
         if (null !== $missing) {
             unset($row[$missing]);
         }
 
-        $this->expectException(BudgetStorageException::class);
-        $this->expectExceptionCode(5705);
+        $this->expectException(CorruptRecordException::class);
+        $this->expectExceptionMessage('[AIP_5707] ' . $rule);
         StoredBudget::entry($row);
     }
 
-    /** @return iterable<string, array{0: array<string, mixed>, 1?: string}> */
+    /** @return iterable<string, array{0: string, 1: array<string, mixed>, 2?: string}> */
     public static function invalidRows(): iterable
     {
-        yield 'empty tenant' => [['tenant_id' => '']];
-        yield 'non-string tenant' => [['tenant_id' => 42]];
-        yield 'invalid UTF-8 tenant' => [['tenant_id' => "\xFF"]];
-        yield 'empty reservation' => [['reservation_id' => '']];
-        yield 'reservation that is no idempotency key' => [['reservation_id' => 'r']];
-        yield 'empty attempt' => [['attempt_id' => '']];
-        yield 'missing attempt' => [[], 'attempt_id'];
-        yield 'invalid price revision' => [['price_revision' => "v\0one"]];
-        yield 'unknown state' => [['state' => 'invented']];
-        yield 'missing state' => [[], 'state'];
-        yield 'missing amount' => [[], 'actual_micros'];
-        yield 'noncommitted charge' => [['actual_micros' => 0]];
-        yield 'unknown held charge' => [['state' => 'held_unknown', 'actual_micros' => 1]];
-        yield 'unknown committed charge' => [['state' => 'committed']];
-        yield 'coerced committed charge' => [['state' => 'committed', 'actual_micros' => '0']];
-        yield 'fractional committed charge' => [['state' => 'committed', 'actual_micros' => 1.0]];
-        yield 'negative committed charge' => [['state' => 'committed', 'actual_micros' => -1]];
-        yield 'coerced ceiling' => [['ceiling_micros' => '60']];
+        $value = 'A column of the budget tables holds a value that this library never writes.';
+        yield 'empty tenant' => [$value, ['tenant_id' => '']];
+        yield 'non-string tenant' => [$value, ['tenant_id' => 42]];
+        yield 'empty reservation' => [$value, ['reservation_id' => '']];
+        yield 'empty attempt' => [$value, ['attempt_id' => '']];
+        yield 'missing attempt' => [$value, [], 'attempt_id'];
+        yield 'unknown state' => [$value, ['state' => 'invented']];
+        yield 'missing state' => [$value, [], 'state'];
+        yield 'coerced ceiling' => [$value, ['ceiling_micros' => '60']];
+
+        $name = 'A reservation in the database has a name that no reservation can have.';
+        yield 'invalid UTF-8 tenant' => [$name, ['tenant_id' => "\xFF"]];
+        yield 'reservation that is no idempotency key' => [$name, ['reservation_id' => 'r']];
+        yield 'invalid price revision' => [$name, ['price_revision' => "v\0one"]];
+
+        $amount = 'The amount of a reservation in the database does not fit its state.';
+        yield 'missing amount' => [$amount, [], 'actual_micros'];
+        yield 'noncommitted charge' => [$amount, ['actual_micros' => 0]];
+        yield 'unknown held charge' => [$amount, ['state' => 'held_unknown', 'actual_micros' => 1]];
+        yield 'unknown committed charge' => [$amount, ['state' => 'committed']];
+        yield 'coerced committed charge' => [$amount, ['state' => 'committed', 'actual_micros' => '0']];
+        yield 'fractional committed charge' => [$amount, ['state' => 'committed', 'actual_micros' => 1.0]];
+        yield 'negative committed charge' => [$amount, ['state' => 'committed', 'actual_micros' => -1]];
     }
 
     #[Test]
@@ -74,8 +79,8 @@ final class StoredBudgetTest extends TestCase
             try {
                 StoredBudget::flag($other);
                 self::fail('Accepted ' . var_export($other, true));
-            } catch (BudgetStorageException $refused) {
-                self::assertSame(5705, $refused->getCode());
+            } catch (CorruptRecordException $refused) {
+                self::assertSame(5707, $refused->getCode());
             }
         }
     }

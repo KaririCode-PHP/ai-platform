@@ -20,6 +20,7 @@ use KaririCode\AI\Platform\ValueObject\Reservation;
 use KaririCode\AI\Platform\ValueObject\ReservationKey;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
+use KaririCode\Database\Exception\DatabaseException;
 use KaririCode\Database\ValueObject\ConnectionParams;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -219,7 +220,32 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $this->db->executeStatement('CREATE TRIGGER forget BEFORE INSERT ON kc_ai_charge_receipt BEGIN SELECT RAISE(IGNORE); END');
 
         $this->expectException(BudgetStorageException::class);
+        $this->expectExceptionMessage('[AIP_5705] The database did not keep a write of the budget.');
         $this->authority->record('acme', $receipt, $this->sign($receipt));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aDatabaseThatFailsIsNotAMissingReceipt(): void
+    {
+        $r = self::reservation();
+        $receipt = self::receipt($r, 20);
+        $signature = $this->sign($receipt);
+        $this->reserve($r);
+        $this->db->executeStatement('ALTER TABLE kc_ai_charge_receipt RENAME TO moved');
+
+        foreach ([
+            'The transaction of the budget could not be confirmed.' => fn(): mixed => $this->authority->record('acme', $receipt, $signature),
+            'The budget could not be read.' => fn(): mixed => $this->authority->confirmed($r),
+        ] as $rule => $step) {
+            try {
+                $step();
+                self::fail('The missing table was not noticed.');
+            } catch (BudgetStorageException $failure) {
+                self::assertSame('[AIP_5705] ' . $rule, $failure->getMessage());
+                self::assertInstanceOf(DatabaseException::class, $failure->getPrevious());
+            }
+        }
     }
 
     /** The name of the source is part of the signed text, so it has one plain form. */

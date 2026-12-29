@@ -10,6 +10,7 @@ use KaririCode\AI\Platform\Core\BudgetLedger;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\RequestDigest;
 use KaririCode\AI\Platform\ValueObject\Reservation;
@@ -98,43 +99,30 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         }
 
         try {
-            return self::confirmed($this->connection->transactional($work));
-        } catch (\Throwable) {
-            throw BudgetStorageException::unconfirmed();
+            return self::decided($this->connection->transactional($work));
+        } catch (BudgetStorageException|CorruptRecordException $failure) {
+            // The work itself has thrown it, and the transaction was rolled back.
+            throw $failure;
+        } catch (\Throwable $error) {
+            throw BudgetStorageException::unconfirmed($error);
         }
+    }
+
+    private static function decided(mixed $result): BudgetDecision
+    {
+        return $result instanceof BudgetDecision ? $result : throw BudgetStorageException::unconfirmed();
     }
 
     /** What the account has now. It is read without the lock, because nothing is decided by it. */
     private function standing(Reservation $reservation): BudgetEntry|BudgetDecision
     {
-        try {
-            $row = self::row($this->connection, $reservation);
-            $current = null === $row ? null : StoredBudget::entry($row);
-        } catch (\Throwable) {
-            throw BudgetStorageException::unconfirmed();
-        }
-
-        if (null === $current) {
+        $row = StoredBudget::row($this->connection, $reservation);
+        if (null === $row) {
             return BudgetDecision::Denied;
         }
+        $current = StoredBudget::entry($row);
 
         return $current->reservation->matches($reservation) ? $current : BudgetDecision::Conflict;
-    }
-
-    /** @return array<string, mixed>|null */
-    private static function row(Connection $connection, Reservation $reservation): ?array
-    {
-        $row = $connection->executeQuery(
-            'SELECT tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?',
-            [$reservation->scope->tenant, $reservation->key->id],
-        )->fetchAssociative();
-
-        return false === $row ? null : $row;
-    }
-
-    private static function confirmed(mixed $result): BudgetDecision
-    {
-        return $result instanceof BudgetDecision ? $result : throw BudgetStorageException::unconfirmed();
     }
 
     /** Decides about a reservation that may be new. */
@@ -144,7 +132,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         if (null === $account) {
             return BudgetDecision::Denied;
         }
-        $row = self::row($writer, $reservation);
+        $row = StoredBudget::row($writer, $reservation);
         // A reservation that exists belongs to its request. A new one needs an invocation without an open attempt.
         $conflict = null === $row ? $this->attemptIsTaken($writer, $reservation) : $row['request_digest'] !== $request->value;
         if ($conflict) {
@@ -168,7 +156,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     private function change(Connection $writer, BudgetEntry $next): BudgetDecision
     {
         $account = $this->lockedAccount($writer, $next->reservation->scope->tenant);
-        $row = self::row($writer, $next->reservation);
+        $row = StoredBudget::row($writer, $next->reservation);
         if (null === $account || null === $row) {
             return BudgetDecision::Denied;
         }
@@ -193,7 +181,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         // MySQL and MariaDB count changed rows and answer 0 here. The SELECT says whether there is an account.
         $count = $writer->executeStatement('UPDATE kc_ai_budget SET blocked = blocked WHERE tenant_id = ?', [$tenant]);
         if ($count > 1) {
-            throw BudgetStorageException::unconfirmed();
+            throw CorruptRecordException::severalAccounts();
         }
         $account = $writer->executeQuery('SELECT tenant_id, currency, price_revision, limit_micros, admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = ?', [$tenant])->fetchAssociative();
 
@@ -255,7 +243,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     private static function one(int $count): void
     {
         if (1 !== $count) {
-            throw BudgetStorageException::unconfirmed();
+            throw BudgetStorageException::writeNotKept();
         }
     }
 
@@ -308,7 +296,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     {
         $ceiling = $next->reservation->ceiling;
         if (BudgetState::Reserved !== $next->state && $reserved < $ceiling) {
-            throw BudgetStorageException::unconfirmed();
+            throw CorruptRecordException::sumBelowAReservation();
         }
 
         return match ($next->state) {

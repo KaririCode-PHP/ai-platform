@@ -9,6 +9,7 @@ use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Contract\ChatModel;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\GovernedResult;
@@ -105,7 +106,8 @@ final readonly class GovernedInferenceExecutor
      *
      * @phpstan-impure
      *
-     * @throws BudgetStorageException the reservation failed, and nothing was sent
+     * @throws BudgetStorageException the reservation could not be confirmed, and nothing was sent
+     * @throws CorruptRecordException a row of the account cannot be right, and nothing was sent
      */
     public function execute(string $authenticatedTenant, Reservation $reservation, #[\SensitiveParameter] ChatRequest $request): GovernedResult
     {
@@ -141,19 +143,30 @@ final readonly class GovernedInferenceExecutor
     {
         try {
             $held = $this->store->hold($tenant, $reservation);
-            $settled = $this->store->settle(authenticatedTenant: $tenant, reservation: $reservation, authority: $this->authority);
-        } catch (BudgetStorageException $error) {
-            return GovernedResult::settlementUnconfirmed(decision: null, withheld: $withheld, failure: $failure ?? $error);
         } catch (\Throwable $error) {
-            // The authority has no answer today. The ceiling is held already.
-            return GovernedResult::accounted(entry: BudgetEntry::hold($reservation), withheld: $withheld, failure: $failure ?? $error);
+            return GovernedResult::settlementUnconfirmed(decision: null, withheld: $withheld, failure: $failure ?? $error);
         }
 
-        // A refused hold matters only while the reservation is open: another process may have settled it.
-        if ($settled instanceof BudgetEntry && ($settled->isFinal() || BudgetDecision::Apply === $held || BudgetDecision::Replay === $held)) {
+        try {
+            $settled = $this->store->settle(authenticatedTenant: $tenant, reservation: $reservation, authority: $this->authority);
+        } catch (BudgetStorageException|CorruptRecordException $error) {
+            return GovernedResult::settlementUnconfirmed(decision: null, withheld: $withheld, failure: $failure ?? $error);
+        } catch (\Throwable $error) {
+            // The authority has no answer today, so what was held stays held.
+            $settled = BudgetEntry::hold($reservation);
+            $failure ??= $error;
+        }
+
+        if ($settled instanceof BudgetEntry && self::isKnown($settled, $held)) {
             return GovernedResult::accounted(entry: $settled, withheld: $withheld, failure: $failure);
         }
 
         return GovernedResult::settlementUnconfirmed(decision: $settled instanceof BudgetDecision ? $settled : $held, withheld: $withheld, failure: $failure);
+    }
+
+    /** A refused hold matters only while the reservation is open: another process may have settled it. */
+    private static function isKnown(BudgetEntry $entry, BudgetDecision $held): bool
+    {
+        return $entry->isFinal() || BudgetDecision::Apply === $held || BudgetDecision::Replay === $held;
     }
 }

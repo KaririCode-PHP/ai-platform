@@ -137,6 +137,12 @@ make the same call again: it goes on, or it answers `Replay`, because the databa
 failed. In that case nobody makes the call, and the ceiling stays reserved until evidence says that nothing was
 charged. The library does not decide that alone, since it cannot know which of its processes has made the call.
 
+The message of that exception is always the same. What the database said is in `getPrevious()`. Write it to your log,
+because it can name a tenant or a reservation, and give a client neither of them.
+
+`execute()` throws `CorruptRecordException` when a row of the budget cannot be right, for example after somebody
+changed it by hand. Calling again does not help. Look at the rows of this tenant.
+
 ## Keep an answer
 
 A withheld answer lives in the memory of its process, and nothing writes it down. When the process ends before the
