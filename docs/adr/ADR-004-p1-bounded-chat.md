@@ -81,7 +81,7 @@ fixture oracle is more general than this runtime numeric representation.
 
 ## References
 
-- [KC-AI-010](../spec/KC-AI-010.md), R01, R02, R03, R05, R08; [accounting and streaming](../accounting-and-streaming.md).
+- [KC-AI-010](../spec/KC-AI-010.md), R01, R02, R03, R05, R08; [accounting and streaming](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/accounting-and-streaming.md).
 - [ADR-002](ADR-002-shared-mechanism-owners.md), [ADR-003](ADR-003-admission-baseline.md).
 - [P1 entry gate and measured reuse review](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/quality/P1-ENTRY-GATE.md).
 - [Serializer 3.3.0 StrictJsonReader](https://github.com/KaririCode-PHP/serializer/blob/0e0b60c4c934fe565af17bbe3b0ccec122b3ac6b/src/Core/StrictJsonReader.php).

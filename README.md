@@ -269,7 +269,7 @@ python3 tools/verify-p1-fixtures.py
 - [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md): reservations and attempts.
 - [ADR-006](docs/adr/ADR-006-governed-inference-execution.md): the governed call and its evidence.
 - [ADR-007](docs/adr/ADR-007-scope-of-the-first-release.md): what 0.1.0 leaves out.
-- [Accounting](docs/accounting-and-streaming.md): budget records, usage records and their states.
+- [How the budget counts](docs/explanation/accounting.md): the states of a reservation and the sums behind a refusal.
 - [Invariants](docs/architecture/INVARIANTS.md) and [portfolio](docs/architecture/PORTFOLIO.md) of the four AI
   libraries.
 

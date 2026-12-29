@@ -10,16 +10,11 @@ use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
-use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Governance\DispatchOutcome;
 use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
 use KaririCode\AI\Platform\Governance\SettlementStatus;
-use KaririCode\AI\Platform\Integration\ChatCompletions\TextStream;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
-use KaririCode\AI\Platform\Streaming\StreamBudget;
-use KaririCode\AI\Platform\Streaming\StreamUsage;
-use KaririCode\AI\Platform\Streaming\TerminalUsage;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\Enum\ParameterType;
@@ -44,81 +39,6 @@ final class DatabaseBudgetStoreTest extends TestCase
             $this->db->executeStatement('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)', [$tenant, 'USD', 'one', 100]);
         }
         $this->store = new DatabaseBudgetStore($this->db);
-    }
-
-    public function testStreamHoldPrecedesUsageAndCannotEmitTwice(): void
-    {
-        $request = self::request();
-        $stream = new StreamUsage();
-        $stream->recordFinal(0, 0);
-        self::assertSame(BudgetDecision::Denied, $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream));
-        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
-        self::assertSame(BudgetDecision::Denied, $this->store->finishStream(authenticatedTenant: 'b', reservation: $request, stream: $stream));
-        $usage = $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream);
-        self::assertInstanceOf(TerminalUsage::class, $usage);
-        self::assertSame(0, $usage->inputTokens);
-        self::assertSame(0, $usage->outputTokens);
-        self::assertSame(BudgetDecision::Replay, $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream));
-        self::assertSame([0, 60, 0], $this->balance('a'));
-        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::release($request)));
-        self::assertSame(BudgetDecision::Conflict, $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: new StreamUsage()));
-        self::assertSame([0, 0, 0], $this->balance('a'));
-    }
-
-    public function testInterruptedStreamKeepsTheCeilingReserved(): void
-    {
-        $request = self::request();
-        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
-        $usage = $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: new StreamUsage());
-        self::assertInstanceOf(TerminalUsage::class, $usage);
-        self::assertFalse($usage->isAuthoritative());
-        self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($request)));
-        self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'next'))));
-    }
-
-    public function testExpiredFinalizationKeepsFundsEvenAfterReportedZero(): void
-    {
-        $request = self::request();
-        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
-        $usage = new StreamUsage();
-        $stream = new TextStream(new StreamBudget(maxBytes: 4096, maxEvents: 3, deadlineNanoseconds: 4), $usage);
-        $head = '{"id":"a","model":"m","object":"chat.completion.chunk","choices":';
-        $stream->accept($head . '[{"index":0,"delta":{},"finish_reason":"stop"}]}', 1);
-        $stream->accept($head . '[],"usage":{"prompt_tokens":0,"completion_tokens":0,"total_tokens":0}}', 2);
-        $stream->accept('[DONE]', 3);
-        try {
-            $stream->finish(4);
-            self::fail('Expired finalization accepted.');
-        } catch (InvalidProviderResponseException) {
-            $this->expectException(InvalidProviderResponseException::class);
-            try {
-                $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $usage);
-            } finally {
-                self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($request)));
-                self::assertSame([0, 60, 0], $this->balance('a'));
-                self::assertSame(BudgetDecision::Denied, $this->store->apply('a', BudgetEntry::reserve(self::request(id: 'second'))));
-            }
-        }
-    }
-
-    public function testRejectedReportCannotRollBackTheHold(): void
-    {
-        $request = self::request();
-        self::assertSame(BudgetDecision::Apply, $this->store->apply('a', BudgetEntry::reserve($request)));
-        $stream = new StreamUsage();
-        $stream->recordFinal(1, 2);
-        try {
-            $stream->recordFinal(1, 2);
-            self::fail('Duplicate accepted.');
-        } catch (InvalidProviderResponseException) {
-            $this->expectException(InvalidProviderResponseException::class);
-            try {
-                $this->store->finishStream(authenticatedTenant: 'a', reservation: $request, stream: $stream);
-            } finally {
-                self::assertSame(BudgetDecision::Replay, $this->store->apply('a', BudgetEntry::hold($request)));
-                self::assertSame([0, 60, 0], $this->balance('a'));
-            }
-        }
     }
 
     public function testAuthorityAndOutermostCommitAreRequired(): void
