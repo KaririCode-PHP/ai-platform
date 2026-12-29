@@ -267,7 +267,7 @@ function proveSignedCharge(string $dsn): void
     openAccount($dsn, $tenant);
     $r = reservation($tenant, 'late');
     $pair = sodium_crypto_sign_keypair();
-    $authority = static fn(): DatabaseChargeAuthority => new DatabaseChargeAuthority(writer: writer($dsn), source: 'fixture', publicKey: sodium_crypto_sign_publickey($pair));
+    $authority = static fn(): DatabaseChargeAuthority => new DatabaseChargeAuthority(connection: writer($dsn), source: 'fixture', publicKey: sodium_crypto_sign_publickey($pair));
     $receipt = ChargeReceipt::forEntry(BudgetEntry::commit($r, 17), 'synthetic-42');
     $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'fixture'), sodium_crypto_sign_secretkey($pair));
 

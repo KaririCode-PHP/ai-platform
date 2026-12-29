@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Core\ChargeReceiptJson;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\InvalidChargeAuthorityException;
 use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
@@ -275,19 +276,17 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertNull($this->authority->confirmed($r));
     }
 
-    /** The name of the source is part of the signed text, so it has one plain form. */
+    /** Both are part of the signed text, so they have one plain form. */
     #[Test]
     #[Group('fail-closed')]
     #[DataProvider('malformedNames')]
     public function aSourceOrAReferenceWithAnotherFormIsRefused(string $name): void
     {
-        $r = self::reservation();
-        $receipt = self::receipt($r, 20);
-        $this->reserve($r);
-        $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, $name), $this->secret);
+        self::assertNull(ChargeReceipt::forEntry(self::receipt(self::reservation(), 20)->entry, $name));
 
-        self::assertSame(BudgetDecision::Denied, $this->authority(source: $name)->record('acme', $receipt, $signature));
-        self::assertNull(ChargeReceipt::forEntry($receipt->entry, $name));
+        $this->expectException(InvalidChargeAuthorityException::class);
+        $this->expectExceptionMessage('[AIP_5709] The name of the source is not 1 to 255 letters, digits or characters of ". _ : / -".');
+        $this->authority(source: $name);
     }
 
     /** @return iterable<string, array{string}> */
@@ -298,6 +297,55 @@ final class DatabaseChargeAuthorityTest extends TestCase
         yield 'a line break after' => ["billing\n"];
         yield 'a letter outside of ASCII' => ['cobrança'];
         yield 'too long' => [str_repeat('b', 256)];
+    }
+
+    /** With such a key every signature would look forged, and every ceiling would stay held. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('keysOfAnotherLength')]
+    public function aPublicKeyOfAnotherLengthIsRefused(string $key): void
+    {
+        $this->expectException(InvalidChargeAuthorityException::class);
+        $this->expectExceptionMessage('[AIP_5709] The public key is not the 32 raw bytes of an Ed25519 key.');
+        $this->authority(publicKey: $key);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function keysOfAnotherLength(): iterable
+    {
+        yield 'no key' => [''];
+        yield 'one byte too short' => [str_repeat("\x01", 31)];
+        yield 'one byte too long' => [str_repeat("\x01", 33)];
+        yield 'hexadecimal digits' => [str_repeat('5b', 32)];
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function withoutSodiumNoAuthorityIsBuilt(): void
+    {
+        $code = <<<'PHP'
+            require $argv[1];
+            use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
+            use KaririCode\Database\Core\Connection\ConnectionFactory;
+            use KaririCode\Database\ValueObject\ConnectionParams;
+            $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
+            try {
+                new DatabaseChargeAuthority(connection: $db, source: 'billing', publicKey: str_repeat('k', 32));
+            } catch (Throwable $refused) {
+                echo $refused->getMessage();
+            }
+            PHP;
+        $process = proc_open(
+            [PHP_BINARY, '-d', 'disable_functions=sodium_crypto_sign_verify_detached', '-r', $code, '--', \dirname(__DIR__, 2) . '/vendor/autoload.php'],
+            [1 => ['pipe', 'w']],
+            $pipes,
+        );
+        self::assertIsResource($process);
+        self::assertIsResource($pipes[1]);
+        $output = stream_get_contents($pipes[1]);
+
+        self::assertSame(0, proc_close($process));
+        self::assertSame('[AIP_5709] The PHP extension sodium is missing, so no signature can be checked.', $output);
     }
 
     #[Test]
@@ -323,7 +371,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
 
     private function authority(string $source = self::SOURCE, ?string $publicKey = null): DatabaseChargeAuthority
     {
-        return new DatabaseChargeAuthority(writer: $this->db, source: $source, publicKey: $publicKey ?? $this->publicKey);
+        return new DatabaseChargeAuthority(connection: $this->db, source: $source, publicKey: $publicKey ?? $this->publicKey);
     }
 
     /** @phpstan-impure */

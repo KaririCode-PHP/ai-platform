@@ -55,7 +55,8 @@ needs `resources/database/charge-receipts.sql`, installed after `budget.sql`, an
 - The billing process finds the provider's record of one attempt, checks that it belongs to the reservation, and
   signs the text that `ChargeReceiptJson::write()` gives with Ed25519.
 - The signing key stays in that process. The application configures the public key and the name of the source. No
-  request and no answer chooses them.
+  request and no answer chooses them. A name of another form, a key of another length and a missing ext-sodium are
+  refused when the authority is built, because it could never confirm anything.
 - The signed text names its purpose, the source, the reference of the record, the tenant, the reservation, the
   invocation, the attempt, the currency, the price revision, the ceiling, the outcome and the amount. Amounts are
   decimal strings, because many JSON readers round an integer above 2^53.

@@ -61,7 +61,7 @@ final class GovernedCallTest extends TestCase
         $this->db->executeStatement("INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES ('acme', 'USD', '2026-12', 5000)");
         $pair = sodium_crypto_sign_keypair();
         $this->secret = sodium_crypto_sign_secretkey($pair);
-        $this->bills = new DatabaseChargeAuthority(writer: $this->db, source: 'billing', publicKey: sodium_crypto_sign_publickey($pair));
+        $this->bills = new DatabaseChargeAuthority(connection: $this->db, source: 'billing', publicKey: sodium_crypto_sign_publickey($pair));
     }
 
     #[Test]
