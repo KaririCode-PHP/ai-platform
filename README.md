@@ -361,7 +361,7 @@ ceiling stays reserved until the cost is confirmed.
 |---|---|
 | [KaririCode Specification](https://github.com/KaririCode-PHP/specification) | 4.11.1 |
 | ARFA 1.3 | No level is declared yet |
-| OWASP ASVS 5.0 | No level is declared yet. [SECURITY.md](SECURITY.md) maps the controls to its requirements and to their tests |
+| OWASP ASVS 5.0 | No level is declared yet. [SECURITY.md](SECURITY.md) has a place for each requirement of levels 1 and 2: its tests, or the reason why it is yours or does not apply |
 
 The requirements of the library itself are in [KC-AI-010](docs/spec/KC-AI-010.md), and
 [tests/traceability.csv](tests/traceability.csv) names the test behind each of them.
