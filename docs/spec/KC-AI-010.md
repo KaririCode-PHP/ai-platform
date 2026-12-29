@@ -28,6 +28,16 @@ The ceiling of a call is the application's own estimate. It covers everything th
 call (input, output, cached and reasoning tokens) at the price of the reservation. Without such an upper bound the
 application does not make the call.
 
+## Names
+
+The four AI libraries write these names in one form, so that an idempotency key can travel from an agent to a tool.
+
+| Name | Form |
+|---|---|
+| Reservation id, which is an idempotency key | 16 to 255 characters of `A-Z a-z 0-9 . _ ~ -` |
+| Tenant, invocation, attempt, price revision | 1 to 128 characters of UTF-8 text without a control character |
+| Currency | 3 capital letters |
+
 ## Requirements
 
 - **KC-AI-010-R01** MUST provide a chat port that takes one prompt and one answer schema and returns a typed result.
@@ -53,8 +63,8 @@ application does not make the call.
   repeated.
 - **KC-AI-010-R10** MUST count money in integer micro-units, and MUST bind a price revision, a currency and the
   request itself to each reservation. The same reservation with another request MUST be refused, and no call is made.
-  A charge above the ceiling is stored as it is, blocks new reservations of the account and waits for a person. It is
-  not cut and not discarded.
+  There MUST NOT be a reservation with a name of another form than the one [above](#names). A charge above the ceiling
+  is stored as it is, blocks new reservations of the account and waits for a person. It is not cut and not discarded.
 - **KC-AI-010-R12** MUST pass on the token counts that a provider reports, and MUST say "unknown" when it reports
   none. A count is information. It never settles a charge.
 
@@ -82,6 +92,7 @@ fixtures are synthetic.
 | KC-AI-010-R09 | KC-AI-010-T14 | An answer whose cost is not confirmed is withheld, and comes out with the evidence, without a second call |
 | KC-AI-010-R10 | KC-AI-010-T10 | A fraction of a micro-unit is refused; a charge above the ceiling is kept and blocks the next reservation |
 | KC-AI-010-R10 | KC-AI-010-T15 | A reservation that comes again with another request is a conflict, and no model is called |
+| KC-AI-010-R10 | KC-AI-010-T17 | A name of another form makes no reservation |
 | KC-AI-010-R12 | KC-AI-010-T12 | A response without usage gives no token count, and no guess |
 
 `tests/fixtures/` holds the answers that these tests share, each with the gate at which it stops. A JSON Schema

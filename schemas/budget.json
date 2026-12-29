@@ -22,18 +22,27 @@
   "properties": {
     "reservation_id": {
       "type": "string",
-      "minLength": 1,
-      "maxLength": 128
+      "minLength": 16,
+      "maxLength": 255,
+      "not": {
+        "pattern": "[^A-Za-z0-9._~-]"
+      }
     },
     "tenant_id": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128
+      "maxLength": 128,
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+      }
     },
     "invocation_id": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128
+      "maxLength": 128,
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+      }
     },
     "currency": {
       "type": "string",
@@ -44,7 +53,10 @@
     "price_revision": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 128
+      "maxLength": 128,
+      "not": {
+        "pattern": "[\\u0000-\\u001f\\u007f-\\u009f]"
+      }
     },
     "limit_micros": {
       "type": "integer",

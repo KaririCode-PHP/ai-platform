@@ -8,13 +8,15 @@ use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class StoredBudgetTest extends TestCase
 {
     /** @param array<string, mixed> $changes */
+    #[Test]
     #[DataProvider('invalidRows')]
-    public function testMalformedPersistedRowsAreRejected(array $changes, ?string $missing = null): void
+    public function malformedPersistedRowsAreRejected(array $changes, ?string $missing = null): void
     {
         $row = array_replace(self::validRow(), $changes);
         if (null !== $missing) {
@@ -33,6 +35,7 @@ final class StoredBudgetTest extends TestCase
         yield 'non-string tenant' => [['tenant_id' => 42]];
         yield 'invalid UTF-8 tenant' => [['tenant_id' => "\xFF"]];
         yield 'empty reservation' => [['reservation_id' => '']];
+        yield 'reservation that is no idempotency key' => [['reservation_id' => 'r']];
         yield 'empty attempt' => [['attempt_id' => '']];
         yield 'missing attempt' => [[], 'attempt_id'];
         yield 'invalid price revision' => [['price_revision' => "v\0one"]];
@@ -48,7 +51,8 @@ final class StoredBudgetTest extends TestCase
         yield 'coerced ceiling' => [['ceiling_micros' => '60']];
     }
 
-    public function testActualZeroAndUnknownRemainDifferent(): void
+    #[Test]
+    public function actualZeroAndUnknownRemainDifferent(): void
     {
         $reserved = StoredBudget::entry(self::validRow());
         $committed = StoredBudget::entry(array_replace(self::validRow(), ['state' => 'committed', 'actual_micros' => 0]));
@@ -64,7 +68,7 @@ final class StoredBudgetTest extends TestCase
     {
         return [
             'tenant_id' => 'a',
-            'reservation_id' => 'r',
+            'reservation_id' => 'reservation-of-1',
             'invocation_id' => 'i',
             'attempt_id' => 'attempt-1',
             'currency' => 'USD',

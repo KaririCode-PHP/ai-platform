@@ -372,7 +372,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $this->expectException(BudgetStorageException::class);
         StoredBudget::entry([
-            'tenant_id' => 'a', 'reservation_id' => 'r', 'invocation_id' => 'i', 'attempt_id' => 'attempt-1',
+            'tenant_id' => 'a', 'reservation_id' => 'reservation-of-1', 'invocation_id' => 'i', 'attempt_id' => 'attempt-1',
             'currency' => 'USD', 'price_revision' => 'one', 'ceiling_micros' => 60,
             'state' => 'committed', 'actual_micros' => null,
         ]);
@@ -432,7 +432,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $this->limitInvocation('inv-1', PHP_INT_MAX);
         foreach (['r1', 'r2'] as $id) {
-            $this->db->executeStatement("INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros) VALUES ('acme', ?, 'inv-1', ?, ?, 'USD', 'one', 1, 'committed', ?)", [$id, $id, self::question()->value, PHP_INT_MAX]);
+            $this->db->executeStatement("INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros) VALUES ('acme', ?, 'inv-1', ?, ?, 'USD', 'one', 1, 'committed', ?)", ['reservation-of-' . $id, $id, self::question()->value, PHP_INT_MAX]);
         }
 
         self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('r3', ceiling: 0, invocation: 'inv-1', attempt: 'a3')));

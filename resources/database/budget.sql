@@ -11,7 +11,7 @@ CREATE TABLE kc_ai_budget (
 
 CREATE TABLE kc_ai_reservation (
     tenant_id VARCHAR(128) NOT NULL REFERENCES kc_ai_budget(tenant_id),
-    reservation_id VARCHAR(128) NOT NULL,
+    reservation_id VARCHAR(255) NOT NULL,
     invocation_id VARCHAR(128) NOT NULL,
     attempt_id VARCHAR(128) NOT NULL,
     request_digest CHAR(64) NOT NULL,

@@ -1,6 +1,6 @@
 CREATE TABLE kc_ai_charge_receipt (
     tenant_id VARCHAR(128) NOT NULL,
-    reservation_id VARCHAR(128) NOT NULL,
+    reservation_id VARCHAR(255) NOT NULL,
     source_key CHAR(64) NOT NULL,
     receipt_id VARCHAR(255) NOT NULL,
     receipt_key CHAR(64) NOT NULL,

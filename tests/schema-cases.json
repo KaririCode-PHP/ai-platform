@@ -78,6 +78,30 @@
     }
   },
   {
+    "id": "negative-reservation-id-shorter-than-a-key",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "reservation_id": "reservation_01"
+    }
+  },
+  {
+    "id": "negative-reservation-id-with-a-line-break",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "reservation_id": "reservation_example_01\n"
+    }
+  },
+  {
+    "id": "negative-invocation-id-with-a-control-character",
+    "schema": "budget",
+    "valid": false,
+    "patch": {
+      "invocation_id": "invocation\u0000example"
+    }
+  },
+  {
     "id": "negative-bad-currency",
     "schema": "budget",
     "valid": false,

@@ -282,6 +282,21 @@ function proveSignedCharge(string $dsn): void
     echo "PASS a signed receipt settles a call whose process died, once\n";
 }
 
+function proveLongestNames(string $dsn): void
+{
+    $name = str_repeat('é', 128);
+    openAccount($dsn, $name);
+    $r = Reservation::create(
+        scope: new BudgetScope(tenant: $name, currency: 'USD', priceRevision: 'one'),
+        key: new ReservationKey(id: str_repeat('k', 255), invocation: $name, attempt: $name),
+        ceiling: 60,
+    );
+    verifyAnswer('Apply', reserve($dsn, $r), 'longest names');
+    verifyAnswer('Replay', reserve($dsn, $r), 'longest names again');
+    verifyBalance($dsn, $name, 0, 60);
+    echo "PASS the longest names are stored and found again\n";
+}
+
 function proveInterruption(string $dsn, string $engine): void
 {
     openAccount($dsn, 'rollback');
@@ -340,6 +355,7 @@ try {
         proveOneOpenAttempt($dsn, $workers);
         proveOneSettlement($dsn, $workers);
     }
+    proveLongestNames($dsn);
     proveSignedCharge($dsn);
     proveInterruption($dsn, $engine);
 } finally {

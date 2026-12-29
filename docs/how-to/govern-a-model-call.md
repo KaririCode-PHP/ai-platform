@@ -108,11 +108,15 @@ It prints `unpaid`.
 
 A reservation needs three names:
 
-- **The reservation id** is an idempotency key. Take one that is the same when the same job runs twice, for example
-  the id of the message in your queue. A second worker with the same key gets `Replay` and calls no model. A key is
-  good for one question: with another prompt or another schema the answer is `Conflict`.
+- **The reservation id** is an idempotency key: 16 to 255 letters, digits, dots, underscores, tildes or hyphens. Take
+  one that is the same when the same job runs twice, for example the id of the message in your queue. A second worker
+  with the same key gets `Replay` and calls no model. A key is good for one question: with another prompt or another
+  schema the answer is `Conflict`.
 - **The invocation** is the question. All attempts to answer it share the name, and only one of them can be open.
 - **The attempt** is one try. A new try needs a new attempt name and a new reservation id.
+
+The invocation and the attempt have 1 to 128 characters and no control character. `Reservation::create()` returns null
+for a name of another form.
 
 The tenant is the first parameter of `execute()` as well. Take it from your authenticated context, never from the
 request of a user.
