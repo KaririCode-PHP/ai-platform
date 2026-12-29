@@ -1,78 +1,78 @@
-# KaririCode AI: portfolio specification
+# The four KaririCode AI libraries
 
-Status: proposed draft v0.3.0; not a released API, runtime implementation, or conformity claim.
+This page says which library owns what, where each specification is, and which decisions bind all four. Each
+library is optional and can be used without the others.
 
-## Ownership and dependency direction
+## Who owns what
 
-| Component | Composer name reserved for future implementation | PHP namespace | Responsibilities |
-| --- | --- | --- | --- |
-| [AI Platform](https://github.com/KaririCode-PHP/ai-platform) | `kariricode/ai-platform` | `KaririCode\AI\Platform` | Model inference, capabilities, bounded streaming, usage and budget |
-| [MCP](https://github.com/KaririCode-PHP/mcp) | `kariricode/mcp` | `KaririCode\Mcp` | Application protocol boundary, discovery, tool registration and authorization |
-| [AI Agent](https://github.com/KaririCode-PHP/ai-agent) | `kariricode/ai-agent` | `KaririCode\AI\Agent` | Bounded state machine, orchestration, checkpoints and reconciliation |
-| [AI Knowledge](https://github.com/KaririCode-PHP/ai-knowledge) | `kariricode/ai-knowledge` | `KaririCode\AI\Knowledge` | Tenant-scoped retrieval, immutable lineage, evidence and citations |
+| Library | Namespace | Responsibility |
+|---|---|---|
+| [`kariricode/ai-platform`](https://github.com/KaririCode-PHP/ai-platform) | `KaririCode\AI\Platform` | Ask a model for a structured answer, check it, and account for its cost |
+| [`kariricode/mcp`](https://github.com/KaririCode-PHP/mcp) | `KaririCode\Mcp` | The Model Context Protocol: tools that an application registers, their discovery and their authorization |
+| [`kariricode/ai-agent`](https://github.com/KaririCode-PHP/ai-agent) | `KaririCode\AI\Agent` | A run in bounded steps: proposals, approvals, checkpoints and reconciliation |
+| [`kariricode/ai-knowledge`](https://github.com/KaririCode-PHP/ai-knowledge) | `KaririCode\AI\Knowledge` | Retrieval inside one tenant, with the origin of every passage |
 
-All four are optional. Framework and Contract MUST NOT depend on AI packages.
-Cross-component interactions MUST use official KaririCode Contract abstractions
-where available. AI-specific ports are proposals until their consumers and
-compatibility have been demonstrated. Do not introduce circular dependencies
-or a production dependency on DevKit. Runtime adapters are isolated from domain
-logic. MCP does not depend on a model provider. AI Agent and Knowledge may
-consume the Platform's chat/embedding capabilities through approved ports,
-not through concrete implementations.
+No library of the four requires another one, and neither Framework nor Contract requires any of them. An application
+connects them. What two of them share goes through `kariricode/contract`. No library depends on DevKit at run time.
 
-Existing Contract interfaces at the audited revision include
-`Context\ContextStorage`, `Security\Identity`, `DI\ServiceProvider`,
-`Configuration\ConfigProvider`, `Resilience\CircuitBreaker`,
-`Resilience\RateLimiter`, `Resilience\RetryPolicy`,
-`Processor\Pipeline` and `ImmutableValue`. Authorization's local Authorizer
-is not automatically promoted. A Service Client compatibility spike precedes
-any transport selection.
+## Where each specification is
 
-## Specification index
+| Family | Subject | Owner | Text |
+|---|---|---|---|
+| KC-AI-001 | Agentic guidance | DevKit | [here](../spec/KC-AI-001.md) |
+| KC-AI-002 | Versioned skills | DevKit | [here](../spec/KC-AI-002.md) |
+| KC-AI-003 | Engineering knowledge API | DevKit and Documentation | [here](../spec/KC-AI-003.md) |
+| KC-AI-004 | Development MCP | DevKit | [here](../spec/KC-AI-004.md) |
+| KC-AI-005 | Runtime inspector | CLI and Runtime | [here](../spec/KC-AI-005.md) |
+| KC-AI-006 | Agent evaluations | DevKit | [here](../spec/KC-AI-006.md) |
+| KC-AI-007 | Application MCP | MCP | [mcp](https://github.com/KaririCode-PHP/mcp/blob/main/docs/spec/KC-AI-007.md) |
+| KC-AI-008 | Agent authorization | Authorization and Contract | [here](../spec/KC-AI-008.md) |
+| KC-AI-009 | AI observability | Observability and AI Platform | [here](../spec/KC-AI-009.md) |
+| KC-AI-010 | AI platform | AI Platform | [here](../spec/KC-AI-010.md) |
+| KC-AI-011 | Agent orchestration | AI Agent | [ai-agent](https://github.com/KaririCode-PHP/ai-agent/blob/main/docs/spec/KC-AI-011.md) |
+| KC-AI-012 | AI knowledge | AI Knowledge | [ai-knowledge](https://github.com/KaririCode-PHP/ai-knowledge/blob/main/docs/spec/KC-AI-012.md) |
+| KC-AI-013 | Agent documentation | Documentation and CLI | [here](../spec/KC-AI-013.md) |
+| KC-AI-014 | Agentic security assurance | DevKit and Authorization | [here](../spec/KC-AI-014.md) |
 
-| Requirement family | Owner | Canonical specification |
-| --- | --- | --- |
-| KC-AI-001 | DevKit | [Agentic guidance](../spec/KC-AI-001.md) |
-| KC-AI-002 | DevKit | [Versioned skills](../spec/KC-AI-002.md) |
-| KC-AI-003 | DevKit and Documentation | [Engineering knowledge API](../spec/KC-AI-003.md) |
-| KC-AI-004 | DevKit | [Development MCP](../spec/KC-AI-004.md) |
-| KC-AI-005 | CLI and Runtime | [Runtime inspector](../spec/KC-AI-005.md) |
-| KC-AI-006 | DevKit | [Agent evaluations](../spec/KC-AI-006.md) |
-| KC-AI-007 | MCP | [Application MCP](https://github.com/KaririCode-PHP/mcp) |
-| KC-AI-008 | Authorization and Contract | [Agent authorization](../spec/KC-AI-008.md) |
-| KC-AI-009 | Observability and AI Platform | [AI observability](../spec/KC-AI-009.md) |
-| KC-AI-010 | AI Platform | [AI platform](../spec/KC-AI-010.md) |
-| KC-AI-011 | AI Agent | [Agent orchestration](https://github.com/KaririCode-PHP/ai-agent) |
-| KC-AI-012 | AI Knowledge | [AI knowledge](https://github.com/KaririCode-PHP/ai-knowledge) |
-| KC-AI-013 | Documentation and CLI | [Agent documentation](../spec/KC-AI-013.md) |
-| KC-AI-014 | DevKit and Authorization | [Agentic security assurance](../spec/KC-AI-014.md) |
+The drafts that other components own are kept here because their owners do not hold the text yet. They ask nothing
+of those repositories, and they say nothing about what those components do today. A draft moves when its owner takes
+it up, and this table then links to it.
 
-The proposals owned by existing components are retained here for coordination.
-They do not authorize unsolicited changes to those repositories or claim their
-current implementation satisfies them. Evaluations stay in DevKit until
-independent reuse establishes a reason to extract them.
+## Decisions that bind the four libraries
 
-## Architecture layers
+The maintainer accepted these on 2026-12-22. The linked record is the decision; the table only finds it.
 
-A: wire schemas, invariants and proposed contracts; no infrastructure.
-B: concrete adapters, runtime limits, transaction/outbox/inbox, tracing and
-provider-specific streaming semantics. A transactional outbox cannot guarantee
-exactly-once effects at an external peer.
-C: infrastructure/governance, OAuth and non-human identities, independently
-authorized high-impact actions, step-up authentication where required, emergency
-stop and tamper-evident audit retention. Emergency stop prevents new effects;
-it cannot undo completed ones.
+| ID | Decision | Record |
+|---|---|---|
+| D-01 | `mcp` speaks the protocol with a codec of its own | [mcp ADR-002][adr-codec] |
+| D-02 | `kariricode/serializer` owns the strict JSON reader and the canonical text of RFC 8785 | [ADR-002][adr-shared], [Serializer ADR-010][adr-json], [Knowledge ADR-002][adr-lineage] |
+| D-03 | The `Authorizer` port is proposed to Contract. Until then each library has an adapter in `Integration/` | [ADR-002][adr-shared] |
+| D-04 | The idempotency key of a tool call travels as a `_meta` key under `org.kariricode/` | [mcp ADR-003][adr-key] |
+| D-05 | A stream opened by a POST belongs to `kariricode/service-client` | [ADR-002][adr-shared] |
+| D-06 | Each library has its own block of error codes | [ADR-003][adr-baseline] |
+| D-07 | The target is ARFA level 1 and ASVS level 2, with level 3 for the isolation of tenants. A library declares a level after the maintainer has approved its evidence | [ADR-003][adr-baseline] |
+| D-08 | Waiting for an approval or for a reconciliation is not a stored state of a run | [Agent ADR-001][adr-waiting] |
+| D-09 | Vector search is exact first | [Knowledge ADR-001][adr-search] |
+| D-10 | Specifications live in `docs/spec/`, and a decision record has five sections | [ADR-003][adr-baseline] |
+| D-11 | The maintainer writes the policy of the security scan, outside of the scanned tree | [ADR-003][adr-baseline] |
 
-## Source baselines
+[INVARIANTS.md](INVARIANTS.md) holds the rules that all four libraries keep.
 
-- [Specification 4.9.0 and ARFA 1.3](https://github.com/KaririCode-PHP/specification/tree/d65c082fabee0f950452ce92a07cff472a04cc9e).
-- [Contract](https://github.com/KaririCode-PHP/contract/tree/4a3263ef4f2353ec5f5e23020032aa49c144fd51).
-- [DevKit candidate source](https://github.com/KaririCode-PHP/devkit/tree/2b828d31156fefd12c078f61a3f5ed65e0663ec9). A commit is not a published verified PHAR.
-- v0.1.0 source bundle SHA-256: `07a1b7b998ae9c9dc4107b96b65b5459f45fc383f5ca43b00bfc03ed71a0eb01`.
-- v0.2.0 source bundle SHA-256: `408f1210b53fb623a08b60648a6ddcc49b7c70f054609abd4cf3315091e8ebd6`.
-- v0.3.0 reference generator supplied by the maintainer on 2026-12-22; its changes are integrated and reviewed, not treated as an already validated release.
+## What belongs to the application
 
-The source bundle referred to Specification 4.8.1, but the pinned commit
-identifies itself as 4.9.0. This draft corrects that discrepancy.
-All original requirement IDs and acceptance oracles remain in the traceability
-index. New schema tests prove shape, not execution semantics.
+A library cannot do these, and none of the four claims to:
+
+- identify the person and the tenant, and decide what they may do;
+- choose the provider, the prices and the limits of an account;
+- confirm that a provider billed a call;
+- make an effect in another system happen exactly once. An outbox delivers a message at least once;
+- undo an effect. An emergency stop prevents the next one.
+
+[adr-shared]: ../adr/ADR-002-shared-mechanism-owners.md
+[adr-baseline]: ../adr/ADR-003-admission-baseline.md
+[adr-codec]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-002-protocol-codec.md
+[adr-key]: https://github.com/KaririCode-PHP/mcp/blob/9efe6d0c1e6e851c557043270ce7ca163d5a2d27/docs/adr/ADR-003-idempotency-key.md
+[adr-waiting]: https://github.com/KaririCode-PHP/ai-agent/blob/7a08561f0e0b045b1fa4a861a29a9684ac7276c0/docs/adr/ADR-001-derived-waiting.md
+[adr-search]: https://github.com/KaririCode-PHP/ai-knowledge/blob/f8211ff4750ae6e459fb4424f704e35be4c99168/docs/adr/ADR-001-exact-search-first.md
+[adr-json]: https://github.com/KaririCode-PHP/serializer/blob/0e0b60c4c934fe565af17bbe3b0ccec122b3ac6b/docs/adr/ADR-010-strict-json-and-one-canonical-text.md
+[adr-lineage]: https://github.com/KaririCode-PHP/ai-knowledge/blob/664f7b700a30e5b1dab970abbcc690e57c5bd7c0/docs/adr/ADR-002-lineage-canonicalization.md
