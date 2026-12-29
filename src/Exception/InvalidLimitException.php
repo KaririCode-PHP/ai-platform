@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Exception;
 
-use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\Exception\ConfigurationException;
 
 /**
@@ -39,6 +38,6 @@ final class InvalidLimitException extends ConfigurationException
     /** An empty list has to mean that nothing is open, so a limit of zero is no answer. */
     public static function unresolvedOutOfRange(): self
     {
-        return new self('The limit is not from 1 to ' . DatabaseBudgetStore::MAX_UNRESOLVED . ' reservations.');
+        return new self('The limit is not from 1 to 1000 reservations.');
     }
 }
