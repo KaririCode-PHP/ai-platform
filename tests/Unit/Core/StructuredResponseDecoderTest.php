@@ -41,8 +41,10 @@ final class StructuredResponseDecoderTest extends TestCase
         yield 'no object' => ['42', self::NOT_THE_SCHEMA];
     }
 
+    /** tools/verify-fixtures.py came to these verdicts with the JSON reader and the validator of another language. */
+    #[Test]
     #[DataProvider('vectors')]
-    public function testStrictSchemaMatchesIndependentVectors(string $body, string $gate): void
+    public function everySharedAnswerGetsTheVerdictOfTheOtherReader(string $body, string $gate): void
     {
         $schema = new ObjectSchema([
             'classification' => new ObjectSchema([
@@ -54,7 +56,7 @@ final class StructuredResponseDecoderTest extends TestCase
         if ('schema' === $gate) {
             try {
                 (new StructuredResponseDecoder())->decode(json: $body, schema: $schema, depth: 8);
-                self::fail('Invalid response reached the next gate.');
+                self::fail('The answer came through.');
             } catch (InvalidStructuredResponseException $failure) {
                 self::assertSame(5700, $failure->getCode());
                 self::assertContains($failure->getMessage(), [self::NOT_JSON, self::NOT_THE_SCHEMA]);
@@ -64,7 +66,7 @@ final class StructuredResponseDecoderTest extends TestCase
             return;
         }
 
-        // Semantic rejection belongs to gate four, not the schema decoder.
+        // Whether "other" is a category is a question for the rule of the application, not for the schema.
         $decoded = (new StructuredResponseDecoder())->decode(json: $body, schema: $schema, depth: 8);
         self::assertInstanceOf(JsonObject::class, $decoded->members['classification']);
         $classification = $decoded->members['classification'];
@@ -96,10 +98,13 @@ final class StructuredResponseDecoderTest extends TestCase
         }
     }
 
-    public function testDecoderCannotReadBeyondDepthBound(): void
+    #[Test]
+    public function anAnswerIsNotReadDeeperThanAllowed(): void
     {
         $schema = new ObjectSchema(['nested' => new ObjectSchema([])]);
+
         $this->expectException(InvalidStructuredResponseException::class);
+        $this->expectExceptionMessage(self::NOT_JSON);
         (new StructuredResponseDecoder())->decode(json: '{"nested":{}}', schema: $schema, depth: 1);
     }
 }

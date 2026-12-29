@@ -16,22 +16,26 @@ use KaririCode\AI\Platform\ValueObject\ObjectSchema;
 use KaririCode\AI\Platform\ValueObject\ProviderResponse;
 use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+/** A response that is wrong in three ways fails with the first of them. */
 #[Group('fail-closed')]
 final class ResponsePrecedenceTest extends TestCase
 {
-    public function testRevisionMismatchPrecedesRefusalAndMalformedBody(): void
+    #[Test]
+    public function anotherRevisionCountsBeforeARefusalAndBeforeBrokenJson(): void
     {
         $provider = $this->createMock(ChatProvider::class);
         $provider->expects(self::once())->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
-        $provider->expects(self::once())->method('complete')->willReturn(new ProviderResponse(provider: 'synthetic', revision: 'other', outcome: ProviderOutcome::Refused, body: '{'));
+        $provider->expects(self::once())->method('complete')->willReturn(new ProviderResponse(provider: 'demo', revision: '2', outcome: ProviderOutcome::Refused, body: '{'));
         $rule = $this->createMock(SemanticRule::class);
         $rule->expects(self::never())->method('accepts');
-        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed', maxBytes: 1, maxDepth: 1);
+        $policy = new ResponsePolicy(provider: 'demo', revision: '1', maxBytes: 1, maxDepth: 1);
         $model = new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule);
 
         $this->expectException(InvalidProviderResponseException::class);
-        $model->chat(new ChatRequest(prompt: 'Synthetic.', capability: ChatCapability::StructuredResponse, schema: new ObjectSchema([])));
+        $this->expectExceptionMessage('[AIP_5702] The response comes from another provider or another revision than the policy names.');
+        $model->chat(new ChatRequest(prompt: 'Is invoice 42 paid?', capability: ChatCapability::StructuredResponse, schema: new ObjectSchema([])));
     }
 }

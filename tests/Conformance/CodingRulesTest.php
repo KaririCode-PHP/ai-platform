@@ -11,7 +11,7 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/** Specification §16, §18, §23.1, §29.2 and §30: how types, members and calls are written. */
+/** Specification §16, §18, §19.8, §23.1, §29.2 and §30: how types, members, calls and tests are written. */
 final class CodingRulesTest extends TestCase
 {
     #[Test]
@@ -113,6 +113,30 @@ final class CodingRulesTest extends TestCase
 
         self::assertSame([], array_keys($texts, null, true));
         self::assertGreaterThan(10, \count($texts), 'The statements were found.');
+    }
+
+    /** Every other public method of a test class would look like a test, and nobody would run it. */
+    #[Test]
+    public function aTestIsMarkedAndItsNameSaysWhatHolds(): void
+    {
+        $tests = 0;
+
+        foreach (SourceTree::files('tests') as $file => $code) {
+            if (!str_ends_with($file, 'Test.php')) {
+                continue;
+            }
+            $class = 'KaririCode\AI\Platform\Tests\\' . strtr(substr($file, 0, -4), '/', '\\');
+            self::assertTrue(class_exists($class), $class);
+            foreach (SourceTree::methods(new \ReflectionClass($class)) as $name => $method) {
+                if ($method->isPublic() && !$method->isStatic()) {
+                    self::assertNotSame([], $method->getAttributes(Test::class), "{$file}: {$name}()");
+                    self::assertStringStartsNotWith('test', $name, $file);
+                    ++$tests;
+                }
+            }
+        }
+
+        self::assertGreaterThan(150, $tests, 'The tests were found.');
     }
 
     /** @return list<Node\Stmt> */
