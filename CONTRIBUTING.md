@@ -39,8 +39,9 @@ runs four checks that need more than PHP and its tools:
 | `composer fixtures-check` | a program without PHP gives each answer in `tests/fixtures/` the same verdict | Python 3 and the packages of `tools/requirements.txt` |
 | `composer perf-cachegrind` | a chat takes at most 1% more instructions than `tools/quality/devkit-instructions.json` says | Valgrind, and the PHP version that the file names. With another one the result is "undecided" |
 
-The numbers in that file belong to one build of PHP, the one that CI installs (from `shivammathur/php-ubuntu`). The
-official Docker image of the same version counts 3% to 4% less, so take new numbers only with the build of CI.
+The numbers in that file belong to one build of PHP, the one that CI installs (from `shivammathur/php-ubuntu`). Another
+build of the same version, such as the official Docker image, needs another number of instructions for the same work.
+Take new numbers with the build of CI only.
 
 When you connect a new provider, run `php tools/ask-a-model.php` against it. It asks a real model and may cost money, so
 CI does not run it.
