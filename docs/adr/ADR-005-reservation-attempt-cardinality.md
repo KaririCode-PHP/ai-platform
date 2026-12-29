@@ -18,9 +18,9 @@ attempt id twice. In 50 rounds with two workers it let 100 calls through.
 1. **An invocation has many attempts, one after the other.** A reservation names a tenant, a reservation id, an
    invocation and an attempt. Inside a tenant the reservation id is unique, and so is the pair of invocation and
    attempt.
-2. **Only one attempt is open.** An attempt is open while its row is `reserved` or `held_unknown`. Until then the
-   store answers every other attempt of that invocation with `Conflict`, and no call is made. When evidence has
-   committed or released the open attempt, the next one is admitted like any new reservation.
+2. **Only one attempt is open.** An attempt is open while its row is `reserved` or `held_unknown`. As long as there is
+   one, the store answers every other attempt of that invocation with `Conflict`, and no call is made. When evidence
+   has committed or released the open attempt, the next one is admitted like any new reservation.
 3. **The store decides this in the transaction that reserves.** It locks the row of the account first, so two
    processes cannot both find the invocation free. The application needs no lock of its own.
 4. **The same reservation again is a replay, for the same request.** The answer is `Replay`, and no call is made. With

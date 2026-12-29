@@ -129,11 +129,13 @@ request of a user.
 | `$governed->withheld` | There is an answer, and its cost is not confirmed | Keep the object, and call `settle()` when the bill may be there |
 | `$governed->failure` and no answer | The model failed, or a gate refused its answer | Look at the exception. The ceiling stays held until the cost is confirmed |
 | `NotDispatched` with `Denied` | The account has no room, or it is blocked | Tell the tenant. No model was called |
-| `NotDispatched` with `Replay` | The same question came with this reservation before | Do not call again. Another worker has the answer |
+| `NotDispatched` with `Replay` | The same question came with this reservation before | Do not call again. The worker that came first has the answer. If it died, the ceiling waits for evidence |
 | `NotDispatched` with `Conflict` | Another attempt of this invocation is open, or the reservation id belongs to another question | Wait until the attempt is settled, or correct the id. No model was called |
 
-`execute()` throws `BudgetStorageException` when the database fails at the reservation. No model was called then, and
-the same call can be made again.
+`execute()` throws `BudgetStorageException` when the database fails at the reservation. No model was called. You can
+make the same call again: it goes on, or it answers `Replay`, because the database had stored the reservation before it
+failed. In that case nobody makes the call, and the ceiling stays reserved until evidence says that nothing was
+charged. The library does not decide that alone, since it cannot know which of its processes has made the call.
 
 ## Keep an answer
 

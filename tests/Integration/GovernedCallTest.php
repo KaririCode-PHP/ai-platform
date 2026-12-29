@@ -18,6 +18,7 @@ use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Contract\ChatProvider;
 use KaririCode\AI\Platform\Contract\SemanticRule;
+use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
 use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
 use KaririCode\AI\Platform\Governance\SettlementStatus;
@@ -114,6 +115,32 @@ final class GovernedCallTest extends TestCase
         self::assertSame([0, 5000], $this->balance());
     }
 
+    /** The row is stored, but the process never learns of it. Then nobody can tell who made the call. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aReservationWhoseConfirmationWasLostLeadsToNoCall(): void
+    {
+        $silent = self::createStub(Connection::class);
+        $silent->method('isTransactionActive')->willReturn(false);
+        $silent->method('transactional')->willReturnCallback(function (callable $work): never {
+            $this->db->transactional($work);
+            throw new \RuntimeException('The connection broke at the commit.');
+        });
+
+        try {
+            $this->executor($this->bills, $silent)->execute('acme', self::reservation(), self::request());
+            self::fail('Expected the failure of the store.');
+        } catch (BudgetStorageException) {
+            self::assertSame([0, 5000], $this->balance());
+        }
+        $again = $this->executor($this->bills)->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::NotDispatched, $again->status);
+        self::assertSame(BudgetDecision::Replay, $again->decision);
+        self::assertSame(0, $this->modelCalls);
+        self::assertSame([0, 5000], $this->balance());
+    }
+
     #[Test]
     #[Group('fail-closed')]
     public function aDatabaseThatFailsAfterTheCallLosesNeitherTheCeilingNorTheAnswer(): void
@@ -179,7 +206,7 @@ final class GovernedCallTest extends TestCase
         self::assertSame([0, 0], $this->balance());
     }
 
-    private function executor(ChargeAuthority $authority): GovernedInferenceExecutor
+    private function executor(ChargeAuthority $authority, ?Connection $connection = null): GovernedInferenceExecutor
     {
         $provider = self::createStub(ChatProvider::class);
         $provider->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
@@ -194,7 +221,7 @@ final class GovernedCallTest extends TestCase
 
         return new GovernedInferenceExecutor(
             model: new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule),
-            store: new DatabaseBudgetStore($this->db),
+            store: new DatabaseBudgetStore($connection ?? $this->db),
             authority: $authority,
         );
     }
