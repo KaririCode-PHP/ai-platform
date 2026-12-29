@@ -60,6 +60,17 @@ final readonly class StoredBudget
         }
     }
 
+    /**
+     * The connection counts only what was begun through it. The session knows the rest: a BEGIN that ran as a statement, a
+     * transaction of the PDO handle, and MySQL with autocommit off, where a statement begins one by itself.
+     */
+    public static function isInTransaction(Connection $connection): bool
+    {
+        $session = $connection->nativeConnection();
+
+        return $connection->isTransactionActive() || ($session instanceof \PDO && $session->inTransaction());
+    }
+
     /** Microseconds since 1970 in UTC. */
     public static function micros(\DateTimeImmutable $at): int
     {

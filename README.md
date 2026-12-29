@@ -336,7 +336,7 @@ could not be made or a step could not be done, and its family says who can chang
 | `AIP_5705` | `BudgetStorageException` | Runtime | The database did not confirm a step of the budget. A later call may succeed |
 | `AIP_5706` | `InvalidChatRequestException` | Validation | A prompt or a system text that is not UTF-8 |
 | `AIP_5707` | `CorruptRecordException` | Runtime | A row of the budget that cannot be right. A person has to look at it |
-| `AIP_5708` | `OpenTransactionException` | Configuration | The connection of the budget is inside a transaction of your application |
+| `AIP_5708` | `OpenTransactionException` | Configuration | The connection of the budget is inside a transaction of your application, or its autocommit is off |
 | `AIP_5709` | `InvalidChargeAuthorityException` | Configuration | An authority that could never confirm a receipt |
 | `AIP_5710` | `InvalidLimitException` | Configuration | A list of open calls was asked for with a limit out of its range |
 | `AIP_5711` | `ProviderUnavailableException` | Runtime | The provider cannot answer now, and later it may |

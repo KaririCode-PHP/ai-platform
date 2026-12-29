@@ -7,10 +7,11 @@ namespace KaririCode\AI\Platform\Exception;
 use KaririCode\Exception\ConfigurationException;
 
 /**
- * The connection of the budget is inside a transaction of the application.
+ * The connection of the budget is inside a transaction of the application, or its session does not commit each statement
+ * by itself (autocommit is off).
  *
- * A rollback of that transaction would also undo the reservation of a call that was made. End the transaction first, or
- * give the budget a connection of its own.
+ * A rollback of that transaction would also undo the reservation of a call that was made. End the transaction first and
+ * leave autocommit on, or give the budget a connection of its own.
  *
  * Preconditions: none.
  *

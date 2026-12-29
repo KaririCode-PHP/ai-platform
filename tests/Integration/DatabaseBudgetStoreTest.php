@@ -29,6 +29,7 @@ use KaririCode\Database\ValueObject\ConnectionParams;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class DatabaseBudgetStoreTest extends TestCase
@@ -80,11 +81,13 @@ final class DatabaseBudgetStoreTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
-    public function anOpenTransactionOfTheCallerIsRefusedAndLeftAlone(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function anOpenTransactionOfTheCallerIsRefusedAndLeftAlone(bool $isBegunByTheConnection): void
     {
         $r = self::request();
         $authority = new FixedChargeAuthority(null, new \LogicException('The authority must not be asked.'));
-        $this->db->beginTransaction();
+        $isBegunByTheConnection ? $this->db->beginTransaction() : $this->db->executeStatement('BEGIN');
 
         foreach ([
             'reserve' => fn(): mixed => $this->reserve('acme', $r),
@@ -98,9 +101,9 @@ final class DatabaseBudgetStoreTest extends TestCase
                 self::assertSame('[AIP_5708] The budget store was called while its connection has an open transaction.', $refused->getMessage());
             }
         }
-        self::assertTrue($this->db->isTransactionActive());
+        self::assertSame($isBegunByTheConnection, $this->db->isTransactionActive());
 
-        $this->db->rollBack();
+        $isBegunByTheConnection ? $this->db->rollBack() : $this->db->executeStatement('ROLLBACK');
         self::assertSame(0, $this->reservations());
     }
 

@@ -21,12 +21,14 @@ use KaririCode\AI\Platform\ValueObject\RequestDigest;
 use KaririCode\AI\Platform\ValueObject\Reservation;
 use KaririCode\AI\Platform\ValueObject\ReservationKey;
 use KaririCode\Database\Contract\Connection;
+use KaririCode\Database\Core\Cache\CachedResult;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\Exception\DatabaseException;
 use KaririCode\Database\ValueObject\ConnectionParams;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class DatabaseChargeAuthorityTest extends TestCase
@@ -245,13 +247,16 @@ final class DatabaseChargeAuthorityTest extends TestCase
     /** What the open transaction has written could still be undone, and what it reads can be old. */
     #[Test]
     #[Group('fail-closed')]
-    public function aReceiptIsNeitherStoredNorReadInsideATransaction(): void
+    #[TestWith(['the connection'])]
+    #[TestWith(['a statement'])]
+    #[TestWith(['the PDO handle'])]
+    public function aReceiptIsNeitherStoredNorReadInsideATransaction(string $begunBy): void
     {
         $r = self::reservation();
         $receipt = self::receipt($r, 20);
         $signature = $this->sign($receipt);
         $this->reserve($r);
-        $this->db->beginTransaction();
+        self::begin($this->db, $begunBy);
 
         foreach ([
             'record' => fn(): mixed => $this->authority->record('acme', $receipt, $signature),
@@ -264,8 +269,51 @@ final class DatabaseChargeAuthorityTest extends TestCase
                 self::assertSame('[AIP_5708] The charge authority was called while its connection has an open transaction.', $refused->getMessage());
             }
         }
-        $this->db->rollBack();
+        $begunBy === 'the connection' ? $this->db->rollBack() : $this->db->executeStatement('ROLLBACK');
         self::assertNull($this->authority->confirmed($r));
+    }
+
+    /** With autocommit off, the look for the reservation has begun a transaction, and nobody would commit the receipt. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aReceiptIsNotStoredInATransactionThatALookHasBegun(): void
+    {
+        $r = self::reservation();
+        $receipt = self::receipt($r, 20);
+        $this->reserve($r);
+        $session = self::createStub(Connection::class);
+        $session->method('nativeConnection')->willReturn($this->db->nativeConnection());
+        $session->method('executeStatement')->willReturnCallback($this->db->executeStatement(...));
+        $session->method('executeQuery')->willReturnCallback(function (string $sql, array $params): CachedResult {
+            $rows = $this->db->executeQuery($sql, $params)->fetchAllAssociative();
+            $this->db->executeStatement('BEGIN');
+
+            return new CachedResult($rows);
+        });
+
+        try {
+            $this->authority(connection: $session)->record('acme', $receipt, $this->sign($receipt));
+            self::fail('A receipt was called stored although nobody commits it.');
+        } catch (OpenTransactionException) {
+            $this->db->executeStatement('ROLLBACK');
+            self::assertNull($this->authority->confirmed($r));
+        }
+    }
+
+    private static function begin(Connection $session, string $by): void
+    {
+        match ($by) {
+            'the connection' => $session->beginTransaction(),
+            'a statement' => $session->executeStatement('BEGIN'),
+            default => self::handle($session)->beginTransaction(),
+        };
+    }
+
+    private static function handle(Connection $session): \PDO
+    {
+        $handle = $session->nativeConnection();
+
+        return $handle instanceof \PDO ? $handle : self::fail('The tests use PDO.');
     }
 
     /** It is part of the signed text, so it has one plain form. */
@@ -349,9 +397,9 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame([PHP_INT_MAX], $this->db->executeQuery('SELECT actual_micros FROM kc_ai_reservation')->fetchNumeric());
     }
 
-    private function authority(string $source = self::SOURCE, ?string $publicKey = null): DatabaseChargeAuthority
+    private function authority(string $source = self::SOURCE, ?string $publicKey = null, ?Connection $connection = null): DatabaseChargeAuthority
     {
-        return new DatabaseChargeAuthority(connection: $this->db, source: $source, publicKey: $publicKey ?? $this->publicKey);
+        return new DatabaseChargeAuthority(connection: $connection ?? $this->db, source: $source, publicKey: $publicKey ?? $this->publicKey);
     }
 
     /** @phpstan-impure */

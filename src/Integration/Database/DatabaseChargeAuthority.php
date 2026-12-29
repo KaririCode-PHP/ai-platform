@@ -30,8 +30,9 @@ use KaririCode\Database\Exception\QueryException;
  *
  * Preconditions: the tables of resources/database/budget.sql and of
  * charge-receipts.sql exist, and the connection writes to the primary server
- * and has no open transaction. The name of the source and the public key come
- * from your configuration. The private key stays in the billing process.
+ * and has no open transaction, and autocommit is on. The name of the source
+ * and the public key come from your configuration. The private key stays in the
+ * billing process.
  *
  * Thread-safety: safe between processes. One connection serves one process.
  *
@@ -142,6 +143,9 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
             return BudgetDecision::Denied;
         }
 
+        // Asked again, because with autocommit off the statement before this one has begun a transaction.
+        $this->requireNoTransaction();
+
         try {
             return $this->insert($receipt, $signature);
         } catch (BudgetStorageException $failure) {
@@ -165,7 +169,7 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
 
     private function requireNoTransaction(): void
     {
-        if ($this->connection->isTransactionActive()) {
+        if (StoredBudget::isInTransaction($this->connection)) {
             throw OpenTransactionException::aroundAReceipt();
         }
     }

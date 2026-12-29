@@ -27,7 +27,7 @@ use KaririCode\Database\Enum\ParameterType;
  *
  * Preconditions: the tables of resources/database/budget.sql exist, the account
  * of the tenant is in kc_ai_budget, and the connection writes to the primary
- * server and has no open transaction.
+ * server and has no open transaction, and autocommit is on.
  *
  * Thread-safety: safe between processes. One connection serves one process.
  *
@@ -162,7 +162,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     /** An open transaction of the caller could undo what the caller believes to be stored. */
     private function serves(string $authenticatedTenant, Reservation $reservation): bool
     {
-        if ($this->connection->isTransactionActive()) {
+        if (StoredBudget::isInTransaction($this->connection)) {
             throw OpenTransactionException::aroundABudgetStep();
         }
 
