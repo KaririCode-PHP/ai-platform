@@ -45,6 +45,5 @@ done
 docker exec "$server" "${ready[@]}"
 
 address="$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$server")"
-export PGHOST="$address" PGUSER=agent PGPASSWORD="$password" USER=agent
-export KC_BUDGET_PROOF_MARIA=1 KC_BUDGET_PROOF_HOST="$address" KC_BUDGET_PROOF_PORT=3306 MARIADB_PASSWORD="$password"
+export BUDGET_PROOF_HOST="$address" BUDGET_PROOF_PASSWORD="$password"
 php tools/prove-budget.php "$engine"
