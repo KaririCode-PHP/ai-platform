@@ -14,10 +14,7 @@ Per `docs/how-to/conformance-blueprint.md` (correction `C-07`), an invocation ma
 
 1. **Cardinality:** One invocation maps to one or more explicit attempts (`1:N`). Each `(tenant_id, invocation_id, attempt_id)` tuple maps to at most one reservation row.
 2. **Domain model:** Introduce the `readonly` Parameter Object `ReservationKey(string $id, string $invocation, string $attempt)` so `Reservation::create(BudgetScope $scope, ReservationKey $key, mixed $ceiling)` stays at 3 parameters (within KaririCode Specification §13 limit `parameters <= 4`).
-3. **Executable engine-specific migrations:** Provide executable, non-destructive backfill migrations enforcing `NOT NULL` and `UNIQUE (tenant_id, invocation_id, attempt_id)`:
-   - `resources/database/migrations/20261227_add_reservation_attempt_id.postgresql.sql`
-   - `resources/database/migrations/20261227_add_reservation_attempt_id.mariadb.sql`
-   - `resources/database/migrations/20261227_add_reservation_attempt_id.sqlite.sql`
+3. **One schema file:** `resources/database/budget.sql` has the column with `NOT NULL` and `UNIQUE (tenant_id, invocation_id, attempt_id)` for every engine. There is no migration, because no earlier schema was released.
 4. **Atomicity and conflict handling:** `DatabaseBudgetStore::locked()` checks `attemptExists()` via `fetchAssociative()` (avoiding Psalm `MixedAssignment`) inside the same transaction serialized by `UPDATE kc_ai_budget SET blocked = blocked WHERE tenant_id = ?`. If a new reservation ID reuses an existing `(tenant_id, invocation_id, attempt_id)`, the store returns `BudgetDecision::Conflict`. Replaying the identical `(reservation_id, invocation_id, attempt_id)` continues to return `BudgetDecision::Replay`. Unexpected database errors fail closed with `BudgetStorageException::unconfirmed()`.
 
 ## Open Engineering Blockers (Before Admission)
@@ -30,10 +27,9 @@ Per `docs/how-to/conformance-blueprint.md` (correction `C-07`), an invocation ma
 | Gate | Status | Notes |
 |---|---|---|
 | SQLite `:memory:` DDL check (`r1/a1` ok, `r2/a2` ok, `r3/a1` rejected) | `PASS` | Executed locally with `PRAGMA foreign_keys = ON` |
-| SQLite executable migration (backfill + `NOT NULL` + `UNIQUE`) | `PASS` | Executed locally against legacy rows |
 | `composer audit` / `cs-fixer` / `phpstan` / `phpunit` | `PASS` (CI) | Verified on PR #13 prior to Psalm fix |
 | `psalm` | `PENDING` (CI) | Re-running after `fetchAssociative()` fix |
-| PostgreSQL / MariaDB live migration, concurrency & `FOUND_ROWS` test | `NOT_RUN` | Pending DB environment |
+| PostgreSQL / MariaDB concurrency & `FOUND_ROWS` test | `NOT_RUN` | Pending DB environment |
 | Cumulative invocation-level cap | `NOT_IMPLEMENTED` | Tracked blocker before admission |
 
 ## Consequences

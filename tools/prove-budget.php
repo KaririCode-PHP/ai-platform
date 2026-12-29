@@ -52,32 +52,6 @@ function mariaPassword(): string
     return $password;
 }
 
-function migratedBudget(PDO $db): void
-{
-    $dir = dirname(__DIR__) . '/resources/database/migrations/';
-    $db->exec(file_get_contents(__DIR__ . '/ci/budget-legacy.sql'));
-    $db->exec("INSERT INTO kc_ai_budget (tenant_id,currency,price_revision,limit_micros,reserved_micros) VALUES ('legacy','USD','one',100,40)");
-    $db->exec("INSERT INTO kc_ai_reservation VALUES ('legacy','r1','inv','USD','one',40,'reserved',NULL)");
-    $db->exec(file_get_contents($dir . '20261227_add_reservation_attempt_id.mariadb.sql'));
-    $db->exec(file_get_contents($dir . '20261227_add_invocation_budget.mariadb.sql'));
-    verifyBudget(0 === $db->exec("UPDATE kc_ai_budget SET blocked = blocked WHERE tenant_id = 'legacy'"), 'expected changed-row semantics');
-    verifyBudget('r1' === $db->query("SELECT attempt_id FROM kc_ai_reservation WHERE reservation_id = 'r1'")->fetchColumn(), 'attempt backfill');
-    $db->exec("INSERT INTO kc_ai_invocation_budget VALUES ('legacy','inv','USD','one',80)");
-    $sql = "INSERT INTO kc_ai_reservation (tenant_id,reservation_id,invocation_id,currency,price_revision,ceiling_micros,state,attempt_id) VALUES ('legacy','r2','inv','USD','one',40,'reserved',?)";
-    foreach (['r1', null] as $invalid) {
-        try {
-            $db->prepare($sql)->execute([$invalid]);
-            throw new LogicException('Invalid attempt accepted.');
-        } catch (PDOException $failure) {
-            verifyBudget('23000' === $failure->getCode(), 'expected integrity constraint');
-        }
-    }
-    $db->prepare($sql)->execute(['a2']);
-    verifyBudget(80 === (int) $db->query('SELECT SUM(ceiling_micros) FROM kc_ai_reservation')->fetchColumn(), 'multiple attempts');
-    $db->exec("UPDATE kc_ai_budget SET reserved_micros = 80 WHERE tenant_id = 'legacy'");
-    echo "PASS migration, backfill, unique and non-null attempts, changed-row semantics\n";
-}
-
 function budgetRequest(string $tenant, string $id): Reservation
 {
     return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), key: new ReservationKey(id: $id, invocation: 'call-' . $id, attempt: 'attempt-1'), ceiling: 60);
@@ -219,11 +193,7 @@ if ('sqlite' === $engine) {
     // The driver also sets journal_mode at connect time, before any later PRAGMA.
     verifyBudget('wal' === $db->query('PRAGMA journal_mode=WAL')->fetchColumn(), 'WAL initialization');
 }
-if ('mariadb' === $engine) {
-    migratedBudget($db);
-} else {
-    $db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/budget.sql'));
-}
+$db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/budget.sql'));
 $db->exec(file_get_contents(dirname(__DIR__) . '/resources/database/charge-receipts.sql'));
 verifyLateReceipt($dsn);
 echo $engine . ' ' . $db->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
