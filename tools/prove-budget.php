@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Proves the budget store on a real database: 4 and then 16 processes compete for one account, a process dies, names
- * differ only in case, and a write breaks off.
+ * differ only in case, a person changes an account while a call is open, and a write breaks off.
  *
  *     php tools/prove-budget.php sqlite|pgsql|mariadb|mysql
  *
@@ -450,6 +450,34 @@ function proveInterruption(string $dsn, string $engine): void
     echo "PASS an interrupted write leaves nothing, a held ceiling stays, an overrun blocks the account\n";
 }
 
+/** The statements of docs/how-to/run-the-budget.md, on an account with an open call. */
+function proveAccountStatements(string $dsn): void
+{
+    $tenant = 'changed-account';
+    $run = static fn(string $sql, mixed ...$values): bool => administrator($dsn)->prepare($sql)->execute([...$values, $tenant]);
+    openAccount($dsn, $tenant);
+    [$first, $second] = [reservation($tenant, 'first'), reservation($tenant, 'second')];
+    verifyAnswer('Apply', reserve($dsn, $first), 'first call');
+    verifyAnswer('Denied', reserve($dsn, $second), 'no room for a second call');
+    $run('UPDATE kc_ai_budget SET limit_micros = ? WHERE tenant_id = ?', 120);
+    verifyAnswer('Apply', reserve($dsn, $second), 'a higher limit makes room');
+    $run('UPDATE kc_ai_budget SET price_revision = ? WHERE tenant_id = ?', 'two');
+    verifyAnswer('Committed', settle($dsn, $first, evidence(BudgetEntry::commit($first, 121))), 'a charge at the old prices, above the ceiling');
+    verifyAnswer('Denied', reserve($dsn, reservation($tenant, 'third')), 'the account is blocked');
+    try {
+        $run('UPDATE kc_ai_budget SET blocked = 0 WHERE tenant_id = ?');
+        throw new LogicException('an account is open that has spent more than its limit');
+    } catch (PDOException) {
+        verifyBalance($dsn, $tenant, 121, 60);
+    }
+    $run('UPDATE kc_ai_budget SET blocked = 0, admission_spent = 0 WHERE tenant_id = ?');
+    verifyBalance($dsn, $tenant, 0, 60);
+    $third = new Reservation(new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'two'), new ReservationKey(id: 'reservation-of-third', invocation: 'third', attempt: 'third'), ceiling: 60);
+    verifyAnswer('Apply', reserve($dsn, $third), 'a call at the new prices');
+    verifyBalance($dsn, $tenant, 0, 120);
+    echo "PASS an account gets a new limit, new prices and a new period while a call is open, and opens again after an overrun\n";
+}
+
 $engine = $argv[1] ?? 'sqlite';
 verify(\in_array($engine, ['sqlite', 'pgsql', 'mariadb', 'mysql'], true), 'unknown engine');
 $file = 'sqlite' === $engine ? tempnam(sys_get_temp_dir(), 'budget-') : null;
@@ -490,6 +518,7 @@ try {
     proveNoOrphans($dsn);
     proveLongestNames($dsn);
     proveSignedCharge($dsn);
+    proveAccountStatements($dsn);
     proveInterruption($dsn, $engine);
 } finally {
     if (null !== $file) {
