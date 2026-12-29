@@ -220,7 +220,7 @@ The library does not:
 your application
   └─ GovernedInferenceExecutor     reserve, call, settle
        ├─ BudgetStore              the account of the tenant, in SQL
-       ├─ ChargeAuthority          what a call really cost, signed
+       ├─ ChargeAuthority          what a call really cost
        └─ BoundedChatModel         the four gates
             ├─ ChatProvider        reaches the model
             └─ SemanticRule        your own check of the meaning
