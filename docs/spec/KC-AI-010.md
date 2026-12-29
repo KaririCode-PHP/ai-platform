@@ -16,7 +16,7 @@ Four things are outside of it, and [ADR-007](../adr/ADR-007-scope-of-the-first-r
 | Embeddings | There is no port for vectors. An application that needs them calls its provider itself |
 | Streaming | An answer arrives whole or not at all |
 | Tool calls through the provider's protocol | A model proposes a tool call as a structured answer. `kariricode/ai-agent` authorizes it and `kariricode/mcp` runs it |
-| Telemetry | The library writes no trace, metric or log. [KC-AI-009](KC-AI-009.md) is the draft for a later version |
+| Telemetry of its own | The library writes no trace, metric or log. It tells the application how each governed call ended (R14), and the application writes it down. [KC-AI-009](KC-AI-009.md) is the draft for more |
 
 ## Trust
 
@@ -75,8 +75,11 @@ under most collations, MUST NOT mix up two tenants or lead to a second call. It 
   blocks new reservations of the account and waits for a person. It is not cut and not discarded.
 - **KC-AI-010-R12** MUST pass on the token counts that a provider reports, and MUST say "unknown" when it reports
   none. A count is information. It never settles a charge.
-- **KC-AI-010-R13** MUST keep the key of a provider and the texts of a request out of every exception, dump and log. A
-  key that would go over plain HTTP to another computer MUST be refused.
+- **KC-AI-010-R13** MUST keep the key of a provider and the texts of a request out of every exception and log, and the
+  key out of every dump. A dump of a `ChatRequest` shows its texts. A key that would go over plain HTTP to another
+  computer MUST be refused.
+- **KC-AI-010-R14** MUST tell a listener of the application how each governed call ended: its reservation, its status,
+  its cost once it is confirmed, and its time, and no text. A listener that fails MUST NOT change the result.
 
 R04 (bounded streaming) and R11 (tool arguments from a stream) belong to a later version. Their numbers are not used
 for anything else.
@@ -106,7 +109,21 @@ fixtures are invented: they hold no text of a person, a customer or a provider.
 | KC-AI-010-R10 | KC-AI-010-T15 | A reservation that comes again with another request is a conflict, and no model is called |
 | KC-AI-010-R10 | KC-AI-010-T17 | A name of another form makes no reservation, and the failure says which name it is |
 | KC-AI-010-R12 | KC-AI-010-T12 | A response without usage gives no token count, and no guess |
-| KC-AI-010-R13 | KC-AI-010-T20 | Neither the key nor the prompt is in an exception, its trace or a dump, and no key goes over plain HTTP to another computer |
+| KC-AI-010-R13 | KC-AI-010-T20 | Neither the key nor the prompt is in an exception or its trace, the key is in no dump, and no key goes over plain HTTP to another computer |
+| KC-AI-010-R14 | KC-AI-010-T21 | A listener hears of each call once, with its cost and its time and without a text, and changes nothing when it fails |
 
 `tests/fixtures/` holds the answers that these tests share, each with the gate at which it stops. A JSON Schema
 validator written by somebody else, in Python, gives the same verdicts.
+
+## ARFA 1.3
+
+This is what the library does for each principle at level 1. The level itself is declared in `composer.json`, when the
+maintainer decides it.
+
+| Principle | Where it is |
+|---|---|
+| P1, immutable state | Every value, result and event is `final readonly`. A change of an account is a transaction in the database |
+| P2, a pipeline that runs in one request | An answer passes four gates in a fixed order, and each gate sees only what the one before let through |
+| P3, rules that follow the numbers | Each call is admitted or refused by what is spent and reserved at that moment |
+| P4, independence of protocols | `ChatProvider`, `BudgetStore` and `ChargeAuthority` are interfaces. HTTP and SQL are only in `src/Integration` |
+| P5, observability of each request | The event of R14, with names that lead to the trace of the application. Each failure has a code. A client with the interceptors of `kariricode/service-client` logs and traces the request itself |

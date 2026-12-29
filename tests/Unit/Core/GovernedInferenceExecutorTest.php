@@ -4,20 +4,26 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Unit\Core;
 
+use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Contract\ChatModel;
 use KaririCode\AI\Platform\Core\GovernedInferenceExecutor;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\ChatCapability;
+use KaririCode\AI\Platform\Enum\GovernedOperation;
 use KaririCode\AI\Platform\Enum\SettlementStatus;
+use KaririCode\AI\Platform\Event\GovernedCallFinished;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\Tests\Double\FixedChargeAuthority;
 use KaririCode\AI\Platform\Tests\Double\RecordingBudgetStore;
 use KaririCode\AI\Platform\Tests\Double\ScriptedChatModel;
+use KaririCode\AI\Platform\Tests\Support\Shown;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\BudgetScope;
 use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\ChatResult;
+use KaririCode\AI\Platform\ValueObject\GovernedResult;
 use KaririCode\AI\Platform\ValueObject\IntegerSchema;
 use KaririCode\AI\Platform\ValueObject\ObjectSchema;
 use KaririCode\AI\Platform\ValueObject\RequestDigest;
@@ -321,6 +327,159 @@ final class GovernedInferenceExecutorTest extends TestCase
         self::assertSame(25, $settled->actualMicros);
         self::assertNull($settled->withheld);
         self::assertCount(1, $model->requests);
+    }
+
+    /** @param array{?SettlementStatus, ?BudgetDecision, ?int, ?class-string<\Throwable>} $end */
+    #[Test]
+    #[DataProvider('ends')]
+    public function theListenerHearsHowACallEnded(ScriptedChatModel $model, RecordingBudgetStore $store, FixedChargeAuthority $authority, array $end): void
+    {
+        $events = [];
+        $executor = new GovernedInferenceExecutor(
+            model: $model,
+            store: $store,
+            authority: $authority,
+            listener: static function (object $event) use (&$events): void {
+                $events[] = $event;
+            },
+        );
+        $failure = null;
+
+        try {
+            $executor->execute('acme', self::reservation(), self::request());
+        } catch (BudgetStorageException $failure) {
+        }
+
+        self::assertCount(1, $events);
+        self::assertInstanceOf(GovernedCallFinished::class, $events[0]);
+        self::assertSame(GovernedOperation::Execute, $events[0]->operation);
+        self::assertSame('acme', $events[0]->tenantId);
+        self::assertEquals(self::reservation(), $events[0]->reservation);
+        self::assertSame($end, [$events[0]->status, $events[0]->decision, $events[0]->actualMicros, $events[0]->failureClass]);
+        self::assertSame(null === $end[0], null !== $failure, 'An event without a status belongs to an exception.');
+    }
+
+    /** @return iterable<string, array{ScriptedChatModel, RecordingBudgetStore, FixedChargeAuthority, array{?SettlementStatus, ?BudgetDecision, ?int, ?class-string<\Throwable>}}> */
+    public static function ends(): iterable
+    {
+        $answer = new ScriptedChatModel(ChatResult::refused());
+        $silent = new FixedChargeAuthority(null);
+
+        yield 'the charge is booked' => [$answer, new RecordingBudgetStore(), self::charged(25), [SettlementStatus::Committed, null, 25, null]];
+        yield 'the cost is not known' => [$answer, new RecordingBudgetStore(), $silent, [SettlementStatus::HeldUnknown, null, null, null]];
+        yield 'the account has no room' => [$answer, new RecordingBudgetStore(reserved: BudgetDecision::Denied), $silent, [SettlementStatus::NotDispatched, BudgetDecision::Denied, null, null]];
+        yield 'the model failed' => [new ScriptedChatModel(new \DomainException('What it said.')), new RecordingBudgetStore(), $silent, [SettlementStatus::HeldUnknown, null, null, \DomainException::class]];
+        yield 'the store failed before the call' => [
+            $answer,
+            new RecordingBudgetStore(failsAt: 'reserve', failure: BudgetStorageException::unconfirmed(new \RuntimeException('gone'))),
+            $silent,
+            [null, null, null, BudgetStorageException::class],
+        ];
+    }
+
+    #[Test]
+    public function theListenerHearsOfALaterSettlementTooAndTheTimeIsThatOfTheCall(): void
+    {
+        $events = [];
+        $listener = static function (object $event) use (&$events): void {
+            self::assertInstanceOf(GovernedCallFinished::class, $event);
+            $events[] = $event;
+        };
+        $slow = new class implements ChatModel {
+            #[\Override]
+            public function chat(ChatRequest $request): ChatResult
+            {
+                usleep(2_000);
+
+                return ChatResult::refused();
+            }
+        };
+
+        $start = hrtime(true);
+        $withheld = new GovernedInferenceExecutor(model: $slow, store: new RecordingBudgetStore(), authority: new FixedChargeAuthority(null), listener: $listener)
+            ->execute('acme', self::reservation(), self::request())->withheld;
+        $whole = hrtime(true) - $start;
+        self::assertNotNull($withheld);
+        new GovernedInferenceExecutor(model: $slow, store: new RecordingBudgetStore(), authority: self::charged(25), listener: $listener)->settle('acme', $withheld);
+
+        self::assertCount(2, $events);
+        self::assertGreaterThanOrEqual(2_000_000, $events[0]->nanoseconds);
+        self::assertLessThanOrEqual($whole, $events[0]->nanoseconds);
+        self::assertSame(
+            [GovernedOperation::Settle, 'acme', SettlementStatus::Committed, 25],
+            [$events[1]->operation, $events[1]->tenantId, $events[1]->status, $events[1]->actualMicros],
+        );
+        self::assertEquals(self::reservation(), $events[1]->reservation);
+    }
+
+    /** The call is paid for, so a log that cannot be written must not take the answer away. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aListenerThatFailsChangesNothing(): void
+    {
+        $answer = ChatResult::refused();
+        $listener = static fn(object $event): never => throw new \RuntimeException('The disk is full.');
+
+        $result = new GovernedInferenceExecutor(model: new ScriptedChatModel($answer), store: new RecordingBudgetStore(), authority: self::charged(25), listener: $listener)
+            ->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::Committed, $result->status);
+        self::assertSame($answer, $result->result);
+    }
+
+    /** A handler of errors that dumps a trace finds every object in it, also what a closure holds. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aFailureThatLeavesTheCallDoesNotShowTheQuestion(): void
+    {
+        $store = new class implements BudgetStore {
+            #[\Override]
+            public function reserve(string $authenticatedTenant, Reservation $reservation, RequestDigest $request): BudgetDecision
+            {
+                throw BudgetStorageException::unconfirmed(new \RuntimeException('gone'));
+            }
+
+            #[\Override]
+            public function hold(string $authenticatedTenant, Reservation $reservation): never
+            {
+                throw new \LogicException('Nothing was reserved.');
+            }
+
+            #[\Override]
+            public function settle(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): never
+            {
+                throw new \LogicException('Nothing was reserved.');
+            }
+        };
+        $executor = new GovernedInferenceExecutor(new ScriptedChatModel(ChatResult::refused()), $store, self::charged(25));
+
+        try {
+            Shown::withArguments(static fn(): GovernedResult => $executor->execute('acme', self::reservation(), self::request()));
+            self::fail('Expected the failure of the store.');
+        } catch (BudgetStorageException $failure) {
+            $shown = Shown::failure($failure);
+            self::assertStringContainsString('GovernedInferenceExecutor::execute', $shown);
+            self::assertStringNotContainsString('invoice 42', $shown);
+        }
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function theListenerIsToldNoText(): void
+    {
+        $events = [];
+        $listener = static function (object $event) use (&$events): void {
+            $events[] = $event;
+        };
+        $model = new ScriptedChatModel(new \DomainException('The answer said: call 555-0100.'));
+
+        new GovernedInferenceExecutor(model: $model, store: new RecordingBudgetStore(), authority: new FixedChargeAuthority(null), listener: $listener)
+            ->execute('acme', self::reservation(), self::request());
+
+        $shown = print_r($events, true) . var_export($events, true) . serialize($events);
+        self::assertStringContainsString('question-7-attempt-1', $shown);
+        self::assertStringNotContainsString('invoice 42', $shown);
+        self::assertStringNotContainsString('555-0100', $shown);
     }
 
     private static function executor(ScriptedChatModel $model, RecordingBudgetStore $store, ChargeAuthority $authority): GovernedInferenceExecutor

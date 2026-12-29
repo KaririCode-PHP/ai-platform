@@ -8,6 +8,8 @@ use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Contract\ChatModel;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
+use KaririCode\AI\Platform\Enum\GovernedOperation;
+use KaririCode\AI\Platform\Event\GovernedCallFinished;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
 use KaririCode\AI\Platform\Exception\OpenTransactionException;
@@ -30,10 +32,11 @@ use KaririCode\AI\Platform\ValueObject\WithheldAnswer;
  * Preconditions: the application has authenticated the tenant and has opened its
  * account. The ceiling covers everything that the provider may bill for the call.
  *
- * Thread-safety: as safe as its model, its store and its authority.
+ * Thread-safety: as safe as its model, its store, its authority and its listener.
  *
  * Side effects: execute() writes to the store and calls the model. settle()
  * writes to the store and calls no model. No transaction is open during a call.
+ * The listener, if there is one, hears of each call after its end.
  *
  * Example:
  *
@@ -90,16 +93,18 @@ use KaririCode\AI\Platform\ValueObject\WithheldAnswer;
  * assert($governed->result?->status === ChatStatus::Refused && $governed->actualMicros === 1_200);
  * ```
  *
- * References: KC-AI-010-R06, R09, R10; ADR-005, ADR-006.
+ * References: KC-AI-010-R06, R09, R10, R14; ADR-005, ADR-006.
  *
  * @experimental
  */
 final readonly class GovernedInferenceExecutor
 {
+    /** @param (\Closure(object): void)|null $listener gets a GovernedCallFinished after each call, for example your dispatcher */
     public function __construct(
         private ChatModel $model,
         private BudgetStore $store,
         private ChargeAuthority $authority,
+        private ?\Closure $listener = null,
     ) {}
 
     /**
@@ -113,7 +118,66 @@ final readonly class GovernedInferenceExecutor
      */
     public function execute(string $authenticatedTenant, Reservation $reservation, #[\SensitiveParameter] ChatRequest $request): GovernedResult
     {
-        $decision = $this->store->reserve(authenticatedTenant: $authenticatedTenant, reservation: $reservation, request: RequestDigest::of($request));
+        return $this->observed(
+            operation: GovernedOperation::Execute,
+            tenant: $authenticatedTenant,
+            reservation: $reservation,
+            call: fn(): GovernedResult => $this->call(tenant: $authenticatedTenant, reservation: $reservation, request: $request),
+        );
+    }
+
+    /**
+     * Asks again what a call cost, and gives its answer out if that is confirmed
+     * now. Otherwise the result holds the same withheld answer once more.
+     *
+     * @phpstan-impure
+     */
+    public function settle(string $authenticatedTenant, WithheldAnswer $withheld): GovernedResult
+    {
+        return $this->observed(
+            operation: GovernedOperation::Settle,
+            tenant: $authenticatedTenant,
+            reservation: $withheld->reservation,
+            call: fn(): GovernedResult => $this->account(tenant: $authenticatedTenant, reservation: $withheld->reservation, withheld: $withheld, failure: null),
+        );
+    }
+
+    /** @param \Closure(): GovernedResult $call holds the question or the answer */
+    private function observed(GovernedOperation $operation, string $tenant, Reservation $reservation, #[\SensitiveParameter] \Closure $call): GovernedResult
+    {
+        $start = hrtime(true);
+        $result = $failure = null;
+
+        try {
+            return $result = $call();
+        } catch (\Throwable $failure) {
+            throw $failure;
+        } finally {
+            $this->tell(new GovernedCallFinished(
+                operation: $operation,
+                tenantId: $tenant,
+                reservation: $reservation,
+                status: $result?->status,
+                decision: $result?->decision,
+                actualMicros: $result?->actualMicros,
+                nanoseconds: hrtime(true) - $start,
+                failureClass: null === ($failure ??= $result?->failure) ? null : $failure::class,
+            ));
+        }
+    }
+
+    private function tell(GovernedCallFinished $event): void
+    {
+        try {
+            $this->listener?->__invoke($event);
+        } catch (\Throwable) {
+            // The call is over and paid for. A log that cannot be written must not take its answer away.
+        }
+    }
+
+    private function call(string $tenant, Reservation $reservation, #[\SensitiveParameter] ChatRequest $request): GovernedResult
+    {
+        $decision = $this->store->reserve(authenticatedTenant: $tenant, reservation: $reservation, request: RequestDigest::of($request));
         if (BudgetDecision::Apply !== $decision) {
             return GovernedResult::notDispatched($decision);
         }
@@ -127,18 +191,7 @@ final readonly class GovernedInferenceExecutor
             $failure = $error;
         }
 
-        return $this->account(tenant: $authenticatedTenant, reservation: $reservation, withheld: $withheld, failure: $failure);
-    }
-
-    /**
-     * Asks again what a call cost, and gives its answer out if that is confirmed
-     * now. Otherwise the result holds the same withheld answer once more.
-     *
-     * @phpstan-impure
-     */
-    public function settle(string $authenticatedTenant, WithheldAnswer $withheld): GovernedResult
-    {
-        return $this->account(tenant: $authenticatedTenant, reservation: $withheld->reservation, withheld: $withheld, failure: null);
+        return $this->account(tenant: $tenant, reservation: $reservation, withheld: $withheld, failure: $failure);
     }
 
     private function account(string $tenant, Reservation $reservation, ?WithheldAnswer $withheld, ?\Throwable $failure): GovernedResult

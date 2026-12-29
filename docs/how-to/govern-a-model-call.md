@@ -243,7 +243,7 @@ request of a user.
 
 | You see | It means | What to do |
 |---|---|---|
-| `$governed->result` | The answer. Its cost is booked | Use it |
+| `$governed->result` | The model has answered, and the cost is settled | Look at its `status`. `Refused` and `Incomplete` have no value |
 | `$governed->withheld` | There is an answer, and its cost is not confirmed | Keep the object, and call `settle()` when the bill may be there |
 | `$governed->failure` and no answer | The model failed, or a gate refused its answer | Look at the exception. The ceiling stays held until the cost is confirmed |
 | `NotDispatched` with `Denied` | The account has no room, or it is blocked | Tell the tenant. No model was called |
@@ -257,6 +257,9 @@ The library does not decide that alone, since it cannot know which of its proces
 [job for the calls of a dead process](run-the-budget.md#end-the-calls-of-a-process-that-died) settles such a reservation
 too.
 
+A connection that the server has closed does not come back. Then `settle()` fails each time as well: build the connection,
+the store and the executor again, and give the new executor the withheld answer.
+
 The message of that exception is always the same. What the database said is in `getPrevious()`. Write it to your log,
 because it can name a tenant or a reservation, and give a client neither of them.
 
@@ -265,7 +268,64 @@ application, because a rollback would undo the reservation of a call that was ma
 the store a connection of its own.
 
 `execute()` throws `CorruptRecordException` when a row of the budget cannot be right, for example after somebody changed
-it by hand. Calling again does not help. Look at the rows of this tenant.
+it by hand. Calling again does not help. Look at the rows of this tenant. If every call of every tenant ends like this,
+look at the connection: `PDO::ATTR_STRINGIFY_FETCHES` has to be off, because an amount has to come back as an integer.
+
+## Watch the calls
+
+The last argument of the executor is a closure. It gets a `GovernedCallFinished` after each `execute()` and each
+`settle()`, also when the call was refused or an exception left it:
+
+```php
+use KaririCode\AI\Platform\Enum\BudgetDecision;
+use KaririCode\AI\Platform\Enum\GovernedOperation;
+use KaririCode\AI\Platform\Enum\SettlementStatus;
+use KaririCode\AI\Platform\Event\GovernedCallFinished;
+use KaririCode\AI\Platform\ValueObject\BudgetScope;
+use KaririCode\AI\Platform\ValueObject\Reservation;
+use KaririCode\AI\Platform\ValueObject\ReservationKey;
+
+$log = [];                      // your logger
+$milliseconds = [];             // your metrics, by the name of the status
+$listener = static function (object $event) use (&$log, &$milliseconds): void {
+    if (!$event instanceof GovernedCallFinished) {
+        return;
+    }
+    $end = $event->status->name ?? 'Failed';
+    $log[] = "{$event->operation->name} {$event->tenantId} {$event->reservation->key->id}: {$end}";
+    if ($event->operation === GovernedOperation::Execute) {
+        $milliseconds[$end][] = intdiv($event->nanoseconds, 1_000_000);
+    }
+};
+
+// The executor gets it as $listener: new GovernedInferenceExecutor($model, $store, $authority, $listener).
+// This is what arrives after a call that the account had no room for:
+$listener(new GovernedCallFinished(
+    operation: GovernedOperation::Execute,
+    tenantId: 'acme',
+    reservation: new Reservation(
+        new BudgetScope('acme', 'USD', '2026-12'),
+        new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'),
+        5_000,
+    ),
+    status: SettlementStatus::NotDispatched,
+    decision: BudgetDecision::Denied,
+    actualMicros: null,
+    nanoseconds: 2_000_000,
+    failureClass: null,
+));
+
+assert($log === ['Execute acme question-7-attempt-1: NotDispatched']);
+assert($milliseconds === ['NotDispatched' => [2]]);
+```
+
+- **The event has names and numbers.** The question, the answer and the message of an exception are not in it.
+- **Do not make a label of a metric from the names of the reservation.** They are different for every question. The
+  tenant and the status are labels, if you have few tenants.
+- **A listener that throws changes nothing.** The call is over and paid for by then. A slow listener makes the call
+  slower, so hand the event to a queue if writing it takes long.
+- **The bill of a call that your job settles** with `DatabaseBudgetStore::settle()` does not come through the executor.
+  The table `kc_ai_reservation` has the cost of every call.
 
 ## Keep an answer
 

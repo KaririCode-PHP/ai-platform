@@ -22,7 +22,8 @@ Most remote services and most servers for local models (llama.cpp, Ollama, vLLM)
    the governed execution, the budget store and the signed charges.
 2. **One provider serves remote and local models.** It is configured with a URL and a model name. A vendor gets no
    class of its own.
-3. **Four things are left out:** embeddings, streaming, tool calls through the provider's protocol, and telemetry.
+3. **Four things are left out:** embeddings, streaming, tool calls through the provider's protocol, and telemetry of
+   its own. The executor tells a listener how each call ended, and the application writes it down.
    A model proposes a tool call as a structured answer. `kariricode/ai-agent` authorizes the proposal and
    `kariricode/mcp` runs the tool.
 4. **The code without a caller leaves the tree.** It stays in the history, at commit

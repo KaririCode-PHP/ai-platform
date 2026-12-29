@@ -2,8 +2,9 @@
 
 Status: proposed normative draft v0.3.0 | Owner: `observability + ai-platform` | Priority: P1
 
-This draft is not part of `kariricode/ai-platform` 0.1.0: the library writes no telemetry
-([ADR-007](../adr/ADR-007-scope-of-the-first-release.md)). It stays here until an owner takes it up.
+This draft is not part of `kariricode/ai-platform` 0.1.0. The library tells a listener how each governed call ended
+(KC-AI-010-R14) and writes no telemetry of its own ([ADR-007](../adr/ADR-007-scope-of-the-first-release.md)). The draft
+stays here until an owner takes it up.
 
 ## Scope and baseline
 Existing traces, metrics, logs and redaction. This baseline is structural or documentary evidence, not runtime certification.

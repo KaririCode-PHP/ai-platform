@@ -62,6 +62,7 @@ You give a prompt and a closed schema. The answer passes four gates, in this ord
 | stop a tenant from spending more than its limit | the governed call with a budget | [Limit the cost](#limit-the-cost) |
 | ask a question once, although a queue delivers it twice | a reservation id that stays the same | [Guide](docs/how-to/govern-a-model-call.md#choose-the-identifiers) |
 | settle a call whose bill comes later | a charge authority, or signed charges | [Guide](docs/how-to/run-the-budget.md#book-the-bills) |
+| see what each call cost, how long it took and why it was refused | an event after each governed call | [Guide](docs/how-to/govern-a-model-call.md#watch-the-calls) |
 
 **What stays in your application.** The library decides whether an answer is usable, never whether an action is allowed.
 An answer that proposes a refund is data; your authorization decides about the refund. You name the tenant, the prices
@@ -97,6 +98,9 @@ several steps with approvals, take [`kariricode/ai-agent`](https://github.com/Ka
   billing process signs with Ed25519. An unknown cost stays reserved and never becomes zero (`ChargeAuthority`,
   `DatabaseChargeAuthority`, `ChargeReceipt`, `ChargeReceiptJson`;
   [Guide](docs/how-to/govern-a-model-call.md#choose-who-confirms-a-cost)).
+- **Watch the calls.** A closure of yours hears how each governed call ended: the reservation, the status, the cost and
+  the time, and no text (`GovernedCallFinished`, `GovernedOperation`;
+  [Guide](docs/how-to/govern-a-model-call.md#watch-the-calls)).
 - **Failures that tell nothing private.** An exception has a fixed text and a code. It never holds the prompt, the
   answer or the words of the provider (`PlatformCode`; [Errors](#errors)).
 
@@ -104,10 +108,10 @@ several steps with approvals, take [`kariricode/ai-agent`](https://github.com/Ka
 
 | Requirement | Needed for |
 |---|---|
-| PHP ^8.4 with ext-mbstring | everything |
+| PHP ^8.4 with ext-mbstring, ext-dom and ext-libxml | everything (the last two for `kariricode/serializer`) |
 | `kariricode/exception` ^3.0, `kariricode/serializer` ^5.0 | everything (Composer installs them) |
 | `kariricode/service-client` ^6.0, and ext-openssl for https | `ChatCompletionsProvider` |
-| `kariricode/database` ^5.2 and PostgreSQL, MySQL, MariaDB or SQLite | the budget and the signed charges |
+| `kariricode/database` ^5.2, and PostgreSQL, MySQL, MariaDB or SQLite with its PDO driver | the budget and the signed charges |
 | ext-sodium | the signed charges |
 
 ## Installation
@@ -258,15 +262,17 @@ The library does not:
 - stream an answer. It arrives whole or not at all;
 - use the tool calls of a provider's protocol. A model proposes a tool as a structured answer, and your application
   decides about it;
-- write traces, metrics or logs.
+- write traces, metrics or logs. It tells you [how each call ended](docs/how-to/govern-a-model-call.md#watch-the-calls), and
+  you write it down.
 
 [ADR-007](docs/adr/ADR-007-scope-of-the-first-release.md) gives the reasons. Know these as well:
 
 - The schema knows objects, texts and integers. There is no list, no decimal number, no boolean and no enumeration; a
   semantic rule narrows a text down.
 - An answer that passes all four gates can still be wrong. The gates check its form and your rule, not the truth.
-- `ResponsePolicy` sees an answer when it is already in memory. `ChatCompletionsProvider` stops at 2 MiB before that; in
-  a provider of your own, limiting the download is your work.
+- `ResponsePolicy` sees an answer when it is already in memory. `ChatCompletionsProvider` stops at 2 MiB of body before
+  that, and the headers of a response have a limit from `kariricode/service-client` 6.1.0 on. In a provider of your own,
+  limiting the download is your work.
 - The timeout of `ChatCompletionsProvider` limits each wait for data, not the whole call
   ([ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md)).
 - `ChatCompletionsProvider` sends no name of the reservation and does not pass on the id of a response. To match a bill
@@ -295,7 +301,7 @@ No database transaction is open while a model works. `BoundedChatModel` knows no
 | Folder | What is there |
 |---|---|
 | `src/Contract` | The five interfaces of the picture above, for an implementation of your own |
-| `src/Core`, `src/ValueObject`, `src/Enum` | The gates, the governed call and the values. They know no SQL and no HTTP |
+| `src/Core`, `src/ValueObject`, `src/Enum`, `src/Event` | The gates, the governed call, the values and the event. They know no SQL and no HTTP |
 | `src/Integration/ServiceClient` | The provider. It is loaded only when you use it |
 | `src/Integration/Database` | The budget and the signed charges. They are loaded only when you use them |
 | `src/Exception` | The failures and their codes |
@@ -347,7 +353,7 @@ time. The families are those of [kariricode/exception](https://github.com/Kariri
 holds the codes.
 
 A governed call throws only what happens before the call leaves. What happens later is in `$governed->failure`, and the
-ceiling stays reserved.
+ceiling stays reserved until the cost is confirmed.
 
 ## Conformance
 
