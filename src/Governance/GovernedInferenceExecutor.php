@@ -7,152 +7,149 @@ namespace KaririCode\AI\Platform\Governance;
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Chat\ChatRequest;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Contract\ChatModel;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 
 /**
- * Governed reserve -> dispatch -> settle composition kept outside BoundedChatModel (AI-003).
+ * Calls a model on the account of a tenant: reserves the ceiling, makes the
+ * call, and gives the answer out when its cost is confirmed.
  *
- * - Never holds a database transaction open during the external dispatch callable.
- * - Never invokes the provider when reservation returns Denied, Conflict, or Replay.
- * - Never emits a settled result unless settlement persistence returns Apply or Replay.
- * - Holds the reservation after the call, and lets the store settle it by the evidence of the authority.
- * - Propagates storage failures during settlement so the durable reservation remains
- *   reserved for reconciliation and cannot be dispatched a second time.
+ * The model is called at most once for each reservation. After the call has
+ * started, everything is a result: an exception of the model, an answer that did
+ * not pass a gate, a store that fails.
  *
- * Preconditions: the tenant was authenticated by the host.
+ * Preconditions: the application has authenticated the tenant and has opened its
+ * account. The ceiling covers everything that the provider may bill for the call.
  *
- * Thread-safety: as safe as its store and its authority.
+ * Thread-safety: as safe as its model, its store and its authority.
  *
- * Side effects: reserves, calls $dispatch once if the reservation applies, then
- * settles.
+ * Side effects: execute() writes to the store and calls the model. settle()
+ * writes to the store and calls no model. No transaction is open during a call.
  *
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Budget\BudgetDecision;
+ * use Composer\InstalledVersions;
  * use KaririCode\AI\Platform\Budget\BudgetEntry;
  * use KaririCode\AI\Platform\Budget\BudgetScope;
  * use KaririCode\AI\Platform\Budget\Reservation;
  * use KaririCode\AI\Platform\Budget\ReservationKey;
- * use KaririCode\AI\Platform\Contract\BudgetStore;
+ * use KaririCode\AI\Platform\Chat\ChatCapability;
+ * use KaririCode\AI\Platform\Chat\ChatRequest;
+ * use KaririCode\AI\Platform\Chat\ChatResult;
+ * use KaririCode\AI\Platform\Chat\ChatStatus;
  * use KaririCode\AI\Platform\Contract\ChargeAuthority;
+ * use KaririCode\AI\Platform\Contract\ChatModel;
  * use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
  * use KaririCode\AI\Platform\Governance\SettlementStatus;
+ * use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
+ * use KaririCode\AI\Platform\Schema\IntegerSchema;
+ * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\Database\Core\Connection\ConnectionFactory;
+ * use KaririCode\Database\ValueObject\ConnectionParams;
  *
- * // a real store locks the account and commits each call in its own transaction
- * $store = new class implements BudgetStore {
- *     public array $calls = [];
- *     public function reserve(string $authenticatedTenant, Reservation $reservation): BudgetDecision
+ * $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
+ * $tables = InstalledVersions::getInstallPath('kariricode/ai-platform') . '/resources/database/budget.sql';
+ * $db->executeStatement((string) file_get_contents($tables));
+ * $db->executeStatement("INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros)
+ *     VALUES ('acme', 'USD', '2026-12', 1000000)");
+ *
+ * $model = new class implements ChatModel {   // an application uses a BoundedChatModel
+ *     public function chat(ChatRequest $request): ChatResult
  *     {
- *         $this->calls[] = 'reserve';
- *         return BudgetDecision::Apply;
- *     }
- *     public function hold(string $authenticatedTenant, Reservation $reservation): BudgetDecision
- *     {
- *         $this->calls[] = 'hold';
- *         return BudgetDecision::Apply;
- *     }
- *     public function settle(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): BudgetEntry|BudgetDecision
- *     {
- *         return $authority->confirmed($reservation) ?? BudgetEntry::hold($reservation);
+ *         return ChatResult::refused();
  *     }
  * };
+ * $bill = new class implements ChargeAuthority {
+ *     public ?int $micros = null;             // not known until the provider says it
+ *     public function confirmed(Reservation $reservation): ?BudgetEntry
+ *     {
+ *         return $this->micros === null ? null : BudgetEntry::commit($reservation, $this->micros);
+ *     }
+ * };
+ * $executor = new GovernedInferenceExecutor($model, new DatabaseBudgetStore($db), $bill);
  * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
- *     new ReservationKey('invoice-42-is-it-paid', 'invoice-42', 'attempt-1'), 5_000);
+ *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
  * assert($reservation !== null);
  *
- * $executor = new GovernedInferenceExecutor($store);
- * $governed = $executor->execute('acme', $reservation,
- *     static fn () => throw new RuntimeException('the provider timed out'));
+ * $governed = $executor->execute('acme', $reservation, new ChatRequest('Is invoice 42 paid?',
+ *     ChatCapability::StructuredResponse, new ObjectSchema(['invoice' => new IntegerSchema(1, 999)])));
+ * assert($governed->status === SettlementStatus::HeldUnknown && $governed->withheld !== null);
  *
- * assert($governed->status === SettlementStatus::HeldUnknown);   // never released as free
- * assert($store->calls === ['reserve', 'hold']);
+ * $bill->micros = 1_200;                      // the bill has arrived
+ * $governed = $executor->settle('acme', $governed->withheld);
+ * assert($governed->result?->status === ChatStatus::Refused && $governed->actualMicros === 1_200);
  * ```
  *
- * References: KC-AI-010-R06, R09; ADR-006.
+ * References: KC-AI-010-R06, R09, R10; ADR-005, ADR-006.
  *
- * @api
+ * @experimental
  */
 final readonly class GovernedInferenceExecutor
 {
-    public function __construct(private BudgetStore $store, private ?ChargeAuthority $authority = null) {}
+    public function __construct(
+        private ChatModel $model,
+        private BudgetStore $store,
+        private ChargeAuthority $authority,
+    ) {}
 
     /**
-     * @param callable(): DispatchOutcome $dispatch
+     * Makes the call, if the account has room for its ceiling.
      *
      * @phpstan-impure
+     *
+     * @throws BudgetStorageException the reservation failed, and nothing was sent
      */
-    public function execute(
-        string $authenticatedTenant,
-        #[\SensitiveParameter]
-        Reservation $reservation,
-        callable $dispatch,
-    ): GovernedResult {
+    public function execute(string $authenticatedTenant, Reservation $reservation, #[\SensitiveParameter] ChatRequest $request): GovernedResult
+    {
         $decision = $this->store->reserve($authenticatedTenant, $reservation);
         if (BudgetDecision::Apply !== $decision) {
             return GovernedResult::notDispatched($decision);
         }
 
-        $outcome = $this->invoke($dispatch);
-
-        return $this->settle($authenticatedTenant, $reservation, $outcome);
-    }
-
-    /** @param callable(): DispatchOutcome $dispatch */
-    private function invoke(callable $dispatch): DispatchOutcome
-    {
-        try {
-            return $dispatch();
-        } catch (\Throwable) {
-            return DispatchOutcome::uncertainCharge();
-        }
-    }
-
-    private function settle(
-        string $authenticatedTenant,
-        #[\SensitiveParameter]
-        Reservation $reservation,
-        DispatchOutcome $outcome,
-    ): GovernedResult {
-        $held = $this->store->hold($authenticatedTenant, $reservation);
-        $entry = $this->booked($authenticatedTenant, $reservation);
-        if ($entry instanceof BudgetEntry && $entry->isFinal()) {
-            return $this->resultFor($entry, $outcome);
-        }
-        if ($entry instanceof BudgetDecision) {
-            return GovernedResult::settlementUnconfirmed($entry);
-        }
-
-        return BudgetDecision::Apply === $held || BudgetDecision::Replay === $held
-            ? GovernedResult::heldUnknown($held)
-            : GovernedResult::settlementUnconfirmed($held);
-    }
-
-    private function booked(string $authenticatedTenant, Reservation $reservation): BudgetEntry|BudgetDecision
-    {
-        if (null === $this->authority) {
-            return BudgetEntry::hold($reservation);
-        }
+        $withheld = null;
+        $failure = null;
 
         try {
-            return $this->store->settle($authenticatedTenant, $reservation, $this->authority);
-        } catch (BudgetStorageException $failure) {
-            throw $failure;
-        } catch (\Throwable) {
-            return BudgetEntry::hold($reservation);
+            $withheld = new WithheldAnswer($reservation, $this->model->chat($request));
+        } catch (\Throwable $error) {
+            $failure = $error;
         }
+
+        return $this->account(tenant: $authenticatedTenant, reservation: $reservation, withheld: $withheld, failure: $failure);
     }
 
-    private function resultFor(BudgetEntry $entry, DispatchOutcome $outcome): GovernedResult
+    /**
+     * Asks again what a call cost, and gives its answer out if that is confirmed
+     * now. Otherwise the result holds the same withheld answer once more.
+     *
+     * @phpstan-impure
+     */
+    public function settle(string $authenticatedTenant, WithheldAnswer $withheld): GovernedResult
     {
-        if (null === $entry->actual) {
-            return GovernedResult::released();
+        return $this->account(tenant: $authenticatedTenant, reservation: $withheld->reservation, withheld: $withheld, failure: null);
+    }
+
+    private function account(string $tenant, Reservation $reservation, ?WithheldAnswer $withheld, ?\Throwable $failure): GovernedResult
+    {
+        try {
+            $held = $this->store->hold($tenant, $reservation);
+            $settled = $this->store->settle($tenant, $reservation, $this->authority);
+        } catch (BudgetStorageException $error) {
+            return GovernedResult::settlementUnconfirmed(decision: null, withheld: $withheld, failure: $failure ?? $error);
+        } catch (\Throwable $error) {
+            // The authority has no answer today. The ceiling is held already.
+            return GovernedResult::accounted(entry: BudgetEntry::hold($reservation), withheld: $withheld, failure: $failure ?? $error);
         }
 
-        return null !== $outcome->result
-            ? GovernedResult::committed($outcome->result, $entry->actual)
-            : GovernedResult::committedRejected($entry->actual);
+        // A refused hold matters only while the reservation is open: another process may have settled it.
+        if ($settled instanceof BudgetEntry && ($settled->isFinal() || BudgetDecision::Apply === $held || BudgetDecision::Replay === $held)) {
+            return GovernedResult::accounted(entry: $settled, withheld: $withheld, failure: $failure);
+        }
+
+        return GovernedResult::settlementUnconfirmed(decision: $settled instanceof BudgetDecision ? $settled : $held, withheld: $withheld, failure: $failure);
     }
 }

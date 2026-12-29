@@ -10,10 +10,6 @@ use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\ChargeReceipt;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
-use KaririCode\AI\Platform\Chat\ChatResult;
-use KaririCode\AI\Platform\Governance\DispatchOutcome;
-use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
-use KaririCode\AI\Platform\Governance\SettlementStatus;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
 use KaririCode\Database\Contract\Connection;
@@ -204,21 +200,6 @@ final class DatabaseChargeAuthorityTest extends TestCase
     }
 
     #[Test]
-    public function independentReceiptPermitsExplicitRelease(): void
-    {
-        $r = self::reservation();
-        $receipt = self::receipt($r, null);
-        $executor = new GovernedInferenceExecutor($this->store, $this->authority);
-        $result = $executor->execute('acme', $r, function () use ($receipt): DispatchOutcome {
-            $this->authority->record('acme', $receipt, $this->sign($receipt));
-
-            return DispatchOutcome::noChargeConfirmed();
-        });
-        self::assertSame(SettlementStatus::Released, $result->status);
-        self::assertNull($result->actualMicros);
-    }
-
-    #[Test]
     public function maximumChargeIsNotRounded(): void
     {
         $r = self::reservation();
@@ -227,16 +208,6 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
         self::assertEquals($receipt->entry, $this->store->settle('acme', $r, $this->authority));
         self::assertSame([PHP_INT_MAX], $this->db->executeQuery('SELECT actual_micros FROM kc_ai_reservation')->fetchNumeric());
-    }
-
-    #[Test]
-    public function providerClaimAloneCannotSettle(): void
-    {
-        $r = self::reservation();
-        $executor = new GovernedInferenceExecutor($this->store, $this->authority);
-        $result = $executor->execute('acme', $r, static fn(): DispatchOutcome => DispatchOutcome::knownCharge(ChatResult::refused(), 10));
-        self::assertSame(SettlementStatus::HeldUnknown, $result->status);
-        self::assertNull($result->result);
     }
 
     private function authority(string $source = self::SOURCE, ?string $publicKey = null): DatabaseChargeAuthority

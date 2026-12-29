@@ -1,0 +1,138 @@
+# Govern the cost of a model call
+
+This guide takes one question from the reservation of its cost to the bill. You need `kariricode/database` and one of
+its four databases. The example uses SQLite in memory and a provider that answers from memory, so it runs without a
+server, a model or a key.
+
+## The whole way
+
+```php
+<?php
+
+use Composer\InstalledVersions;
+use KaririCode\AI\Platform\Budget\BudgetEntry;
+use KaririCode\AI\Platform\Budget\BudgetScope;
+use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
+use KaririCode\AI\Platform\Chat\BoundedChatModel;
+use KaririCode\AI\Platform\Chat\CapabilitySet;
+use KaririCode\AI\Platform\Chat\ChatCapability;
+use KaririCode\AI\Platform\Chat\ChatRequest;
+use KaririCode\AI\Platform\Chat\StructuredValue;
+use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Contract\ChatProvider;
+use KaririCode\AI\Platform\Contract\SemanticRule;
+use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
+use KaririCode\AI\Platform\Governance\SettlementStatus;
+use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
+use KaririCode\AI\Platform\Provider\ProviderOutcome;
+use KaririCode\AI\Platform\Provider\ProviderResponse;
+use KaririCode\AI\Platform\Provider\ResponsePolicy;
+use KaririCode\AI\Platform\Schema\ObjectSchema;
+use KaririCode\AI\Platform\Schema\StringSchema;
+use KaririCode\Database\Core\Connection\ConnectionFactory;
+use KaririCode\Database\ValueObject\ConnectionParams;
+
+if (!class_exists(BoundedChatModel::class)) {
+    require_once __DIR__ . '/vendor/autoload.php';
+}
+
+// 1. The tables, and an account of one dollar for the tenant "acme".
+$db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
+$tables = InstalledVersions::getInstallPath('kariricode/ai-platform') . '/resources/database/budget.sql';
+$db->executeStatement((string) file_get_contents($tables));
+$db->executeStatement(
+    'INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)',
+    ['acme', 'USD', '2026-12', 1_000_000],
+);
+
+// 2. The model behind its four gates, as in the README.
+$provider = new class implements ChatProvider {
+    public function capabilities(): CapabilitySet
+    {
+        return new CapabilitySet(ChatCapability::StructuredResponse);
+    }
+
+    public function complete(ChatRequest $request): ProviderResponse
+    {
+        return new ProviderResponse('demo', '1', ProviderOutcome::Completed, '{"status":"unpaid"}');
+    }
+};
+$rule = new class implements SemanticRule {
+    public function accepts(StructuredValue $value): bool
+    {
+        return in_array($value->fields['status'], ['paid', 'unpaid', 'unknown'], true);
+    }
+};
+$model = new BoundedChatModel($provider, new ResponsePolicy('demo', '1', maxBytes: 4_096, maxDepth: 8), $rule);
+
+// 3. Who confirms a cost. Here the bill arrives later.
+$bill = new class implements ChargeAuthority {
+    public ?int $micros = null;
+
+    public function confirmed(Reservation $reservation): ?BudgetEntry
+    {
+        return $this->micros === null ? null : BudgetEntry::commit($reservation, $this->micros);
+    }
+};
+
+// 4. The call. It may cost half a cent at most.
+$reservation = Reservation::create(
+    scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'),
+    key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'attempt-1'),
+    ceiling: 5_000,
+);
+assert($reservation !== null);
+$request = new ChatRequest(
+    prompt: 'Invoice 42 was due on 2026-12-20. The bank shows no payment for it. Is it paid?',
+    capability: ChatCapability::StructuredResponse,
+    schema: new ObjectSchema(['status' => new StringSchema(minLength: 1, maxLength: 16)]),
+);
+$executor = new GovernedInferenceExecutor($model, new DatabaseBudgetStore($db), $bill);
+$governed = $executor->execute('acme', $reservation, $request);
+
+assert($governed->status === SettlementStatus::HeldUnknown);
+assert($governed->result === null && $governed->withheld !== null);   // the answer waits for its cost
+
+// 5. The bill arrives, and the answer comes out. The model is not called again.
+$bill->micros = 1_200;
+$governed = $executor->settle('acme', $governed->withheld);
+
+assert($governed->status === SettlementStatus::Committed && $governed->actualMicros === 1_200);
+echo $governed->result?->value?->fields['status'], "\n";
+```
+
+It prints `unpaid`.
+
+## Choose the identifiers
+
+A reservation needs three names:
+
+- **The reservation id** is an idempotency key. Take one that is the same when the same job runs twice, for example
+  the id of the message in your queue. A second worker with the same key gets `Replay` and calls no model.
+- **The invocation** is the question. All attempts to answer it share the name, and only one of them can be open.
+- **The attempt** is one try. A new try needs a new attempt name and a new reservation id.
+
+The tenant is the first parameter of `execute()` as well. Take it from your authenticated context, never from the
+request of a user.
+
+## Read the result
+
+| You see | It means | What to do |
+|---|---|---|
+| `$governed->result` | The answer. Its cost is booked | Use it |
+| `$governed->withheld` | There is an answer, and its cost is not confirmed | Keep the object, and call `settle()` when the bill may be there |
+| `$governed->failure` and no answer | The model failed, or a gate refused its answer | Look at the exception. The ceiling stays held until the cost is confirmed |
+| `NotDispatched` with `Denied` | The account has no room, or it is blocked | Tell the tenant. No model was called |
+| `NotDispatched` with `Replay` | This reservation was used before | Do not call again. Another worker has the answer |
+| `NotDispatched` with `Conflict` | Another attempt of this question is open | Wait until it is settled |
+
+`execute()` throws `BudgetStorageException` when the database fails at the reservation. No model was called then, and
+the same call can be made again.
+
+## Keep an answer
+
+A withheld answer lives in the memory of its process, and nothing writes it down. When the process ends before the
+bill arrives, the answer is gone. The reservation stays in the database and is settled as soon as evidence arrives,
+but the answer does not come back. If you cannot wait that long in one process, use an authority that confirms at
+once; [ADR-006](../adr/ADR-006-governed-inference-execution.md) says what it may confirm.

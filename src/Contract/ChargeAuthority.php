@@ -39,7 +39,7 @@ use KaririCode\AI\Platform\Budget\Reservation;
  *     }
  * };
  * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
- *     new ReservationKey('invoice-42-is-it-paid', 'invoice-42', 'attempt-1'), 5_000);
+ *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
  * assert($reservation !== null);
  *
  * assert($authority->confirmed($reservation)?->actual === 0);   // a charge of zero, not a missing one

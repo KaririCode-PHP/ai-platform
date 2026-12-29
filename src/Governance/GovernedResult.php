@@ -5,10 +5,23 @@ declare(strict_types=1);
 namespace KaririCode\AI\Platform\Governance;
 
 use KaririCode\AI\Platform\Budget\BudgetDecision;
+use KaririCode\AI\Platform\Budget\BudgetEntry;
+use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Chat\ChatResult;
 
 /**
- * Immutable result of a governed inference execution (AI-003).
+ * What came out of a governed call: the answer, or the reason why it is not
+ * here.
+ *
+ * - $result is the answer. It is set only when its cost is confirmed.
+ * - $withheld is an answer that waits for its cost. Give it to
+ *   GovernedInferenceExecutor::settle() later.
+ * - $actualMicros is the confirmed charge in micro-units. Null means that no
+ *   charge is confirmed. It never means zero.
+ * - $decision is what the store said when it did not admit the reservation, or
+ *   when it refused to settle it.
+ * - $failure is the first exception after the reservation: of the model, of the
+ *   charge authority or of the store.
  *
  * Preconditions: none.
  *
@@ -26,49 +39,50 @@ use KaririCode\AI\Platform\Chat\ChatResult;
  * $governed = GovernedResult::notDispatched(BudgetDecision::Denied);
  *
  * assert($governed->status === SettlementStatus::NotDispatched);
- * assert($governed->result === null && $governed->actualMicros === null);   // no model was called
+ * assert($governed->decision === BudgetDecision::Denied);   // the account has no room
+ * assert($governed->result === null && $governed->withheld === null);
  * ```
  *
  * References: KC-AI-010-R09; ADR-006.
  *
- * @api
+ * @experimental
  */
 final readonly class GovernedResult
 {
     private function __construct(
         public SettlementStatus $status,
-        public BudgetDecision $decision,
-        public ?ChatResult $result,
-        public ?int $actualMicros,
+        public ?BudgetDecision $decision = null,
+        public ?ChatResult $result = null,
+        public ?WithheldAnswer $withheld = null,
+        public ?int $actualMicros = null,
+        public ?\Throwable $failure = null,
     ) {}
 
     public static function notDispatched(BudgetDecision $decision): self
     {
-        return new self(SettlementStatus::NotDispatched, $decision, null, null);
+        return new self(status: SettlementStatus::NotDispatched, decision: $decision);
     }
 
-    public static function settlementUnconfirmed(BudgetDecision $decision): self
+    /** What the account holds after the call decides whether the answer comes out. */
+    public static function accounted(BudgetEntry $entry, ?WithheldAnswer $withheld, ?\Throwable $failure = null): self
     {
-        return new self(SettlementStatus::SettlementUnconfirmed, $decision, null, null);
+        $answer = $withheld?->confirmedBy($entry);
+
+        return match ($entry->state) {
+            BudgetState::Committed => new self(
+                status: null === $answer ? SettlementStatus::CommittedRejected : SettlementStatus::Committed,
+                result: $answer,
+                actualMicros: $entry->actual,
+                failure: $failure,
+            ),
+            BudgetState::Released => new self(status: SettlementStatus::Released, result: $answer, failure: $failure),
+            BudgetState::Reserved, BudgetState::HeldUnknown => new self(status: SettlementStatus::HeldUnknown, withheld: $withheld, failure: $failure),
+        };
     }
 
-    public static function committed(ChatResult $result, int $actualMicros, BudgetDecision $decision = BudgetDecision::Apply): self
+    /** The store refused with this decision, or without one it failed. */
+    public static function settlementUnconfirmed(?BudgetDecision $decision, ?WithheldAnswer $withheld, ?\Throwable $failure = null): self
     {
-        return new self(SettlementStatus::Committed, $decision, $result, $actualMicros);
-    }
-
-    public static function committedRejected(int $actualMicros, BudgetDecision $decision = BudgetDecision::Apply): self
-    {
-        return new self(SettlementStatus::CommittedRejected, $decision, null, $actualMicros);
-    }
-
-    public static function released(BudgetDecision $decision = BudgetDecision::Apply): self
-    {
-        return new self(SettlementStatus::Released, $decision, null, null);
-    }
-
-    public static function heldUnknown(BudgetDecision $decision = BudgetDecision::Apply): self
-    {
-        return new self(SettlementStatus::HeldUnknown, $decision, null, null);
+        return new self(status: SettlementStatus::SettlementUnconfirmed, decision: $decision, withheld: $withheld, failure: $failure);
     }
 }

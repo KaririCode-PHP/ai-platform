@@ -68,7 +68,7 @@ use KaririCode\AI\Platform\Exception\BudgetStorageException;
  *     }
  * };
  * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
- *     new ReservationKey('invoice-42-is-it-paid', 'invoice-42', 'attempt-1'), 5_000);
+ *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
  * assert($reservation !== null);
  *
  * assert($store->reserve('acme', $reservation) === BudgetDecision::Apply);   // now the call may leave

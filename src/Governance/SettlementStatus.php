@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\AI\Platform\Governance;
 
 /**
- * Final accounting disposition of a governed inference execution (AI-003).
+ * How a governed call ended for the account of its tenant.
  *
  * Preconditions: none.
  *
@@ -16,28 +16,38 @@ namespace KaririCode\AI\Platform\Governance;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Governance\GovernedResult;
  * use KaririCode\AI\Platform\Governance\SettlementStatus;
  *
- * $governed = GovernedResult::heldUnknown();
- * $reconcile = match ($governed->status) {
+ * // these two still need somebody who confirms the cost
+ * $open = static fn (SettlementStatus $status): bool => match ($status) {
  *     SettlementStatus::HeldUnknown, SettlementStatus::SettlementUnconfirmed => true,
  *     default => false,
  * };
  *
- * assert($reconcile);   // queue the reservation for billing evidence
+ * assert($open(SettlementStatus::HeldUnknown) && !$open(SettlementStatus::Released));
  * ```
  *
  * References: KC-AI-010-R09; ADR-006.
  *
- * @api
+ * @experimental
  */
 enum SettlementStatus
 {
+    /** The store did not admit the reservation, so no model was called. */
     case NotDispatched;
+
+    /** The charge is booked, and the answer is here. */
     case Committed;
+
+    /** The charge is booked, and there is no usable answer. */
     case CommittedRejected;
+
+    /** The provider charged nothing, and the ceiling is free again. */
     case Released;
+
+    /** Nobody has confirmed the cost. The ceiling is held, and an answer is withheld. */
     case HeldUnknown;
+
+    /** The store failed or refused after the call. Nothing is freed, and an answer is withheld. */
     case SettlementUnconfirmed;
 }

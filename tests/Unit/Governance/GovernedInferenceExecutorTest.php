@@ -9,142 +9,267 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
+use KaririCode\AI\Platform\Chat\ChatCapability;
+use KaririCode\AI\Platform\Chat\ChatRequest;
 use KaririCode\AI\Platform\Chat\ChatResult;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
-use KaririCode\AI\Platform\Governance\DispatchOutcome;
 use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
-use KaririCode\AI\Platform\Governance\GovernedResult;
 use KaririCode\AI\Platform\Governance\SettlementStatus;
+use KaririCode\AI\Platform\Schema\IntegerSchema;
+use KaririCode\AI\Platform\Schema\ObjectSchema;
 use KaririCode\AI\Platform\Tests\Double\FixedChargeAuthority;
 use KaririCode\AI\Platform\Tests\Double\RecordingBudgetStore;
+use KaririCode\AI\Platform\Tests\Double\ScriptedChatModel;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class GovernedInferenceExecutorTest extends TestCase
 {
     #[Test]
-    #[DataProvider('nonApplyDecisions')]
-    public function nonApplyReservationNeverCallsProvider(BudgetDecision $decision): void
+    #[Group('fail-closed')]
+    #[DataProvider('refusedReservations')]
+    public function withoutAReservationNoModelIsCalled(BudgetDecision $decision): void
     {
+        $model = new ScriptedChatModel(ChatResult::refused());
         $store = new RecordingBudgetStore(reserved: $decision);
-        $called = false;
 
-        $result = (new GovernedInferenceExecutor($store))->execute('acme', self::reservation(), static function () use (&$called): DispatchOutcome {
-            $called = true;
+        $result = self::executor($model, $store, self::charged(25))->execute('acme', self::reservation(), self::request());
 
-            return DispatchOutcome::noChargeConfirmed();
-        });
-
-        self::assertFalse($called);
+        self::assertSame([], $model->requests);
+        self::assertSame(['reserve acme'], $store->calls);
         self::assertSame(SettlementStatus::NotDispatched, $result->status);
         self::assertSame($decision, $result->decision);
         self::assertNull($result->result);
-        self::assertNull($result->actualMicros);
-        self::assertSame(['reserve acme'], $store->calls);
+        self::assertNull($result->withheld);
     }
 
     /** @return iterable<string, array{BudgetDecision}> */
-    public static function nonApplyDecisions(): iterable
+    public static function refusedReservations(): iterable
     {
-        yield 'denied' => [BudgetDecision::Denied];
-        yield 'conflict' => [BudgetDecision::Conflict];
-        yield 'replay' => [BudgetDecision::Replay];
+        yield 'no room' => [BudgetDecision::Denied];
+        yield 'another open attempt' => [BudgetDecision::Conflict];
+        yield 'reserved before' => [BudgetDecision::Replay];
     }
 
     #[Test]
-    public function aConfirmedChargeReturnsTheAnswer(): void
+    #[Group('fail-closed')]
+    public function aStoreThatFailsAtTheReservationThrowsAndNoModelIsCalled(): void
     {
-        $store = new RecordingBudgetStore();
-        $answer = ChatResult::refused();
+        $model = new ScriptedChatModel(ChatResult::refused());
 
-        // The evidence decides. What the calling code claims to have paid does not count.
-        $result = $this->call($store, self::charged(25), DispatchOutcome::knownCharge($answer, 24));
+        try {
+            self::executor($model, new RecordingBudgetStore(failsAt: 'reserve'), self::charged(25))->execute('acme', self::reservation(), self::request());
+            self::fail('Expected the failure of the store.');
+        } catch (BudgetStorageException) {
+            self::assertSame([], $model->requests);
+        }
+    }
+
+    #[Test]
+    public function aConfirmedChargeGivesTheAnswerOut(): void
+    {
+        $answer = ChatResult::refused();
+        $model = new ScriptedChatModel($answer);
+        $store = new RecordingBudgetStore();
+        $request = self::request();
+
+        $result = self::executor($model, $store, self::charged(25))->execute('acme', self::reservation(), $request);
 
         self::assertSame(SettlementStatus::Committed, $result->status);
         self::assertSame($answer, $result->result);
         self::assertSame(25, $result->actualMicros);
+        self::assertNull($result->withheld);
+        self::assertNull($result->decision);
+        self::assertNull($result->failure);
+        self::assertSame([$request], $model->requests);
         self::assertSame(['reserve acme', 'hold acme', 'settle acme'], $store->calls);
     }
 
     #[Test]
-    public function aConfirmedChargeWithoutAnAnswerIsStillACharge(): void
+    public function aConfirmedReleaseGivesTheAnswerOutToo(): void
     {
-        foreach ([DispatchOutcome::rejectedWithKnownCharge(33), DispatchOutcome::uncertainCharge(), new \RuntimeException('timeout')] as $outcome) {
-            $result = $this->call(new RecordingBudgetStore(), self::charged(33), $outcome);
+        $answer = ChatResult::incomplete();
+        $free = new FixedChargeAuthority(BudgetEntry::release(self::reservation()));
 
-            self::assertSame(SettlementStatus::CommittedRejected, $result->status);
-            self::assertNull($result->result);
-            self::assertSame(33, $result->actualMicros);
-        }
-    }
-
-    #[Test]
-    public function aConfirmedReleaseFreesTheReservation(): void
-    {
-        $authority = new FixedChargeAuthority(BudgetEntry::release(self::reservation()));
-
-        $result = $this->call(new RecordingBudgetStore(), $authority, DispatchOutcome::noChargeConfirmed());
+        $result = self::executor(new ScriptedChatModel($answer), new RecordingBudgetStore(), $free)->execute('acme', self::reservation(), self::request());
 
         self::assertSame(SettlementStatus::Released, $result->status);
+        self::assertSame($answer, $result->result);
         self::assertNull($result->actualMicros);
     }
 
     #[Test]
-    public function withoutEvidenceTheReservationIsHeld(): void
+    #[Group('fail-closed')]
+    #[DataProvider('silentAuthorities')]
+    public function withoutEvidenceTheAnswerIsWithheld(FixedChargeAuthority $authority, ?\Throwable $failure): void
     {
-        $authorities = [null, new FixedChargeAuthority(null), new FixedChargeAuthority(null, new \RuntimeException('no billing service'))];
-        $outcomes = [DispatchOutcome::knownCharge(ChatResult::refused(), 0), DispatchOutcome::noChargeConfirmed(), new \RuntimeException('timeout')];
-        foreach ($authorities as $authority) {
-            foreach ($outcomes as $outcome) {
-                $result = $this->call(new RecordingBudgetStore(), $authority, $outcome);
+        $answer = ChatResult::refused();
 
-                self::assertSame(SettlementStatus::HeldUnknown, $result->status);
-                self::assertSame(BudgetDecision::Apply, $result->decision);
-                self::assertNull($result->result);
-                self::assertNull($result->actualMicros);
-            }
+        $result = self::executor(new ScriptedChatModel($answer), new RecordingBudgetStore(), $authority)->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::HeldUnknown, $result->status);
+        self::assertNull($result->result);
+        self::assertNull($result->actualMicros);
+        self::assertSame($failure, $result->failure);
+        self::assertEquals(self::reservation(), $result->withheld?->reservation);
+    }
+
+    /** @return iterable<string, array{FixedChargeAuthority, ?\Throwable}> */
+    public static function silentAuthorities(): iterable
+    {
+        $failure = new \RuntimeException('The billing service is down.');
+        yield 'no bill yet' => [new FixedChargeAuthority(null), null];
+        yield 'no way to ask' => [new FixedChargeAuthority(null, $failure), $failure];
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('failures')]
+    public function whateverTheModelThrowsTheCeilingIsHeld(\Throwable $failure): void
+    {
+        $store = new RecordingBudgetStore();
+
+        $result = self::executor(new ScriptedChatModel($failure), $store, new FixedChargeAuthority(null))->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::HeldUnknown, $result->status);
+        self::assertSame($failure, $result->failure);
+        self::assertNull($result->result);
+        self::assertNull($result->withheld);
+        self::assertSame(['reserve acme', 'hold acme', 'settle acme'], $store->calls);
+    }
+
+    /** @return iterable<string, array{\Throwable}> */
+    public static function failures(): iterable
+    {
+        yield 'a timeout' => [new \RuntimeException('timeout')];
+        yield 'what PHP throws for an answer of a wrong type' => [new \TypeError('chat(): Return value must be of type ChatResult, string returned')];
+    }
+
+    #[Test]
+    public function aChargeForACallWithoutAnAnswerIsStillBooked(): void
+    {
+        $timeout = new \RuntimeException('timeout');
+
+        $result = self::executor(new ScriptedChatModel($timeout), new RecordingBudgetStore(), self::charged(33))->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::CommittedRejected, $result->status);
+        self::assertSame(33, $result->actualMicros);
+        self::assertSame($timeout, $result->failure);
+        self::assertNull($result->result);
+    }
+
+    #[Test]
+    public function aReleaseAfterAFailedCallKeepsTheReason(): void
+    {
+        $timeout = new \RuntimeException('timeout');
+        $free = new FixedChargeAuthority(BudgetEntry::release(self::reservation()));
+
+        $result = self::executor(new ScriptedChatModel($timeout), new RecordingBudgetStore(), $free)->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::Released, $result->status);
+        self::assertSame($timeout, $result->failure);
+        self::assertNull($result->result);
+    }
+
+    #[Test]
+    public function theFirstFailureIsTheReason(): void
+    {
+        $timeout = new \RuntimeException('timeout');
+        $silent = new FixedChargeAuthority(null, new \RuntimeException('The billing service is down.'));
+        foreach ([new RecordingBudgetStore(), new RecordingBudgetStore(failsAt: 'hold')] as $store) {
+            $result = self::executor(new ScriptedChatModel($timeout), $store, $silent)->execute('acme', self::reservation(), self::request());
+
+            self::assertSame($timeout, $result->failure);
+            self::assertNull($result->withheld);
         }
     }
 
     #[Test]
-    public function aRefusedSettlementIsNeverASuccess(): void
+    #[Group('fail-closed')]
+    #[DataProvider('failingSteps')]
+    public function aStoreThatFailsAfterTheCallWithholdsTheAnswer(string $step): void
     {
-        foreach ([BudgetDecision::Denied, BudgetDecision::Conflict] as $refusal) {
-            foreach ([new RecordingBudgetStore(settled: $refusal), new RecordingBudgetStore(held: $refusal)] as $store) {
-                $result = $this->call($store, new FixedChargeAuthority(null), DispatchOutcome::knownCharge(ChatResult::refused(), 25));
+        $result = self::executor(new ScriptedChatModel(ChatResult::refused()), new RecordingBudgetStore(failsAt: $step), self::charged(25))->execute('acme', self::reservation(), self::request());
 
-                self::assertSame(SettlementStatus::SettlementUnconfirmed, $result->status);
-                self::assertSame($refusal, $result->decision);
-                self::assertNull($result->result);
-                self::assertNull($result->actualMicros);
-            }
-        }
-    }
-
-    #[Test]
-    #[DataProvider('stepsAfterTheCall')]
-    public function settlementStorageFailurePropagatesWithoutReleasing(string $step): void
-    {
-        $this->expectException(BudgetStorageException::class);
-        $this->call(new RecordingBudgetStore(failsAt: $step), self::charged(10), DispatchOutcome::knownCharge(ChatResult::refused(), 10));
+        self::assertSame(SettlementStatus::SettlementUnconfirmed, $result->status);
+        self::assertNull($result->decision);
+        self::assertInstanceOf(BudgetStorageException::class, $result->failure);
+        self::assertNull($result->result);
+        self::assertNull($result->actualMicros);
+        self::assertNotNull($result->withheld);
     }
 
     /** @return iterable<string, array{string}> */
-    public static function stepsAfterTheCall(): iterable
+    public static function failingSteps(): iterable
     {
         yield 'hold' => ['hold'];
         yield 'settle' => ['settle'];
     }
 
-    private function call(RecordingBudgetStore $store, ?ChargeAuthority $authority, DispatchOutcome|\Throwable $outcome): GovernedResult
+    #[Test]
+    #[Group('fail-closed')]
+    #[DataProvider('refusingStores')]
+    public function aStoreThatRefusesAfterTheCallWithholdsTheAnswer(RecordingBudgetStore $store, BudgetDecision $decision): void
     {
-        return (new GovernedInferenceExecutor($store, $authority))->execute(
-            'acme',
-            self::reservation(),
-            static fn(): DispatchOutcome => $outcome instanceof \Throwable ? throw $outcome : $outcome,
-        );
+        $result = self::executor(new ScriptedChatModel(ChatResult::refused()), $store, new FixedChargeAuthority(null))->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::SettlementUnconfirmed, $result->status);
+        self::assertSame($decision, $result->decision);
+        self::assertNull($result->result);
+        self::assertNotNull($result->withheld);
+    }
+
+    /** @return iterable<string, array{RecordingBudgetStore, BudgetDecision}> */
+    public static function refusingStores(): iterable
+    {
+        foreach ([BudgetDecision::Denied, BudgetDecision::Conflict] as $decision) {
+            yield "hold {$decision->name}" => [new RecordingBudgetStore(held: $decision), $decision];
+            yield "settle {$decision->name}" => [new RecordingBudgetStore(settled: $decision), $decision];
+        }
+    }
+
+    #[Test]
+    public function aCallThatAnotherProcessHasSettledIsOver(): void
+    {
+        // The hold is refused, because the account has the final entry already.
+        $charge = BudgetEntry::commit(self::reservation(), 25);
+        $store = new RecordingBudgetStore(held: BudgetDecision::Conflict, settled: $charge);
+        $answer = ChatResult::refused();
+
+        $result = self::executor(new ScriptedChatModel($answer), $store, new FixedChargeAuthority(null))->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::Committed, $result->status);
+        self::assertSame($answer, $result->result);
+    }
+
+    #[Test]
+    public function settlingLaterGivesTheAnswerOutWithoutASecondCall(): void
+    {
+        $answer = ChatResult::refused();
+        $model = new ScriptedChatModel($answer);
+        $store = new RecordingBudgetStore(held: BudgetDecision::Replay);
+        $withheld = self::executor($model, $store, new FixedChargeAuthority(null))->execute('acme', self::reservation(), self::request())->withheld;
+        self::assertNotNull($withheld);
+
+        $still = self::executor($model, $store, new FixedChargeAuthority(null))->settle('acme', $withheld);
+        self::assertSame(SettlementStatus::HeldUnknown, $still->status);
+        self::assertSame($withheld, $still->withheld);
+        self::assertNull($still->result);
+
+        $settled = self::executor($model, $store, self::charged(25))->settle('acme', $withheld);
+        self::assertSame(SettlementStatus::Committed, $settled->status);
+        self::assertSame($answer, $settled->result);
+        self::assertSame(25, $settled->actualMicros);
+        self::assertNull($settled->withheld);
+        self::assertCount(1, $model->requests);
+    }
+
+    private static function executor(ScriptedChatModel $model, RecordingBudgetStore $store, ChargeAuthority $authority): GovernedInferenceExecutor
+    {
+        return new GovernedInferenceExecutor($model, $store, $authority);
     }
 
     private static function charged(int $actual): FixedChargeAuthority
@@ -152,11 +277,16 @@ final class GovernedInferenceExecutorTest extends TestCase
         return new FixedChargeAuthority(BudgetEntry::commit(self::reservation(), $actual));
     }
 
+    private static function request(): ChatRequest
+    {
+        return new ChatRequest('Is invoice 42 paid?', ChatCapability::StructuredResponse, new ObjectSchema(['invoice' => new IntegerSchema(1, 999)]));
+    }
+
     private static function reservation(): Reservation
     {
         $reservation = Reservation::create(
             scope: new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: 'v1'),
-            key: new ReservationKey(id: 'invoice-42-is-it-paid', invocation: 'invoice-42', attempt: 'a1'),
+            key: new ReservationKey(id: 'question-7-attempt-1', invocation: 'question-7', attempt: 'a1'),
             ceiling: 40,
         );
         self::assertNotNull($reservation);

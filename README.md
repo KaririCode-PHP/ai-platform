@@ -59,8 +59,8 @@ You give a prompt and a closed schema. The answer passes four gates, in this ord
 |---|---|---|
 | read an order, an amount or a category out of a text | `BoundedChatModel` | [Usage](#usage) |
 | refuse an answer that is well formed and still wrong | `SemanticRule` | [Usage](#usage) |
-| stop a tenant from spending more than its limit | `GovernedInferenceExecutor` with a `BudgetStore` | [ADR-006](docs/adr/ADR-006-governed-inference-execution.md) |
-| settle a call whose cost was unknown | a signed charge | [ADR-006](docs/adr/ADR-006-governed-inference-execution.md) |
+| stop a tenant from spending more than its limit | `GovernedInferenceExecutor` with a `BudgetStore` | [Guide](docs/how-to/govern-a-model-call.md) |
+| settle a call whose bill comes later | your `ChargeAuthority`, or a signed charge | [Guide](docs/how-to/govern-a-model-call.md), [ADR-006](docs/adr/ADR-006-governed-inference-execution.md) |
 
 **Boundaries.** The library decides whether an answer is usable, never whether an action is allowed. An answer that
 proposes a refund is data; your authorization decides about the refund. You name the tenant, the prices and the
@@ -83,6 +83,8 @@ approvals, use [`kariricode/ai-agent`](https://github.com/KaririCode-PHP/ai-agen
   queue delivers the message twice. [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md)
 - **An unknown cost stays reserved.** After a timeout the ceiling is held. Nothing turns it into zero.
   [ADR-006](docs/adr/ADR-006-governed-inference-execution.md)
+- **The answer waits for its cost.** You get it when the charge is confirmed. Until then you hold an object that
+  shows nothing of it, and asking again calls no model. [Guide](docs/how-to/govern-a-model-call.md)
 - **Signed charges.** Your billing process signs what a call cost with Ed25519. The library checks the signature and
   the reservation that it belongs to. [ADR-006](docs/adr/ADR-006-governed-inference-execution.md)
 - **PostgreSQL, MySQL, MariaDB and SQLite** through
@@ -187,6 +189,9 @@ It prints `unpaid`. Change the body and see what happens:
 
 A provider that answers `ProviderOutcome::Refused` or `Incomplete` gives a result without a value, not an exception.
 
+To put a limit on the cost, give the same `$model` to a `GovernedInferenceExecutor`.
+[Govern the cost of a model call](docs/how-to/govern-a-model-call.md) shows the whole way, with an example that runs.
+
 ## Limits
 
 The library does not:
@@ -205,6 +210,7 @@ The library does not:
   a semantic rule narrows a string down.
 - One account has one currency and one price revision at a time.
 - A call that cost more than its ceiling blocks the account until a person has looked at it.
+- An answer whose cost is not confirmed lives in memory only. It is lost when its process ends.
 - An answer that passes all four gates can still be wrong. The gates check its form and your rule, not the truth.
 
 ## Architecture
@@ -266,6 +272,7 @@ python3 tools/verify-p1-fixtures.py
 
 ## Documentation
 
+- [Govern the cost of a model call](docs/how-to/govern-a-model-call.md): from the reservation to the bill.
 - [KC-AI-010](docs/spec/KC-AI-010.md): what the library must do, and the tests that show it.
 - [ADR-004](docs/adr/ADR-004-p1-bounded-chat.md): the chat boundary.
 - [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md): reservations and attempts.
