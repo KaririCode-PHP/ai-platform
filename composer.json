@@ -23,6 +23,10 @@
         "kariricode/database": "^5.2",
         "kariricode/service-client": "^6.0"
     },
+    "conflict": {
+        "kariricode/database": "<5.2 || >=6.0",
+        "kariricode/service-client": "<6.0 || >=7.0"
+    },
     "suggest": {
         "ext-openssl": "Reaches a model over https",
         "ext-sodium": "Checks the signature of a charge, in Integration\\Database\\DatabaseChargeAuthority",

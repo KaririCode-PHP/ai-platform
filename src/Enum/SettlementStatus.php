@@ -48,6 +48,6 @@ enum SettlementStatus
     /** Nobody has confirmed the cost. The ceiling is held, and an answer is withheld. */
     case HeldUnknown;
 
-    /** The store failed or refused after the call. Nothing is freed, and an answer is withheld. */
+    /** The store failed or refused after the call, or a receipt could not be read. Nothing is freed, and an answer is withheld. */
     case SettlementUnconfirmed;
 }

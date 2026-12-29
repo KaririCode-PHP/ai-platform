@@ -29,8 +29,9 @@ mutation tests. No server is needed: the budget runs on SQLite, and the tests st
 | `composer check` | all of the above, in this order |
 | `composer security` | valid manifest, no advisory in both locks, no secret in the tree, the refusals are green |
 
-CI runs them on PHP 8.4 and 8.5, and the suites once more with the lowest versions that `composer.json` allows. It also
-runs four checks that need more than PHP and its tools:
+CI runs them on PHP 8.4 and 8.5, and the suites once more with the lowest versions that `composer.json` allows. It does
+not run `kcode security:scan`, which has the taint analysis and the code rules of Specification §24.2: run it before a
+release. CI also runs four checks that need more than PHP and its tools:
 
 | Command | Passes when | Needs |
 |---|---|---|

@@ -1,5 +1,6 @@
 # The gates of the KaririCode Specification 4.11.1 (§13.3, §24, §29.1), run with the official DevKit, and the proof of
-# the budget on every database that the library names. Pinned are: the actions by commit SHA, the databases by the
+# the budget on every database that the library names. Not here: the taint analysis and the code rules of §24.2
+# (kcode security:scan), and the coverage floor of §19.5. Pinned are: the actions by commit SHA, the databases by the
 # digest of their image, the tools of the gates in devkit.php, and kcode by its signed tag, source commit, SHA-256 and
 # attestation.
 name: CI
@@ -58,6 +59,7 @@ jobs:
           kcode --no-docker init
           composer audit --locked --working-dir=.kcode --abandoned=fail --no-plugins --no-scripts
           kcode --no-docker secret:scan --self-test
+          kcode --no-docker docs:verify
           kcode --no-docker docs:lint
           kcode --no-docker secret:scan
           kcode --no-docker docs:examples:run --json

@@ -42,6 +42,7 @@ could also book "no charge", and a real bill that came later found the reservati
 | No usable answer, and a confirmed charge | the charge is booked | `CommittedRejected` with the failure and the amount |
 | The provider charged nothing | the ceiling is free | `Released` with the answer or the failure |
 | No evidence, or the authority fails | the ceiling is held | `HeldUnknown` with the withheld answer or the failure |
+| `DatabaseChargeAuthority` cannot read a receipt | the ceiling is held | `SettlementUnconfirmed` with the withheld answer or the failure |
 | The store fails or refuses after the call | the ceiling stays reserved | `SettlementUnconfirmed` with the withheld answer or the failure |
 
 "No usable answer" is a timeout, a provider that failed, or an answer that did not pass a gate. A model that refuses
