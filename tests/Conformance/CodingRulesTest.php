@@ -115,6 +115,15 @@ final class CodingRulesTest extends TestCase
         self::assertGreaterThan(10, \count($texts), 'The statements were found.');
     }
 
+    /** The rows of all tenants are in the same tables. */
+    #[Test]
+    public function everySqlStatementNamesTheTenant(): void
+    {
+        foreach (SourceTree::sql() as $place => $text) {
+            self::assertMatchesRegularExpression('/\sWHERE tenant_id = \?|^\s*INSERT INTO \w+\s*\(tenant_id,/', (string) $text, $place);
+        }
+    }
+
     /** Every other public method of a test class would look like a test, and nobody would run it. */
     #[Test]
     public function aTestIsMarkedAndItsNameSaysWhatHolds(): void

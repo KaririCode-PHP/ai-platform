@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Conformance;
 
+use KaririCode\AI\Platform\Tests\Support\SourceTree;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/** The specification, tests/traceability.csv and the tests that it names say the same (KC-AI-010). */
+/** The specification KC-AI-010, tests/traceability.csv, the guides and the code say the same. */
 final class TraceabilityTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../../';
@@ -42,6 +43,32 @@ final class TraceabilityTest extends TestCase
                 }
             }
         }
+    }
+
+    /** Too few rights would stop the library, and too many would let a stolen login do more than it has to. */
+    #[Test]
+    public function theGuideNamesTheRightsThatTheStatementsNeed(): void
+    {
+        $needed = [];
+        foreach (SourceTree::sql() as $place => $statement) {
+            self::assertSame(1, preg_match('/^\s*([A-Z]+)\s.*?(kc_ai_\w+)(?:\s+SET\s(.+)\sWHERE\s)?/s', (string) $statement, $parts), $place);
+            preg_match_all('/(\w+) = /', $parts[3] ?? '', $changed);
+            foreach ([] === $changed[1] ? [''] : $changed[1] as $column) {
+                $needed[] = "{$parts[1]} {$parts[2]} {$column}";
+            }
+        }
+
+        $granted = [];
+        preg_match_all('/^GRANT ([A-Z, ]+?) (?:\((.+)\) )?ON (\w+) TO \w+;$/m', self::read('docs/how-to/run-the-budget.md'), $grants, \PREG_SET_ORDER);
+        foreach ($grants as [, $rights, $columns, $table]) {
+            foreach (explode(', ', $rights) as $right) {
+                foreach (explode(', ', $columns) as $column) {
+                    $granted[] = "{$right} {$table} {$column}";
+                }
+            }
+        }
+
+        self::assertEqualsCanonicalizing(array_values(array_unique($needed)), array_values(array_unique($granted)));
     }
 
     /** @return list<array{string,string,string}> requirement, test ID and what the test shows */

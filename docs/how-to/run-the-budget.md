@@ -1,8 +1,8 @@
 # Run the budget
 
-This guide is for the work behind the calls: open and change an account, book the bills, end the calls of a process that
-died, and change the key of the billing process. [Govern the cost of a model call](govern-a-model-call.md) shows the
-call itself.
+This guide is for the work behind the calls: open and change an account, give each process its rights, book the bills,
+end the calls of a process that died, and change the key of the billing process.
+[Govern the cost of a model call](govern-a-model-call.md) shows the call itself.
 
 The examples go on from these lines. They use SQLite in memory and a clock that stands still. Your application uses its
 own database, and `static fn(): DateTimeImmutable => new DateTimeImmutable()` as the clock.
@@ -90,6 +90,29 @@ same statement: `SET blocked = 0, admission_spent = 0`.
 A row in `kc_ai_invocation_budget` limits what all attempts of one question may cost together. Your application writes
 it as well.
 
+## Give each process its rights
+
+A web application that asks a model does not have to change a limit or a price, and only the billing process has to
+write receipts. Give each of them a login of its own. These rights are enough for the library:
+
+```sql
+GRANT SELECT ON kc_ai_budget TO web;
+GRANT UPDATE (admission_spent, reserved_micros, blocked) ON kc_ai_budget TO web;
+GRANT SELECT, INSERT ON kc_ai_reservation TO web;
+GRANT UPDATE (state, actual_micros) ON kc_ai_reservation TO web;
+GRANT SELECT ON kc_ai_invocation_budget TO web;
+GRANT SELECT ON kc_ai_charge_receipt TO web;
+
+GRANT SELECT ON kc_ai_reservation TO billing;
+GRANT SELECT, INSERT ON kc_ai_charge_receipt TO billing;
+```
+
+A third login opens and changes the accounts with the statements above. PostgreSQL, MySQL and MariaDB keep to these
+rights in the same way. SQLite has none: whoever may write to the file may change everything.
+
+The library counts with the login `web`, so whoever takes that login over can still change what is spent and reserved.
+The limits, the prices and the receipts are out of reach.
+
 ## Book the bills
 
 Your billing process can find out what a call cost. It signs that with a key that nobody else has, and
@@ -130,7 +153,6 @@ of its executor. The job of the next section does it for all others.
 - The billing process has to know which record belongs to which call. `ChatCompletionsProvider` does not send the name
   of the reservation, and does not pass on the id of a response. If your provider or your gateway keeps a name that
   comes in a header, build the client for the provider yourself and add the header there.
-- Give only the billing process the right to write to `kc_ai_charge_receipt`.
 
 ## End the calls of a process that died
 
