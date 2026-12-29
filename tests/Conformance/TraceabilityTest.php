@@ -30,10 +30,11 @@ final class TraceabilityTest extends TestCase
     }
 
     #[Test]
-    public function everyProofThatTheTableNamesExists(): void
+    public function everyCriterionHasAProofThatExists(): void
     {
-        foreach (self::table() as [$requirement, , , $evidence]) {
-            foreach ('' === $evidence ? [] : explode(' ', $evidence) as $proof) {
+        foreach (self::table() as [$requirement, $test, , $evidence]) {
+            self::assertNotSame('', $evidence, "{$requirement}: {$test}");
+            foreach (explode(' ', $evidence) as $proof) {
                 $parts = explode('::', $proof);
                 self::assertFileExists(self::ROOT . $parts[0], $requirement);
                 if (isset($parts[1])) {
