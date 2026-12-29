@@ -40,7 +40,7 @@ use KaririCode\Exception\RuntimeException;
  *
  * References: KC-AI-010-R08; ADR-004.
  *
- * @api
+ * @experimental
  */
 final class InvalidProviderResponseException extends RuntimeException
 {

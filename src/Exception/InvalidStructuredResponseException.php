@@ -68,7 +68,7 @@ use KaririCode\Exception\RuntimeException;
  *
  * References: KC-AI-010-R05, R08; ADR-004.
  *
- * @api
+ * @experimental
  */
 final class InvalidStructuredResponseException extends RuntimeException
 {

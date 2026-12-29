@@ -8,13 +8,17 @@ use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 use KaririCode\Serializer\ValueObject\JsonObject;
 
 /**
- * A closed object; every field is required. Only the final P1 schema types
- * are accepted, so caller-supplied validators cannot relax the gate.
+ * An object with named fields. An answer that fits has every field and no other
+ * one.
  *
- * Preconditions: every field has a non-empty UTF-8 name and is one of the three
- * schema types. Objects are nested in at most 512 levels, like an answer.
+ * A field is one of the three schema types of this library. A class of your own is
+ * refused, so nothing can let an answer through that the schema forbids.
  *
- * Thread-safety: immutable; fields are copied individually to remove aliases.
+ * Preconditions: every field has a name that is UTF-8 text and no number. Objects
+ * are nested in at most 512 levels, like an answer.
+ *
+ * Thread-safety: immutable, so safe to share. The fields are copied one by one, so
+ * a reference to them changes nothing.
  *
  * Side effects: none.
  *
@@ -38,7 +42,7 @@ use KaririCode\Serializer\ValueObject\JsonObject;
  *
  * References: KC-AI-010-R05; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class ObjectSchema
 {
@@ -48,7 +52,7 @@ final readonly class ObjectSchema
     private int $depth;
 
     /**
-     * @param array<array-key, mixed> $fields Validated and copied at construction.
+     * @param array<array-key, mixed> $fields the schema of each field, by its name
      *
      * @throws InvalidResponseSchemaException when a field has no name or no known type, or the nesting is too deep
      */
@@ -77,7 +81,7 @@ final readonly class ObjectSchema
     }
 
     /**
-     * Minimum JSON container depth required by this closed schema.
+     * How many levels of objects an answer that fits has. A schema without another object in it has one.
      *
      * @return int<1, 512>
      */

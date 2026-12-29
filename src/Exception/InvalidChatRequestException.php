@@ -36,7 +36,7 @@ use KaririCode\Exception\ValidationException;
  *
  * References: KC-AI-010-R03.
  *
- * @api
+ * @experimental
  */
 final class InvalidChatRequestException extends ValidationException
 {

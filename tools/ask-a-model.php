@@ -90,7 +90,6 @@ $govern = static function (string $attempt, ChatCompletionsProvider $provider, s
     $model = new BoundedChatModel($provider, new ResponsePolicy(ChatCompletionsProvider::NAME, $revision, maxBytes: 4_096, maxDepth: 8), $rule);
     $key = new ReservationKey(id: 'reservation-of-' . $attempt, invocation: 'question-of-' . $attempt, attempt: $attempt);
     $reservation = new Reservation(new BudgetScope(tenant: 'acme', currency: 'USD', priceRevision: '2026-12'), $key, ceiling: 5_000);
-    assert(null !== $reservation);
 
     return (new GovernedInferenceExecutor($model, $store, $authority))->execute('acme', $reservation, $invoice);
 };

@@ -62,7 +62,7 @@ final readonly class GovernedResult
         return new self(status: SettlementStatus::NotDispatched, decision: $decision);
     }
 
-    /** What the account holds after the call decides whether the answer comes out. */
+    /** @internal What the account holds after the call decides whether the answer comes out. */
     public static function accounted(BudgetEntry $entry, ?WithheldAnswer $withheld, ?\Throwable $failure = null): self
     {
         $answer = $withheld?->confirmedBy($entry);

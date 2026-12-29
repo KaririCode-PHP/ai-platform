@@ -31,11 +31,46 @@ use KaririCode\Database\Enum\ParameterType;
  *
  * Thread-safety: safe between processes. One connection serves one process.
  *
- * Side effects: one short transaction for each method.
+ * Side effects: one short transaction for each method that writes.
+ *
+ * Example:
+ *
+ * ```php
+ * use Composer\InstalledVersions;
+ * use KaririCode\AI\Platform\Enum\BudgetDecision;
+ * use KaririCode\AI\Platform\Enum\ChatCapability;
+ * use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
+ * use KaririCode\AI\Platform\ValueObject\BudgetScope;
+ * use KaririCode\AI\Platform\ValueObject\ChatRequest;
+ * use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\RequestDigest;
+ * use KaririCode\AI\Platform\ValueObject\Reservation;
+ * use KaririCode\AI\Platform\ValueObject\ReservationKey;
+ * use KaririCode\Database\Core\Connection\ConnectionFactory;
+ * use KaririCode\Database\ValueObject\ConnectionParams;
+ *
+ * $db = (new ConnectionFactory())->createConnection(new ConnectionParams(driver: 'pdo_sqlite'));
+ * $tables = InstalledVersions::getInstallPath('kariricode/ai-platform') . '/resources/database/budget.sql';
+ * $db->executeStatement((string) file_get_contents($tables));
+ * $db->executeStatement("INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros)
+ *     VALUES ('acme', 'USD', '2026-12', 1000000)");
+ *
+ * $store = new DatabaseBudgetStore($db, static fn() => new DateTimeImmutable('2026-12-29 10:00 UTC'));
+ * $reservation = new Reservation(new BudgetScope('acme', 'USD', '2026-12'),
+ *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
+ * $question = RequestDigest::of(new ChatRequest('Is invoice 42 paid?',
+ *     ChatCapability::StructuredResponse, new ObjectSchema([])));
+ *
+ * assert($store->reserve('acme', $reservation, $question) === BudgetDecision::Apply);
+ *
+ * // This process dies during the call. Another one looks for what is still open.
+ * $open = $store->unresolved('acme', new DateTimeImmutable('2026-12-29 10:05 UTC'), limit: 100);
+ * assert(count($open) === 1 && $open[0]->key->id === 'question-7-attempt-1');
+ * ```
  *
  * References: KC-AI-010-R06, R09, R10; ADR-005, ADR-006.
  *
- * @internal
+ * @experimental
  */
 final readonly class DatabaseBudgetStore implements BudgetStore
 {

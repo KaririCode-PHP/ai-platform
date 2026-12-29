@@ -46,7 +46,7 @@ use KaririCode\AI\Platform\Enum\ProviderOutcome;
  *
  * References: KC-AI-010-R07, R08, R12; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class ProviderResponse
 {

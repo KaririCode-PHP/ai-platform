@@ -7,14 +7,20 @@ namespace KaririCode\AI\Platform\Contract;
 use KaririCode\AI\Platform\ValueObject\StructuredValue;
 
 /**
- * Trusted host-supplied, side-effect-free predicate over schema-valid data.
- * It is never supplied by or delegated to the model. No authority is granted.
+ * Your own check of what an answer means, after its form is right.
+ *
+ * A schema cannot know that nobody ships more than was ordered, or that the number
+ * in the answer is the one of the invoice that you asked about. Your application
+ * writes the rule, and no part of it comes from a model.
+ *
+ * A yes makes the answer usable. It allows nothing: whether somebody may do what
+ * an answer proposes is a question for your authorization.
  *
  * Preconditions: the value already fits the schema of the request.
  *
  * Thread-safety: left to the implementation.
  *
- * Side effects: none: the predicate must not change anything.
+ * Side effects: none. The rule looks at the answer and changes nothing.
  *
  * Example:
  *
@@ -36,7 +42,7 @@ use KaririCode\AI\Platform\ValueObject\StructuredValue;
  *
  * References: KC-AI-010-R08; ADR-004.
  *
- * @api
+ * @experimental
  */
 interface SemanticRule
 {

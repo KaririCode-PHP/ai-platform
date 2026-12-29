@@ -64,7 +64,7 @@ use KaririCode\AI\Platform\ValueObject\ProviderResponse;
  *
  * References: KC-AI-010-R02, R07; ADR-004, ADR-008.
  *
- * @api
+ * @experimental
  */
 interface ChatProvider
 {

@@ -87,7 +87,7 @@ use KaririCode\Database\Exception\QueryException;
  *
  * References: KC-AI-010-R09; ADR-006.
  *
- * @internal
+ * @experimental
  */
 final readonly class DatabaseChargeAuthority implements ChargeAuthority
 {

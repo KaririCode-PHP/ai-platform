@@ -8,12 +8,15 @@ use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
 use KaririCode\Serializer\ValueObject\JsonObject;
 
 /**
- * A closed, immutable data tree. Copies member values to prevent caller
- * references or a mutable arbitrary object from escaping into the result.
- * Contains data, not authority or a tool invocation.
+ * The checked answer of a model: a tree of read-only values.
  *
- * Preconditions: every member is an object, a string or an integer, under
- * string names.
+ * $fields has a text, an integer or another StructuredValue under each name. It is
+ * a copy, so nobody who has the decoded answer can change it.
+ *
+ * It is data. It gives nobody a right, names no tenant, and calls no tool.
+ *
+ * Preconditions: every member is an object, a text or an integer, under a name
+ * that is no number.
  *
  * Thread-safety: immutable, so safe to share.
  *
@@ -35,7 +38,7 @@ use KaririCode\Serializer\ValueObject\JsonObject;
  *
  * References: KC-AI-010-R03, R05; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class StructuredValue
 {
@@ -43,7 +46,7 @@ final readonly class StructuredValue
     private function __construct(public array $fields) {}
 
     /**
-     * @internal Produced by the strict schema gate.
+     * Copies a decoded object. BoundedChatModel does it after the schema has accepted the answer.
      *
      * @throws InvalidStructuredResponseException when a member is no object, text or integer, or the nesting is too deep
      */

@@ -11,8 +11,8 @@ use KaririCode\Serializer\Exception\MalformedPayloadException;
 use KaririCode\Serializer\ValueObject\JsonObject;
 
 /**
- * Gate three only: strict input and the closed schema. Transport, terminal
- * status and semantics belong to the surrounding admission pipeline.
+ * The third gate of an answer: strict JSON that fits the schema. The other gates
+ * belong to BoundedChatModel.
  *
  * @internal
  */

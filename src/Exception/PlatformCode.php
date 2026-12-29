@@ -8,7 +8,12 @@ use KaririCode\Exception\CodeBlock;
 use KaririCode\Exception\ErrorCode;
 
 /**
- * Stable reserved AI Platform exception codes (ADR-003).
+ * The codes of the exceptions of this library. A message begins with one, for
+ * example "[AIP_5702]".
+ *
+ * Each exception class has one code. A number keeps its meaning in every version.
+ * The library has the numbers from 5700 to 5799 for itself, so it does not share
+ * one with another KaririCode package.
  *
  * Preconditions: none.
  *
@@ -27,13 +32,14 @@ use KaririCode\Exception\ErrorCode;
  *     new StringSchema(minLength: 10, maxLength: 1);
  * } catch (InvalidResponseSchemaException $refused) {
  *     assert($refused->errorCode === PlatformCode::InvalidResponseSchema);
+ *     assert(str_starts_with($refused->getMessage(), '[AIP_5701] '));
  * }
- * assert(isset($refused) && PlatformCode::prefix() === 'AIP');
+ * assert(isset($refused));
  * ```
  *
- * References: ADR-003.
+ * References: ADR-003, ADR-009.
  *
- * @api
+ * @experimental
  */
 enum PlatformCode: int implements ErrorCode
 {

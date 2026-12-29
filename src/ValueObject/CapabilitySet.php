@@ -7,7 +7,7 @@ namespace KaririCode\AI\Platform\ValueObject;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 
 /**
- * Immutable provider capability set (KC-AI-010-R02).
+ * What a provider can do. BoundedChatModel asks for it before it sends anything.
  *
  * Preconditions: none.
  *
@@ -29,7 +29,7 @@ use KaririCode\AI\Platform\Enum\ChatCapability;
  *
  * References: KC-AI-010-R02.
  *
- * @api
+ * @experimental
  */
 final readonly class CapabilitySet
 {

@@ -8,10 +8,14 @@ use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\ChatResult;
 
 /**
- * Synchronous structured chat port (KC-AI-010-R01, P1 only).
+ * Answers one question with a checked value. GovernedInferenceExecutor reaches a
+ * model through it.
  *
- * Preconditions: the request asks for a capability that the model may refuse as
- * unsupported.
+ * BoundedChatModel is the one of this library. Your application writes its own for
+ * a test, or to put something in front of a model, for example a cache. Whoever
+ * writes one vouches for the checks: a value that it returns counts as checked.
+ *
+ * Preconditions: none.
  *
  * Thread-safety: left to the implementation.
  *
@@ -29,6 +33,7 @@ use KaririCode\AI\Platform\ValueObject\ChatResult;
  * use KaririCode\AI\Platform\ValueObject\StructuredValue;
  * use KaririCode\Serializer\ValueObject\JsonObject;
  *
+ * // a model for the tests of your application
  * $model = new class implements ChatModel {
  *     public function chat(ChatRequest $request): ChatResult
  *     {
@@ -44,7 +49,7 @@ use KaririCode\AI\Platform\ValueObject\ChatResult;
  *
  * References: KC-AI-010-R01; ADR-004.
  *
- * @api
+ * @experimental
  */
 interface ChatModel
 {

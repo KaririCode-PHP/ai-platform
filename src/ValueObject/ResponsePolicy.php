@@ -45,7 +45,7 @@ use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
  *
  * References: KC-AI-010-R08; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class ResponsePolicy
 {

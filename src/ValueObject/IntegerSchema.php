@@ -7,8 +7,10 @@ namespace KaririCode\AI\Platform\ValueObject;
 use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 
 /**
- * Native integer only. Decimal or exponent tokens decoded as floats never
- * satisfy this schema, even when a JSON Schema oracle treats them as integral.
+ * A whole number between two limits. Both limits are allowed.
+ *
+ * Only a number without a point and without an exponent is one. `3.0` and `"3"` are
+ * refused, although JSON Schema takes the first for an integer.
  *
  * Preconditions: minimum <= maximum.
  *
@@ -29,7 +31,7 @@ use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
  *
  * References: KC-AI-010-R05; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class IntegerSchema
 {

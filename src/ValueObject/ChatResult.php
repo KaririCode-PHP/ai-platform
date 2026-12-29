@@ -38,7 +38,7 @@ use KaririCode\AI\Platform\Enum\ChatStatus;
  *
  * References: KC-AI-010-R03, R05, R12; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class ChatResult
 {
@@ -49,7 +49,7 @@ final readonly class ChatResult
         public ?int $outputTokens = null,
     ) {}
 
-    /** @internal Called after all four gates. */
+    /** Only for an answer that has passed every check. Whoever writes a ChatModel vouches for that. */
     public static function completed(StructuredValue $value, ?int $inputTokens = null, ?int $outputTokens = null): self
     {
         return new self(status: ChatStatus::Succeeded, value: $value, inputTokens: $inputTokens, outputTokens: $outputTokens);

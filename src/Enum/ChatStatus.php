@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\AI\Platform\Enum;
 
 /**
- * Expected outcomes, distinct from dependency faults.
+ * How a question to a model ended. All four are expected, so they are results and
+ * no exceptions. Only a success has a value.
  *
  * Preconditions: none.
  *
@@ -27,12 +28,19 @@ namespace KaririCode\AI\Platform\Enum;
  *
  * References: KC-AI-010-R08; ADR-004.
  *
- * @api
+ * @experimental
  */
 enum ChatStatus: string
 {
+    /** There is a value, and it passed every check. */
     case Succeeded = 'succeeded';
+
+    /** The provider cannot do what the request needs. Nothing was sent. */
     case UnsupportedCapability = 'unsupported_capability';
+
+    /** The model or a filter of its provider refused to answer. */
     case Refused = 'refused';
+
+    /** The answer reached the limit of the output before it was complete. */
     case Incomplete = 'incomplete';
 }

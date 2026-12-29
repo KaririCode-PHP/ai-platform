@@ -46,7 +46,7 @@ use KaririCode\AI\Platform\Exception\InvalidChatRequestException;
  *
  * References: KC-AI-010-R02, R03; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class ChatRequest
 {

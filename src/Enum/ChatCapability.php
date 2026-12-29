@@ -28,7 +28,7 @@ namespace KaririCode\AI\Platform\Enum;
  *
  * References: KC-AI-010-R02; ADR-004, ADR-007.
  *
- * @api
+ * @experimental
  */
 enum ChatCapability: string
 {

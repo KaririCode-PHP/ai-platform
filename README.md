@@ -257,8 +257,12 @@ The requirements of the library are in [KC-AI-010](docs/spec/KC-AI-010.md), and
 
 ## Compatibility
 
-Everything public is experimental: a minor version may change it, and the changelog says so. Types marked
-`@internal` may change at any time. PHP 8.4 and 8.5 are tested.
+Every public type is experimental in 0.1: a minor version may change it, and the changelog says how to upgrade.
+`composer require` writes `^0.1.0`, which does not take 0.2.0 by itself. A type or a member marked `@internal` can change
+in any version. The numbers of the error codes keep their meaning. The texts of exceptions and the speed are no part of
+the promise. [ADR-009](docs/adr/ADR-009-no-stable-type-yet.md) says what has to settle before a type becomes stable.
+
+PHP 8.4 and 8.5 are tested, and PostgreSQL, MySQL, MariaDB and SQLite.
 
 ## Development
 
@@ -287,6 +291,7 @@ python3 tools/verify-p1-fixtures.py
 - [ADR-006](docs/adr/ADR-006-governed-inference-execution.md): the governed call and its evidence.
 - [ADR-007](docs/adr/ADR-007-scope-of-the-first-release.md): what 0.1.0 leaves out.
 - [ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md): the request to a model, and everything that can come back.
+- [ADR-009](docs/adr/ADR-009-no-stable-type-yet.md): what a version promises.
 - [How the budget counts](docs/explanation/accounting.md): the states of a reservation and the sums behind a refusal.
 - [Invariants](docs/architecture/INVARIANTS.md) and [portfolio](docs/architecture/PORTFOLIO.md) of the four AI
   libraries.

@@ -84,7 +84,7 @@ use KaririCode\AI\Platform\ValueObject\StructuredValue;
  *
  * References: KC-AI-010-R01, R05, R08; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class BoundedChatModel implements ChatModel
 {

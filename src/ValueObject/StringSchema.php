@@ -7,9 +7,12 @@ namespace KaririCode\AI\Platform\ValueObject;
 use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 
 /**
- * Required string field with inclusive Unicode code-point bounds.
+ * A text with a shortest and a longest length. Both limits are allowed.
  *
- * Preconditions: 0 <= minLength <= maxLength, in code points.
+ * A length counts code points of Unicode. A letter with an accent is one of them,
+ * or two when the accent is written on its own.
+ *
+ * Preconditions: 0 <= minLength <= maxLength.
  *
  * Thread-safety: immutable, so safe to share.
  *
@@ -28,7 +31,7 @@ use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
  *
  * References: KC-AI-010-R05; ADR-004.
  *
- * @api
+ * @experimental
  */
 final readonly class StringSchema
 {

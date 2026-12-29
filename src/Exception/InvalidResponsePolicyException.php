@@ -33,7 +33,7 @@ use KaririCode\Exception\ConfigurationException;
  *
  * References: KC-AI-010-R08; ADR-004.
  *
- * @api
+ * @experimental
  */
 final class InvalidResponsePolicyException extends ConfigurationException
 {
