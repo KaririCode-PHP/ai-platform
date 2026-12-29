@@ -179,6 +179,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $this->store->hold('acme', $r);
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
 
+        // The table refuses some of these values. Whoever changes a row can change the table as well.
+        $this->db->executeStatement('PRAGMA ignore_check_constraints = ON');
         $this->db->executeStatement('UPDATE kc_ai_charge_receipt SET ' . $change);
 
         self::assertNull($this->authority->confirmed($r));
@@ -190,26 +192,16 @@ final class DatabaseChargeAuthorityTest extends TestCase
     public static function changesOfARow(): iterable
     {
         yield 'another amount' => ['amount_micros = 21'];
+        yield 'an amount below zero' => ['amount_micros = -1'];
+        yield 'a charge without an amount' => ['amount_micros = NULL'];
         yield 'no charge at all' => ["outcome = 'released', amount_micros = NULL"];
+        yield 'nothing charged, with an amount' => ["outcome = 'released'"];
+        yield 'an outcome that nobody knows' => ["outcome = 'waived'"];
         yield 'another reference' => ["receipt_id = 'receipt-43'"];
+        yield 'a reference that no receipt has' => [sprintf("receipt_id = 'receipt 42', receipt_key = '%s'", hash('sha256', 'receipt 42'))];
         // This column keeps a reference from being used twice, and the signature does not cover it.
         yield 'another key for the same reference' => ["receipt_key = 'another'"];
         yield 'no signature' => ["signature_hex = 'not-hex'"];
-    }
-
-    #[Test]
-    #[Group('fail-closed')]
-    public function anOutcomeThatNobodyKnowsConfirmsNothing(): void
-    {
-        $r = self::reservation();
-        $receipt = self::receipt($r, 20);
-        $this->reserve($r);
-        self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
-
-        $this->db->executeStatement('PRAGMA ignore_check_constraints = ON');
-        $this->db->executeStatement("UPDATE kc_ai_charge_receipt SET outcome = 'waived'");
-
-        self::assertNull($this->authority->confirmed($r));
     }
 
     #[Test]
