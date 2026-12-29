@@ -1,12 +1,13 @@
 {
     "name": "kariricode/ai-platform",
-    "description": "Provider-neutral model inference and accounting for KaririCode (pre-release).",
+    "description": "Typed answers from a language model, checked before you use them, with a cost limit for each tenant.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://kariricode.org/",
     "support": {
         "issues": "https://github.com/KaririCode-PHP/ai-platform/issues",
-        "source": "https://github.com/KaririCode-PHP/ai-platform"
+        "source": "https://github.com/KaririCode-PHP/ai-platform",
+        "security": "https://github.com/KaririCode-PHP/ai-platform/security/policy"
     },
     "require": {
         "php": "^8.4",
@@ -61,7 +62,8 @@
             "@composer audit --locked",
             "@composer audit --locked --working-dir=.kcode",
             "kcode secret:scan --self-test",
-            "kcode secret:scan"
+            "kcode secret:scan",
+            "kcode test --group=fail-closed"
         ],
         "sbom": "kcode sbom sbom.cdx.json",
         "check": [
@@ -70,12 +72,27 @@
             "@psalm",
             "@complexity",
             "@perf-audit",
-            "@perf-cachegrind",
             "@test",
             "@mutation",
             "@docs-check"
         ]
     },
+    "authors": [
+        {
+            "name": "Walmir Silva",
+            "email": "walmir.silva@kariricode.org",
+            "homepage": "https://kariricode.org",
+            "role": "Lead Architect"
+        }
+    ],
+    "keywords": [
+        "kariricode",
+        "ai",
+        "llm",
+        "structured-output",
+        "chat-completions",
+        "budget"
+    ],
     "autoload": {
         "psr-4": {
             "KaririCode\\AI\\Platform\\": "src/"
