@@ -53,6 +53,17 @@ final class ApiSurfaceTest extends TestCase
         }
     }
 
+    /** Specification §17.2: a type that fits nowhere in the list of what the library can do shows that something is missing there. */
+    #[Test]
+    public function theReadmeNamesEveryPublicType(): void
+    {
+        $readme = SourceTree::read('README.md');
+
+        foreach (self::publicTypes() as $name => $type) {
+            self::assertStringContainsString("`{$type->getShortName()}`", $readme, $name);
+        }
+    }
+
     #[Test]
     public function onlyTheMembersThatReleaseAnAnswerAreInternal(): void
     {

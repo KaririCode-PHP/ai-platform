@@ -78,6 +78,20 @@ final class ExceptionShapeTest extends TestCase
     }
 
     #[Test]
+    public function theReadmeSaysWhatEachCodeMeans(): void
+    {
+        $readme = SourceTree::read('README.md');
+
+        foreach (self::failures() as $type) {
+            $code = self::build(self::namedConstructors($type)[0])->getCode();
+            $parent = $type->getParentClass();
+            self::assertNotFalse($parent);
+            $family = substr($parent->getShortName(), 0, -\strlen('Exception'));
+            self::assertStringContainsString("\n| `AIP_{$code}` | `{$type->getShortName()}` | {$family} | ", $readme);
+        }
+    }
+
+    #[Test]
     public function theCodesAreInTheBlockThatTheRegistryGivesThisPackage(): void
     {
         $table = new ErrorCodeTable(PlatformCode::class);
