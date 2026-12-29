@@ -7,6 +7,7 @@ namespace KaririCode\AI\Platform\Contract;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
+use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\RequestDigest;
 use KaririCode\AI\Platform\ValueObject\Reservation;
@@ -110,6 +111,7 @@ interface BudgetStore
      *
      * @throws BudgetStorageException the store cannot say whether the ceiling is reserved; do not call the model
      * @throws CorruptRecordException a stored row cannot be right, and a person has to look at it
+     * @throws OpenTransactionException the connection of the store has an open transaction, and nothing is changed
      */
     public function reserve(string $authenticatedTenant, Reservation $reservation, RequestDigest $request): BudgetDecision;
 
@@ -121,6 +123,7 @@ interface BudgetStore
      *
      * @throws BudgetStorageException the ceiling stays set aside in any case
      * @throws CorruptRecordException a stored row cannot be right, and a person has to look at it
+     * @throws OpenTransactionException the connection of the store has an open transaction, and nothing is changed
      */
     public function hold(string $authenticatedTenant, Reservation $reservation): BudgetDecision;
 
@@ -130,9 +133,9 @@ interface BudgetStore
      * Returns the entry that the account now has. It is final when the cost is
      * confirmed, by this call or by an earlier one of any process. It is still
      * open when the authority confirms nothing. Denied means that the store
-     * refused: another tenant, an unknown reservation, an open transaction, or a
-     * release while the call may still run. Conflict means that the evidence
-     * contradicts what is booked, and a person has to look at it.
+     * refused: another tenant, an unknown reservation, or a release while the
+     * call may still run. Conflict means that the evidence contradicts what is
+     * booked, and a person has to look at it.
      *
      * An exception of the authority passes through, and nothing is changed.
      *
@@ -140,6 +143,7 @@ interface BudgetStore
      *
      * @throws BudgetStorageException the store cannot say whether the charge is booked; ask again
      * @throws CorruptRecordException a stored row cannot be right, and a person has to look at it
+     * @throws OpenTransactionException the connection of the store has an open transaction, and nothing is changed
      */
     public function settle(string $authenticatedTenant, Reservation $reservation, ChargeAuthority $authority): BudgetEntry|BudgetDecision;
 }

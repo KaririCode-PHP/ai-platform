@@ -9,6 +9,7 @@ use KaririCode\AI\Platform\Core\ChargeReceiptJson;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\ChargeReceipt;
 use KaririCode\AI\Platform\ValueObject\Reservation;
@@ -34,8 +35,9 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
     /** Persist independently so a crash before settlement leaves recoverable evidence. */
     public function record(string $authenticatedTenant, ChargeReceipt $receipt, string $signature): BudgetDecision
     {
+        $this->requireNoTransaction();
         $reservation = $receipt->entry->reservation;
-        if ($authenticatedTenant !== $reservation->scope->tenant || $this->writer->isTransactionActive() || !$this->authentic($receipt, $signature)) {
+        if ($authenticatedTenant !== $reservation->scope->tenant || !$this->authentic($receipt, $signature)) {
             return BudgetDecision::Denied;
         }
 
@@ -82,7 +84,16 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
     #[\Override]
     public function confirmed(Reservation $reservation): ?BudgetEntry
     {
-        return $this->writer->isTransactionActive() ? null : $this->read($reservation)?->entry;
+        $this->requireNoTransaction();
+
+        return $this->read($reservation)?->entry;
+    }
+
+    private function requireNoTransaction(): void
+    {
+        if ($this->writer->isTransactionActive()) {
+            throw OpenTransactionException::aroundAReceipt();
+        }
     }
 
     private function read(Reservation $reservation): ?ChargeReceipt

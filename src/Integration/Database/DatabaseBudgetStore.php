@@ -11,6 +11,7 @@ use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
+use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\RequestDigest;
 use KaririCode\AI\Platform\ValueObject\Reservation;
@@ -79,7 +80,11 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     /** An open transaction of the caller could undo what the caller believes to be stored. */
     private function serves(string $authenticatedTenant, Reservation $reservation): bool
     {
-        return $authenticatedTenant === $reservation->scope->tenant && !$this->connection->isTransactionActive();
+        if ($this->connection->isTransactionActive()) {
+            throw OpenTransactionException::aroundABudgetStep();
+        }
+
+        return $authenticatedTenant === $reservation->scope->tenant;
     }
 
     private function book(string $tenant, BudgetEntry $next): BudgetDecision

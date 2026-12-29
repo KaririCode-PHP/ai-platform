@@ -10,6 +10,7 @@ use KaririCode\AI\Platform\Contract\ChatModel;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
+use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\GovernedResult;
@@ -108,6 +109,7 @@ final readonly class GovernedInferenceExecutor
      *
      * @throws BudgetStorageException the reservation could not be confirmed, and nothing was sent
      * @throws CorruptRecordException a row of the account cannot be right, and nothing was sent
+     * @throws OpenTransactionException the connection of the store has an open transaction, and nothing was sent
      */
     public function execute(string $authenticatedTenant, Reservation $reservation, #[\SensitiveParameter] ChatRequest $request): GovernedResult
     {

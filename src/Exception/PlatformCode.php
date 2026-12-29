@@ -45,6 +45,7 @@ enum PlatformCode: int implements ErrorCode
     case BudgetStorage = 5705;
     case InvalidChatRequest = 5706;
     case CorruptRecord = 5707;
+    case OpenTransaction = 5708;
 
     #[\Override]
     public static function prefix(): string

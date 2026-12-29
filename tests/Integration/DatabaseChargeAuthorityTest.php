@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Core\ChargeReceiptJson;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
@@ -246,6 +247,32 @@ final class DatabaseChargeAuthorityTest extends TestCase
                 self::assertInstanceOf(DatabaseException::class, $failure->getPrevious());
             }
         }
+    }
+
+    /** What the open transaction has written could still be undone, and what it reads can be old. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aReceiptIsNeitherStoredNorReadInsideATransaction(): void
+    {
+        $r = self::reservation();
+        $receipt = self::receipt($r, 20);
+        $signature = $this->sign($receipt);
+        $this->reserve($r);
+        $this->db->beginTransaction();
+
+        foreach ([
+            'record' => fn(): mixed => $this->authority->record('acme', $receipt, $signature),
+            'confirmed' => fn(): mixed => $this->authority->confirmed($r),
+        ] as $name => $step) {
+            try {
+                $step();
+                self::fail("{$name}() has worked inside a transaction of its caller.");
+            } catch (OpenTransactionException $refused) {
+                self::assertSame('[AIP_5708] The charge authority was called while its connection has an open transaction.', $refused->getMessage());
+            }
+        }
+        $this->db->rollBack();
+        self::assertNull($this->authority->confirmed($r));
     }
 
     /** The name of the source is part of the signed text, so it has one plain form. */

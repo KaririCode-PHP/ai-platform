@@ -140,6 +140,10 @@ charged. The library does not decide that alone, since it cannot know which of i
 The message of that exception is always the same. What the database said is in `getPrevious()`. Write it to your log,
 because it can name a tenant or a reservation, and give a client neither of them.
 
+`execute()` throws `OpenTransactionException` when the connection of the store is inside a transaction of your
+application, because a rollback would undo the reservation of a call that was made. End the transaction first, or give
+the store a connection of its own.
+
 `execute()` throws `CorruptRecordException` when a row of the budget cannot be right, for example after somebody
 changed it by hand. Calling again does not help. Look at the rows of this tenant.
 

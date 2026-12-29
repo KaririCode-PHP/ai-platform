@@ -37,6 +37,7 @@ could also book "no charge", and a real bill that came later found the reservati
 | The store refuses the reservation, or has it already | unchanged | `NotDispatched` with the decision of the store. No call |
 | The store fails at the reservation | perhaps reserved | nothing: it throws `BudgetStorageException`. No call |
 | A stored row cannot be right | unchanged | nothing: it throws `CorruptRecordException`. No call |
+| The connection of the store is inside a transaction | unchanged | nothing: it throws `OpenTransactionException`. No call |
 | An answer, and a confirmed charge | the charge is booked | `Committed` with the answer and the amount |
 | No usable answer, and a confirmed charge | the charge is booked | `CommittedRejected` with the failure and the amount |
 | The provider charged nothing | the ceiling is free | `Released` with the answer or the failure |

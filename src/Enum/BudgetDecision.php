@@ -39,6 +39,6 @@ enum BudgetDecision
     /** It contradicts what the store holds, or another attempt of the invocation is still open. */
     case Conflict;
 
-    /** The account has no room or is blocked, or the tenant or the moment is wrong. */
+    /** The account has no room or is blocked, the tenant is another one, or a release came before the call was over. */
     case Denied;
 }

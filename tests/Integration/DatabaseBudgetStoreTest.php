@@ -9,6 +9,7 @@ use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
+use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
 use KaririCode\AI\Platform\Tests\Double\FixedChargeAuthority;
@@ -79,9 +80,18 @@ final class DatabaseBudgetStoreTest extends TestCase
         $authority = new FixedChargeAuthority(null, new \LogicException('The authority must not be asked.'));
         $this->db->beginTransaction();
 
-        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $r));
-        self::assertSame(BudgetDecision::Denied, $this->store->hold('acme', $r));
-        self::assertSame(BudgetDecision::Denied, $this->store->settle('acme', $r, $authority));
+        foreach ([
+            'reserve' => fn(): mixed => $this->reserve('acme', $r),
+            'hold' => fn(): mixed => $this->store->hold('acme', $r),
+            'settle' => fn(): mixed => $this->store->settle('acme', $r, $authority),
+        ] as $name => $step) {
+            try {
+                $step();
+                self::fail("{$name}() has worked inside a transaction that its caller can still undo.");
+            } catch (OpenTransactionException $refused) {
+                self::assertSame('[AIP_5708] The budget store was called while its connection has an open transaction.', $refused->getMessage());
+            }
+        }
         self::assertTrue($this->db->isTransactionActive());
 
         $this->db->rollBack();
