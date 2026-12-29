@@ -23,6 +23,7 @@ use KaririCode\AI\Platform\ValueObject\ReservationKey;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Cache\CachedResult;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
+use KaririCode\Database\Exception\ConnectionException;
 use KaririCode\Database\Exception\DatabaseException;
 use KaririCode\Database\ValueObject\ConnectionParams;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -260,11 +261,12 @@ final class DatabaseChargeAuthorityTest extends TestCase
 
         foreach ([
             'record' => fn(): mixed => $this->authority->record('acme', $receipt, $signature),
+            'record for another tenant' => fn(): mixed => $this->authority->record('globex', $receipt, $signature),
             'confirmed' => fn(): mixed => $this->authority->confirmed($r),
         ] as $name => $step) {
             try {
                 $step();
-                self::fail("{$name}() has worked inside a transaction of its caller.");
+                self::fail("The step '{$name}' has worked inside a transaction of its caller.");
             } catch (OpenTransactionException $refused) {
                 self::assertSame('[AIP_5708] The charge authority was called while its connection has an open transaction.', $refused->getMessage());
             }
@@ -283,6 +285,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $this->reserve($r);
         $session = self::createStub(Connection::class);
         $session->method('nativeConnection')->willReturn($this->db->nativeConnection());
+        $session->method('ping')->willReturn(true);
         $session->method('executeStatement')->willReturnCallback($this->db->executeStatement(...));
         $session->method('executeQuery')->willReturnCallback(function (string $sql, array $params): CachedResult {
             $rows = $this->db->executeQuery($sql, $params)->fetchAllAssociative();
@@ -298,6 +301,22 @@ final class DatabaseChargeAuthorityTest extends TestCase
             $this->db->executeStatement('ROLLBACK');
             self::assertNull($this->authority->confirmed($r));
         }
+    }
+
+    /** PDO calls a PostgreSQL session that was lost a transaction too. Nobody can end that one, so it is a failure of the database. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function aLostSessionIsAFailureAndNoOpenTransaction(): void
+    {
+        $this->db->executeStatement('BEGIN');
+        $lost = self::createStub(Connection::class);
+        $lost->method('nativeConnection')->willReturn($this->db->nativeConnection());
+        $lost->method('ping')->willReturn(false);
+        $lost->method('executeQuery')->willThrowException(ConnectionException::connectionLost());
+        $receipt = self::receipt(self::reservation(), 20);
+
+        $this->expectExceptionObject(BudgetStorageException::unreadable(ConnectionException::connectionLost()));
+        $this->authority(connection: $lost)->record('acme', $receipt, $this->sign($receipt));
     }
 
     private static function begin(Connection $session, string $by): void
