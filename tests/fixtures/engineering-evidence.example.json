@@ -1,9 +1,0 @@
-{
-  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "requirement": "KC-AI-014-R01",
-  "artifact_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "tool_version": "example",
-  "scope": "example",
-  "status": "NOT_RUN",
-  "verifier": "synthetic-example"
-}

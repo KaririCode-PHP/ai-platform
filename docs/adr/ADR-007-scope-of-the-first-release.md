@@ -33,9 +33,10 @@ Most remote services and most servers for local models (llama.cpp, Ollama, vLLM)
    | Text stream of the Chat Completions format | [`src/Integration/ChatCompletions/TextStream.php`][stream-openai] |
    | Text stream of the Anthropic Messages format | [`src/Integration/AnthropicMessages/`][stream-anthropic] |
    | Buffers for tool arguments, stream budget, usage at the end of a stream | [`src/Streaming/`][streaming] |
-   | Loopback proof over Service Client | [`tools/p4/`][loopback] and [its record][loopback-record] |
+   | Loopback proof over Service Client | [its scripts][loopback] and [its record][loopback-record] |
    | Arithmetic of the budget, written a second time in Python | [`tools/check-budget-ledger.py`][ledger] |
-   | Conformance blueprint and the records of each phase | [`docs/how-to/conformance-blueprint.md`][blueprint], [`docs/quality/`][records] |
+   | Drafts of JSON records for budgets, usage and engineering evidence | [`schemas/`][schemas], [`tools/validate-schemas.py`][schema-check] |
+   | Conformance blueprint, and the quality records of that time | [`docs/how-to/conformance-blueprint.md`][blueprint], [`docs/quality/`][records] |
 
 ## Consequences
 
@@ -71,5 +72,7 @@ Most remote services and most servers for local models (llama.cpp, Ollama, vLLM)
 [loopback]: https://github.com/KaririCode-PHP/ai-platform/tree/a228d911f50c4d32d601aa338b13582185539b58/tools/p4
 [loopback-record]: https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/quality/P4-POST-COMPATIBILITY.md
 [ledger]: https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/tools/check-budget-ledger.py
+[schemas]: https://github.com/KaririCode-PHP/ai-platform/tree/a228d911f50c4d32d601aa338b13582185539b58/schemas
+[schema-check]: https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/tools/validate-schemas.py
 [blueprint]: https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/how-to/conformance-blueprint.md
 [records]: https://github.com/KaririCode-PHP/ai-platform/tree/a228d911f50c4d32d601aa338b13582185539b58/docs/quality

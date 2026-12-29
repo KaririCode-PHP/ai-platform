@@ -50,9 +50,3 @@ A provider reports how many tokens a call used. A `ChatResult` passes that on in
 It is information, and nothing is settled with it, for three reasons: a price can depend on more than the count, a
 report can be missing when an answer is cut off, and the report comes from the same side that sends the bill. A cost
 that somebody computed from tokens is an estimate. If no count was reported, it is null. It is not zero.
-
-## Records for other systems
-
-[`schemas/budget.json`](../../schemas/budget.json) and [`schemas/usage.json`](../../schemas/usage.json) are drafts of
-JSON records for a system that wants to exchange budgets and usage. The library does not read or write them, and they
-are not the tables of [`resources/database/`](../../resources/database).
