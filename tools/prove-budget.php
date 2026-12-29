@@ -17,6 +17,7 @@ declare(strict_types=1);
  */
 
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Core\ChargeReceiptJson;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
@@ -268,7 +269,7 @@ function proveSignedCharge(string $dsn): void
     $pair = sodium_crypto_sign_keypair();
     $authority = static fn(): DatabaseChargeAuthority => new DatabaseChargeAuthority(writer: writer($dsn), source: 'fixture', publicKey: sodium_crypto_sign_publickey($pair));
     $receipt = ChargeReceipt::forEntry(BudgetEntry::commit($r, 17), 'synthetic-42');
-    $signature = sodium_crypto_sign_detached($receipt->message('fixture'), sodium_crypto_sign_secretkey($pair));
+    $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'fixture'), sodium_crypto_sign_secretkey($pair));
 
     // The process that called the model has died, so the row is still reserved.
     verifyAnswer('Apply', reserve($dsn, $r), 'reserve before the receipt');

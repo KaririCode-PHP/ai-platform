@@ -51,7 +51,7 @@ or stops early has answered, and that answer waits for its cost like any other.
 needs `resources/database/charge-receipts.sql`, installed after `budget.sql`, and ext-sodium.
 
 - The billing process finds the provider's record of one attempt, checks that it belongs to the reservation, and
-  signs the bytes of `ChargeReceipt::message()` with Ed25519.
+  signs the text that `ChargeReceiptJson::write()` gives with Ed25519.
 - The signing key stays in that process. The application configures the public key and the name of the source. No
   request and no answer chooses them.
 - The signed text names its purpose, the source, the reference of the record, the tenant, the reservation, the

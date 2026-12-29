@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\AI\Platform\Integration\Database;
 
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Core\ChargeReceiptJson;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
@@ -27,7 +28,7 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
             && \function_exists('sodium_crypto_sign_verify_detached')
             && \strlen($this->publicKey) === SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
             && \strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES
-            && sodium_crypto_sign_verify_detached(signature: $signature, message: $receipt->message($this->source), public_key: $this->publicKey);
+            && sodium_crypto_sign_verify_detached(signature: $signature, message: ChargeReceiptJson::write($receipt, $this->source), public_key: $this->publicKey);
     }
 
     /** Persist independently so a crash before settlement leaves recoverable evidence. */
@@ -47,7 +48,7 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
 
             $existing = $this->read($reservation);
 
-            return $existing?->message($this->source) === $receipt->message($this->source)
+            return null !== $existing && ChargeReceiptJson::write($existing, $this->source) === ChargeReceiptJson::write($receipt, $this->source)
                 ? BudgetDecision::Replay : BudgetDecision::Conflict;
         }
     }

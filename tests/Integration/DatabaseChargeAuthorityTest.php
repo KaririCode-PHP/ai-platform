@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Integration;
 
+use KaririCode\AI\Platform\Core\ChargeReceiptJson;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
@@ -63,7 +64,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertIsString($signature);
         $r = self::reservation();
         $receipt = self::receipt($r, 41);
-        self::assertSame($message, $receipt->message(self::SOURCE));
+        self::assertSame($message, ChargeReceiptJson::write($receipt, self::SOURCE));
 
         $authority = $this->authority(publicKey: $publicKey);
         $this->reserve($r);
@@ -230,7 +231,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $r = self::reservation();
         $receipt = self::receipt($r, 20);
         $this->reserve($r);
-        $signature = sodium_crypto_sign_detached($receipt->message($name), $this->secret);
+        $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, $name), $this->secret);
 
         self::assertSame(BudgetDecision::Denied, $this->authority(source: $name)->record('acme', $receipt, $signature));
         self::assertNull(ChargeReceipt::forEntry($receipt->entry, $name));
@@ -305,7 +306,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
 
     private function sign(ChargeReceipt $receipt): string
     {
-        return sodium_crypto_sign_detached($receipt->message(self::SOURCE), $this->secret);
+        return sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, self::SOURCE), $this->secret);
     }
 
     /** @return array<int, mixed>|false */

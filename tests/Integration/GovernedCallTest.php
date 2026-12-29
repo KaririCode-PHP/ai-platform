@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Contract\ChatProvider;
 use KaririCode\AI\Platform\Contract\SemanticRule;
 use KaririCode\AI\Platform\Core\BoundedChatModel;
+use KaririCode\AI\Platform\Core\ChargeReceiptJson;
 use KaririCode\AI\Platform\Core\GovernedInferenceExecutor;
 use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\ChatCapability;
@@ -233,7 +234,7 @@ final class GovernedCallTest extends TestCase
         self::assertNotNull($entry);
         $receipt = ChargeReceipt::forEntry($entry, 'bill-42');
         self::assertNotNull($receipt);
-        self::assertSame(BudgetDecision::Apply, $this->bills->record('acme', $receipt, sodium_crypto_sign_detached($receipt->message('billing'), $this->secret)));
+        self::assertSame(BudgetDecision::Apply, $this->bills->record('acme', $receipt, sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'billing'), $this->secret)));
     }
 
     private static function withheld(?WithheldAnswer $withheld): WithheldAnswer
