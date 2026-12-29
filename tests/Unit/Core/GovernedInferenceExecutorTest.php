@@ -209,7 +209,12 @@ final class GovernedInferenceExecutorTest extends TestCase
     {
         $timeout = new \RuntimeException('timeout');
         $silent = new FixedChargeAuthority(null, new \RuntimeException('The billing service is down.'));
-        foreach ([new RecordingBudgetStore(), new RecordingBudgetStore(failsAt: 'hold')] as $store) {
+        $stores = [
+            new RecordingBudgetStore(),
+            new RecordingBudgetStore(failsAt: 'hold'),
+            new RecordingBudgetStore(failsAt: 'settle', failure: BudgetStorageException::unconfirmed(new \RuntimeException('gone'))),
+        ];
+        foreach ($stores as $store) {
             $result = self::executor(new ScriptedChatModel($timeout), $store, $silent)->execute('acme', self::reservation(), self::request());
 
             self::assertSame($timeout, $result->failure);

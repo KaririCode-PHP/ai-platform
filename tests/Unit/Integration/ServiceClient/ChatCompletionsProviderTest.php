@@ -92,6 +92,17 @@ final class ChatCompletionsProviderTest extends TestCase
         self::assertSame([['role' => 'user', 'content' => $prompt]], self::sent(new ChatRequest($prompt, ChatCapability::StructuredResponse, new ObjectSchema([])))['messages']);
     }
 
+    /** The limit on a request of a server counts bytes, and an escape takes up to six for one letter. */
+    #[Test]
+    public function aBodyIsWrittenWithoutEscapesThatItDoesNotNeed(): void
+    {
+        $transport = new ScriptedTransport(self::answered());
+        self::provider(self::client($transport))->complete(new ChatRequest('Já foi paga? a/b', ChatCapability::StructuredResponse, new ObjectSchema([])));
+
+        self::assertIsString($transport->requests[0]->payload);
+        self::assertStringContainsString('"content":"Já foi paga? a/b"', $transport->requests[0]->payload);
+    }
+
     #[Test]
     public function theDeepestSchemaCanBeSent(): void
     {

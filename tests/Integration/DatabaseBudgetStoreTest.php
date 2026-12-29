@@ -331,9 +331,13 @@ final class DatabaseBudgetStoreTest extends TestCase
         $silent->method('isTransactionActive')->willReturn(false);
         $silent->method('transactional')->willReturn(true);
 
-        $this->expectException(BudgetStorageException::class);
-        $this->expectExceptionMessage('[AIP_5705] The transaction of the budget could not be confirmed.');
-        $this->storeOn($silent)->hold('acme', self::request());
+        try {
+            $this->storeOn($silent)->hold('acme', self::request());
+            self::fail('Nobody knows what the transaction has decided.');
+        } catch (BudgetStorageException $failure) {
+            self::assertSame('[AIP_5705] The transaction of the budget could not be confirmed.', $failure->getMessage());
+            self::assertNull($failure->getPrevious(), 'The database has not failed.');
+        }
     }
 
     #[Test]
