@@ -159,7 +159,7 @@ final readonly class ChatCompletionsProvider implements ChatProvider
         self::requireSuccess($result->response->statusCode);
 
         $response = ChatCompletionsResponse::read(self::measured($result->response->body));
-        if (($response->outputTokens ?? 0) > $this->limit->tokens) {
+        if (null !== $response->outputTokens && $response->outputTokens > $this->limit->tokens) {
             throw UnusableCompletionException::overTheOutputLimit();
         }
 

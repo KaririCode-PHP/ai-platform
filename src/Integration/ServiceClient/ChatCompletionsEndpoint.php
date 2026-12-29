@@ -59,6 +59,9 @@ final readonly class ChatCompletionsEndpoint
 {
     private const array PORTS = ['http' => 80, 'https' => 443];
 
+    /** What an address is made of. A password, a query or a fragment would be lost without a word. */
+    private const array PARTS = ['scheme', 'host', 'port', 'path'];
+
     private ServiceEndpoint $address;
     private ?BearerKey $key;
 
@@ -87,7 +90,7 @@ final readonly class ChatCompletionsEndpoint
     {
         $parts = parse_url($url);
         $scheme = strtolower($parts['scheme'] ?? '');
-        if (false === $parts || !isset(self::PORTS[$scheme], $parts['host']) || [] !== array_intersect_key($parts, ['user' => 1, 'pass' => 1, 'query' => 1, 'fragment' => 1])) {
+        if (false === $parts || !isset(self::PORTS[$scheme], $parts['host']) || [] !== array_diff(array_keys($parts), self::PARTS)) {
             throw InvalidProviderSetupException::unusableUrl();
         }
 

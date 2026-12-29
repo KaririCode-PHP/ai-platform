@@ -307,13 +307,11 @@ final readonly class DatabaseBudgetStore implements BudgetStore
             [$r->scope->tenant, $r->key->invocation],
         )->fetchFirstColumn();
 
+        // The sum of the charges can leave the range of an integer, so they are taken off one by one. What is left is below
+        // zero before that happens, and stays there.
         $left = StoredBudget::amount($limit['limit_micros'] ?? null);
         foreach (\array_map(StoredBudget::amount(...), $charges) as $charge) {
             $left -= $charge;
-            // The next difference could leave the range of an integer.
-            if ($left < 0) {
-                return false;
-            }
         }
 
         return $r->ceiling <= $left;

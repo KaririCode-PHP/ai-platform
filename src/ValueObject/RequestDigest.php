@@ -51,6 +51,9 @@ final readonly class RequestDigest
 {
     private const string PURPOSE = 'kariricode.ai.request.v1';
 
+    /** One level around the deepest schema, and one for the list that describes a field. */
+    private const int DEPTH = ResponsePolicy::MAX_DEPTH + 2;
+
     /** @param string $value 64 lower-case hexadecimal digits */
     private function __construct(public string $value) {}
 
@@ -64,8 +67,7 @@ final readonly class RequestDigest
                 'prompt' => $request->prompt,
                 'schema' => self::described($request->schema),
             ]),
-            // One level around the schema, and one for the list that describes a field.
-            depth: $request->schema->depth() + 2,
+            depth: self::DEPTH,
         );
 
         return new self(hash('sha256', $json));
