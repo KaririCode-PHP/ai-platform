@@ -30,7 +30,7 @@ namespace KaririCode\AI\Platform\Budget;
  *
  * References: KC-AI-010-R06, R10; ADR-005.
  *
- * @api
+ * @internal
  */
 final readonly class InvocationBudget
 {
