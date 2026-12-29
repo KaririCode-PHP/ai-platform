@@ -35,11 +35,11 @@ attempt id twice. In 50 rounds with two workers it let 100 calls through.
 ### The digest of a request
 
 The row of a reservation keeps a digest of its request. The executor computes it from the same object that it gives
-to the model, so nobody can forget it or pass another one. It is the SHA-256 of canonical JSON (RFC 8785) with four
+to the model, so nobody can forget it or pass another one. It is the SHA-256 of canonical JSON (RFC 8785) with five
 members:
 
 - `purpose` is `kariricode.ai.request.v1`;
-- `capability` and `prompt` are the ones of the request;
+- `capability`, `prompt` and `system` are the ones of the request. `system` is an empty text when there is none;
 - `schema` is an object with the names of the fields. A text is `["string", minimum length, maximum length]`, an
   integer is `["integer", minimum, maximum]`, and a nested object is an object again. The numbers are decimal
   strings, because canonical JSON has no exact large integers.

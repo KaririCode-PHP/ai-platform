@@ -7,8 +7,9 @@ namespace KaririCode\AI\Platform\Exception;
 use KaririCode\Exception\ValidationException;
 
 /**
- * A prompt that no provider could receive. It is refused when the request is
- * made, before anything is reserved or sent. The message does not repeat it.
+ * A prompt or a system text that no provider could receive. It is refused when
+ * the request is made, before anything is reserved or sent. The message does not
+ * repeat it.
  *
  * Preconditions: none.
  *
@@ -39,13 +40,18 @@ use KaririCode\Exception\ValidationException;
  */
 final class InvalidChatRequestException extends ValidationException
 {
-    private function __construct()
+    private function __construct(string $message)
     {
-        parent::__construct(errorCode: PlatformCode::InvalidChatRequest, message: 'The prompt is not UTF-8 text.');
+        parent::__construct(errorCode: PlatformCode::InvalidChatRequest, message: $message);
     }
 
     public static function promptIsNotUtf8(): self
     {
-        return new self();
+        return new self('The prompt is not UTF-8 text.');
+    }
+
+    public static function systemIsNotUtf8(): self
+    {
+        return new self('The system text is not UTF-8 text.');
     }
 }

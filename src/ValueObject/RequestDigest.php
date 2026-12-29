@@ -8,8 +8,9 @@ use KaririCode\Serializer\Core\CanonicalJson;
 use KaririCode\Serializer\ValueObject\JsonObject;
 
 /**
- * The digest of everything that a request says: its prompt, its capability and
- * its schema. Two requests with the same digest ask the same thing.
+ * The digest of everything that a request says: its prompt, its system text, its
+ * capability and its schema. Two requests with the same digest ask the same
+ * thing.
  *
  * A budget store keeps it with the reservation, so that one reservation cannot
  * serve two questions. ADR-005 says how another program computes it. The order
@@ -59,6 +60,7 @@ final readonly class RequestDigest
             value: new JsonObject([
                 'purpose' => self::PURPOSE,
                 'capability' => $request->capability->value,
+                'system' => $request->system,
                 'prompt' => $request->prompt,
                 'schema' => self::described($request->schema),
             ]),

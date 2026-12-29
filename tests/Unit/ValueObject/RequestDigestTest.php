@@ -21,15 +21,19 @@ final class RequestDigestTest extends TestCase
     public function anotherProgramComputesTheSameDigest(): void
     {
         // Python wrote the sorted, compact JSON. Python and OpenSSL computed its SHA-256.
-        $text = '{"capability":"structured_response","prompt":"Is \"invoice 42\" paid?\nAna says: já foi.","purpose":"kariricode.ai.request.v1","schema":{"balance":["integer","-9223372036854775808","9223372036854775807"],"customer":{"name":["string","1","80"]},"invoice":["integer","1","999"]}}';
-        $digest = '896f6f37ba41154848e8c7afc7f7c29d90380b0989dc893f3e284ec5809ac136';
+        $text = '{"capability":"structured_response","prompt":"Is \"invoice 42\" paid?\nAna says: já foi.","purpose":"kariricode.ai.request.v1","schema":{"balance":["integer","-9223372036854775808","9223372036854775807"],"customer":{"name":["string","1","80"]},"invoice":["integer","1","999"]},"system":"Answer about invoices only.\nDates are in UTC – não invente nada."}';
+        $digest = '0ae5b2b912b05ff9ec5bc358ea8cc038ebb476651f9443e2ce7ac95ce833d28c';
         self::assertSame($digest, hash('sha256', $text));
 
-        self::assertSame($digest, self::digest("Is \"invoice 42\" paid?\nAna says: já foi.", [
-            'invoice' => new IntegerSchema(1, 999),
-            'customer' => new ObjectSchema(['name' => new StringSchema(1, 80)]),
-            'balance' => new IntegerSchema(PHP_INT_MIN, PHP_INT_MAX),
-        ]));
+        self::assertSame($digest, self::digest(
+            prompt: "Is \"invoice 42\" paid?\nAna says: já foi.",
+            fields: [
+                'invoice' => new IntegerSchema(1, 999),
+                'customer' => new ObjectSchema(['name' => new StringSchema(1, 80)]),
+                'balance' => new IntegerSchema(PHP_INT_MIN, PHP_INT_MAX),
+            ],
+            system: "Answer about invoices only.\nDates are in UTC – não invente nada.",
+        ));
     }
 
     #[Test]
@@ -68,6 +72,16 @@ final class RequestDigestTest extends TestCase
     }
 
     #[Test]
+    public function theSystemTextCounts(): void
+    {
+        self::assertNotSame(self::digest(), self::digest(system: 'Answer in one word.'));
+        self::assertNotSame(self::digest(system: 'Answer in one word.'), self::digest(system: 'Answer in two words.'));
+        // What the application says and what a person says are not the same thing.
+        self::assertNotSame(self::digest(prompt: 'A', system: 'B'), self::digest(prompt: 'B', system: 'A'));
+        self::assertNotSame(self::digest(prompt: 'A', system: 'B'), self::digest(prompt: 'AB'));
+    }
+
+    #[Test]
     public function theLimitsOfAnIntegerFieldAreNotRounded(): void
     {
         $digests = [];
@@ -95,14 +109,14 @@ final class RequestDigestTest extends TestCase
     {
         $parts = array_map(static fn(\ReflectionProperty $part): string => $part->name, (new \ReflectionClass(ChatRequest::class))->getProperties());
 
-        self::assertSame(['prompt', 'capability', 'schema'], $parts, 'Put the new part into RequestDigest, into ADR-005 and into this list.');
+        self::assertSame(['prompt', 'capability', 'schema', 'system'], $parts, 'Put the new part into RequestDigest, into ADR-005 and into this list.');
     }
 
     /** @param array<string, ObjectSchema|StringSchema|IntegerSchema>|null $fields */
-    private static function digest(string $prompt = 'Is invoice 42 paid?', ?array $fields = null): string
+    private static function digest(string $prompt = 'Is invoice 42 paid?', ?array $fields = null, string $system = ''): string
     {
         $schema = new ObjectSchema($fields ?? ['status' => new StringSchema(1, 16)]);
 
-        return RequestDigest::of(new ChatRequest(prompt: $prompt, capability: ChatCapability::StructuredResponse, schema: $schema))->value;
+        return RequestDigest::of(new ChatRequest(prompt: $prompt, capability: ChatCapability::StructuredResponse, schema: $schema, system: $system))->value;
     }
 }
