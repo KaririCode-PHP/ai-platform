@@ -37,7 +37,10 @@ runs four checks that need more than PHP and its tools:
 | `php tools/prove-budget.php sqlite` | 4 and then 16 processes that compete for one account never exceed its limit, and a killed process loses nothing | a disk |
 | `bash tools/ci/prove-budget-on.sh pgsql postgres:17-alpine` | the same on a server. It takes `mysql` and `mariadb` too | Docker on Linux |
 | `composer fixtures-check` | a program without PHP gives each answer in `tests/fixtures/` the same verdict | Python 3 and the packages of `tools/requirements.txt` |
-| `composer perf-cachegrind` | a chat takes as many instructions as `tools/quality/devkit-instructions.json` says, within 1% | Valgrind, and the PHP version that the file names. With another one the result is "undecided" |
+| `composer perf-cachegrind` | a chat takes at most 1% more instructions than `tools/quality/devkit-instructions.json` says | Valgrind, and the PHP version that the file names. With another one the result is "undecided" |
+
+The numbers in that file belong to one build of PHP, the one that CI installs (from `shivammathur/php-ubuntu`). The
+official Docker image of the same version counts 3% to 4% less, so take new numbers only with the build of CI.
 
 When you connect a new provider, run `php tools/ask-a-model.php` against it. It asks a real model and may cost money, so
 CI does not run it.

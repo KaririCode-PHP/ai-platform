@@ -3,10 +3,9 @@
 declare(strict_types=1);
 
 /*
- * Specification 4.9.0 §13.4, §13.5 and E-094.
- * One steady pass executes 100 synthetic completed requests, 100 refused
- * requests and 100 malformed structured responses. Every outcome is read.
- * No network or external effect. Not a provider latency benchmark.
+ * The work whose instructions `composer perf-cachegrind` counts (Specification §13.4 and §13.5). One pass asks for 100
+ * answers that are right, 100 that the provider refused and 100 with text in place of a number, and reads each result.
+ * The answers come from memory, so this says nothing about the time that a model needs.
  */
 
 use KaririCode\AI\Platform\Core\BoundedChatModel;
@@ -32,10 +31,10 @@ gc_disable();
 const LANE_REPETITIONS = 100;
 
 $passes = (int) ($argv[1] ?? 1);
-$policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 8);
+$policy = new ResponsePolicy(provider: 'demo', revision: '1', maxBytes: 256, maxDepth: 8);
 $rule = new BenchmarkRule();
 $request = new ChatRequest(
-    prompt: 'A synthetic novel',
+    prompt: 'A novel about a lighthouse',
     capability: ChatCapability::StructuredResponse,
     schema: new ObjectSchema([
         'classification' => new ObjectSchema([
@@ -47,17 +46,17 @@ $request = new ChatRequest(
 $valid = '{"classification":{"category":"fiction","confidence":42}}';
 $invalid = '{"classification":{"category":"fiction","confidence":"42"}}';
 $completed = new BoundedChatModel(
-    provider: new BenchmarkProvider(new ProviderResponse(provider: 'synthetic', revision: 'fixed-1', outcome: ProviderOutcome::Completed, body: $valid)),
+    provider: new BenchmarkProvider(new ProviderResponse(provider: 'demo', revision: '1', outcome: ProviderOutcome::Completed, body: $valid)),
     policy: $policy,
     semantics: $rule,
 );
 $refused = new BoundedChatModel(
-    provider: new BenchmarkProvider(new ProviderResponse(provider: 'synthetic', revision: 'fixed-1', outcome: ProviderOutcome::Refused, body: $valid)),
+    provider: new BenchmarkProvider(new ProviderResponse(provider: 'demo', revision: '1', outcome: ProviderOutcome::Refused, body: $valid)),
     policy: $policy,
     semantics: $rule,
 );
 $malformed = new BoundedChatModel(
-    provider: new BenchmarkProvider(new ProviderResponse(provider: 'synthetic', revision: 'fixed-1', outcome: ProviderOutcome::Completed, body: $invalid)),
+    provider: new BenchmarkProvider(new ProviderResponse(provider: 'demo', revision: '1', outcome: ProviderOutcome::Completed, body: $invalid)),
     policy: $policy,
     semantics: $rule,
 );
@@ -82,6 +81,6 @@ for ($pass = 0; $pass < $passes; ++$pass) {
 
 $expected = $passes * LANE_REPETITIONS;
 if ($successCount !== $expected || $refusalCount !== $expected || $rejectionCount !== $expected) {
-    fwrite(STDERR, "An expected lane result was not observed.\n");
+    fwrite(STDERR, "A result is not the expected one.\n");
     exit(1);
 }
