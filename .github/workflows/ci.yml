@@ -102,3 +102,28 @@ jobs:
         run: bash tools/ci/prove-budget-on.sh mariadb mariadb:11.4@sha256:d1891ede5a559f1086f55053bb8cc1569b0298338c4d72d71725a7f74f6ba620
       - name: The budget on MariaDB 10.11
         run: bash tools/ci/prove-budget-on.sh mariadb mariadb:10.11@sha256:e5fe75b2b9de0eb9f6f9a4d9c97272fb3a7480e389ccd487a786bab2a12cc0d7
+
+  lowest:
+    name: Tests (PHP 8.5, lowest dependencies)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.5.14'
+          coverage: none
+          extensions: openssl, pcntl, pdo_sqlite, posix, sodium
+          tools: composer:2.11.4
+      - name: Resolve the lowest versions that the constraints allow
+        run: composer update --prefer-lowest --no-interaction --no-progress --prefer-dist --no-plugins --no-scripts
+      - name: Verify and install the admitted DevKit artifact
+        env:
+          DEVKIT_TAG_TOKEN: ${{ github.token }}
+        run: bash tools/ci/install-admitted-devkit.sh
+      - name: Every suite, with no test skipped
+        run: |
+          kcode --no-docker init
+          kcode --no-docker test --fail-on-skipped --fail-on-incomplete
