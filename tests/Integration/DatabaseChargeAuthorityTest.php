@@ -53,7 +53,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $this->secret = sodium_crypto_sign_secretkey($pair);
         $this->publicKey = sodium_crypto_sign_publickey($pair);
         $this->authority = $this->authority();
-        $this->store = new DatabaseBudgetStore($this->db);
+        $this->store = new DatabaseBudgetStore($this->db, static fn(): \DateTimeImmutable => new \DateTimeImmutable());
     }
 
     #[Test]

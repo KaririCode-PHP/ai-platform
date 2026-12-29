@@ -11,6 +11,7 @@ use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
+use KaririCode\AI\Platform\Exception\InvalidLimitException;
 use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\RequestDigest;
@@ -38,7 +39,11 @@ use KaririCode\Database\Enum\ParameterType;
  */
 final readonly class DatabaseBudgetStore implements BudgetStore
 {
-    public function __construct(private Connection $connection) {}
+    /** The longest list that unresolved() gives. */
+    public const int MAX_UNRESOLVED = 1_000;
+
+    /** @param \Closure(): \DateTimeImmutable $now the clock of your application, which a test can stop */
+    public function __construct(private Connection $connection, private \Closure $now) {}
 
     /** @phpstan-impure */
     #[\Override]
@@ -75,6 +80,40 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         $decision = $this->book($authenticatedTenant, $evidence);
 
         return BudgetDecision::Apply === $decision || BudgetDecision::Replay === $decision ? $evidence : $decision;
+    }
+
+    /**
+     * The reservations of a tenant whose cost is still open, the oldest first: the bill is late, or the process that
+     * made the call has died.
+     *
+     * Take a moment before which every call is over by now. A younger reservation may belong to a call that is running.
+     * settle() books a charge at once. Before "nothing was charged", call hold(): it says that the call is over.
+     *
+     * @param int $limit 1 to 1,000 reservations
+     *
+     * @return list<Reservation>
+     *
+     * @throws InvalidLimitException the limit is out of its range
+     * @throws BudgetStorageException the reservations cannot be read
+     * @throws CorruptRecordException one of the rows cannot be right, and a person has to look at it
+     */
+    public function unresolved(string $authenticatedTenant, \DateTimeImmutable $before, int $limit): array
+    {
+        if ($limit < 1 || $limit > self::MAX_UNRESOLVED) {
+            throw InvalidLimitException::unresolvedOutOfRange();
+        }
+
+        $open = [];
+        $rows = StoredBudget::openRows(connection: $this->connection, tenant: $authenticatedTenant, before: StoredBudget::micros($before), limit: $limit);
+        foreach ($rows as $row) {
+            $reservation = StoredBudget::entry($row)->reservation;
+            // A database that ignores case or accents finds the rows of a tenant with a similar name too.
+            if ($authenticatedTenant === $reservation->scope->tenant) {
+                $open[] = $reservation;
+            }
+        }
+
+        return $open;
     }
 
     /** An open transaction of the caller could undo what the caller believes to be stored. */
@@ -256,9 +295,9 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     {
         [$scope, $key] = [$reservation->scope, $reservation->key];
         self::one($writer->executeStatement(
-            sql: 'INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            params: [$scope->tenant, $key->id, $key->invocation, $key->attempt, $request->value, $scope->currency, $scope->priceRevision, $reservation->ceiling, BudgetState::Reserved->value],
-            types: [7 => ParameterType::INTEGER->value],
+            sql: 'INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, reserved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            params: [$scope->tenant, $key->id, $key->invocation, $key->attempt, $request->value, $scope->currency, $scope->priceRevision, $reservation->ceiling, BudgetState::Reserved->value, StoredBudget::micros(($this->now)())],
+            types: [7 => ParameterType::INTEGER->value, 9 => ParameterType::INTEGER->value],
         ));
     }
 

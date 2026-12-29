@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 /*
- * Proves the budget store on a real database: 4 and then 16 processes compete for one account, and a write that
- * breaks off leaves nothing behind.
+ * Proves the budget store on a real database: 4 and then 16 processes compete for one account, a process dies, names
+ * differ only in case, and a write breaks off.
  *
  *     php tools/prove-budget.php sqlite|pgsql|mariadb|mysql
  *
- * It creates the tables, so give it an empty database named budget_proof that nobody else uses:
+ * It creates the tables and changes settings of the database, so give it an empty one named budget_proof that nobody
+ * else uses:
  *
  * - sqlite: a temporary file.
  * - pgsql: the server of PGHOST and the user of USER.
@@ -76,6 +77,9 @@ function administrator(string $dsn): PDO
     [$user, $password] = str_starts_with($dsn, 'mysql:') ? ['agent', mariaPassword()] : [null, null];
     $db = new PDO($dsn, $user, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $db->exec(waitingForLocks($db->getAttribute(PDO::ATTR_DRIVER_NAME)));
+    if (str_starts_with($dsn, 'sqlite:')) {
+        $db->exec('PRAGMA foreign_keys = ON');
+    }
 
     return $db;
 }
@@ -103,6 +107,11 @@ function waitingForLocks(string $driver): string
     };
 }
 
+function store(string $dsn): DatabaseBudgetStore
+{
+    return new DatabaseBudgetStore(writer($dsn), static fn(): DateTimeImmutable => new DateTimeImmutable());
+}
+
 function openAccount(string $dsn, string $tenant, int $limit = 100): void
 {
     administrator($dsn)->prepare('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)')->execute([$tenant, 'USD', 'one', $limit]);
@@ -121,18 +130,18 @@ function reserve(string $dsn, Reservation $r, string $question = 'Is invoice 42 
 {
     $request = RequestDigest::of(new ChatRequest($question, ChatCapability::StructuredResponse, new ObjectSchema([])));
 
-    return (new DatabaseBudgetStore(writer($dsn)))->reserve($tenant ?? $r->scope->tenant, $r, $request)->name;
+    return store($dsn)->reserve($tenant ?? $r->scope->tenant, $r, $request)->name;
 }
 
 function hold(string $dsn, Reservation $r): string
 {
-    return (new DatabaseBudgetStore(writer($dsn)))->hold($r->scope->tenant, $r)->name;
+    return store($dsn)->hold($r->scope->tenant, $r)->name;
 }
 
 /** The state that the account has afterwards, or the refusal. */
 function settle(string $dsn, Reservation $r, ChargeAuthority $authority): string
 {
-    $settled = (new DatabaseBudgetStore(writer($dsn)))->settle($r->scope->tenant, $r, $authority);
+    $settled = store($dsn)->settle($r->scope->tenant, $r, $authority);
 
     return $settled instanceof BudgetDecision ? $settled->name : $settled->state->name;
 }
@@ -261,6 +270,29 @@ function proveOneSettlement(string $dsn, int $workers): void
     echo "PASS {$workers} workers with a charge or a release: the first evidence counts, once\n";
 }
 
+/** A worker that dies right after its reservation. Its connection breaks, and nobody is told. */
+function dieAfterReserving(string $dsn, Reservation $r): void
+{
+    $pid = pcntl_fork();
+    verify($pid >= 0, 'fork');
+    if (0 === $pid) {
+        try {
+            verifyAnswer('Apply', reserve($dsn, $r), 'reserve before the crash');
+            posix_kill(posix_getpid(), SIGKILL);
+        } catch (Throwable $error) {
+            fwrite(STDERR, "worker: {$error->getMessage()}\n");
+        }
+        exit(1);
+    }
+    verify(pcntl_waitpid($pid, $status) === $pid && pcntl_wifsignaled($status) && SIGKILL === pcntl_wtermsig($status), 'the worker has not died');
+}
+
+/** @return list<string> the ids of the open reservations of a tenant */
+function unresolved(string $dsn, string $tenant): array
+{
+    return array_map(static fn(Reservation $r): string => $r->key->id, store($dsn)->unresolved($tenant, new DateTimeImmutable('+1 second'), 10));
+}
+
 function proveSignedCharge(string $dsn): void
 {
     $tenant = 'signed-charge';
@@ -268,19 +300,109 @@ function proveSignedCharge(string $dsn): void
     $r = reservation($tenant, 'late');
     $pair = sodium_crypto_sign_keypair();
     $authority = static fn(): DatabaseChargeAuthority => new DatabaseChargeAuthority(connection: writer($dsn), source: 'fixture', publicKey: sodium_crypto_sign_publickey($pair));
-    $receipt = ChargeReceipt::forEntry(BudgetEntry::commit($r, 17), 'synthetic-42');
+    $receipt = ChargeReceipt::forEntry(BudgetEntry::commit($r, 17), 'bill-42');
     $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'fixture'), sodium_crypto_sign_secretkey($pair));
 
-    // The process that called the model has died, so the row is still reserved.
-    verifyAnswer('Apply', reserve($dsn, $r), 'reserve before the receipt');
+    dieAfterReserving($dsn, $r);
+    verify([$r->key->id] === unresolved($dsn, $tenant), 'the reservation of the dead worker is found');
+    verifyAnswer('Replay', reserve($dsn, $r), 'the same job in another worker');
     verifyAnswer('Reserved', settle($dsn, $r, $authority()), 'settle without a receipt');
     verifyAnswer('Denied', settle($dsn, $r, evidence(BudgetEntry::release($r))), 'release while the call may run');
     verifyAnswer('Apply', $authority()->record($tenant, $receipt, $signature)->name, 'receipt');
     verifyAnswer('Replay', $authority()->record($tenant, $receipt, $signature)->name, 'same receipt again');
     verifyAnswer('Committed', settle($dsn, $r, $authority()), 'settle with the receipt');
     verifyAnswer('Committed', settle($dsn, $r, $authority()), 'settle again');
+    verify([] === unresolved($dsn, $tenant), 'nothing is open any more');
     verifyBalance($dsn, $tenant, 17, 0);
-    echo "PASS a signed receipt settles a call whose process died, once\n";
+    echo "PASS the call of a dead process is found, and a signed receipt settles it, once\n";
+}
+
+/** PostgreSQL can start every transaction on a stricter level. An error is fine there, a second call is not. */
+function proveStricterIsolation(string $dsn, int $workers): void
+{
+    $orFailed = static function (Closure $step): string {
+        try {
+            return $step();
+        } catch (BudgetStorageException) {
+            return 'Failed';
+        }
+    };
+    foreach (['repeatable read', 'serializable'] as $level) {
+        administrator($dsn)->exec("ALTER DATABASE budget_proof SET default_transaction_isolation = '{$level}'");
+        verify($level === writer($dsn)->executeQuery('SHOW transaction_isolation')->fetchOne(), $level);
+        $races = [
+            'one reservation' => static fn(string $tenant, int $index): Reservation => reservation($tenant, 'shared'),
+            'own invocations' => static fn(string $tenant, int $index): Reservation => reservation($tenant, (string) $index),
+            'own attempts' => static fn(string $tenant, int $index): Reservation => reservation($tenant, (string) $index, 'one-question'),
+        ];
+        foreach ($races as $name => $of) {
+            $tenant = "{$level}, {$name}";
+            openAccount($dsn, $tenant);
+            $answers = race($workers, static fn(int $index): string => $orFailed(static fn(): string => reserve($dsn, $of($tenant, $index))));
+            verify(1 === (array_count_values($answers)['Apply'] ?? 0), "{$tenant}: " . json_encode($answers));
+            verifyBalance($dsn, $tenant, 0, 60);
+            $r = $of($tenant, (int) array_search('Apply', $answers, true));
+            $answers = race($workers, static fn(): string => $orFailed(static fn(): string => settle($dsn, $r, evidence(BudgetEntry::commit($r, 27)))));
+            verify([] === array_diff($answers, ['Committed', 'Failed']) && in_array('Committed', $answers, true), "{$tenant}: " . json_encode($answers));
+            verifyBalance($dsn, $tenant, 27, 0);
+        }
+        echo "PASS {$workers} workers with \"{$level}\" as the default: one may call, and its charge is booked once\n";
+    }
+    administrator($dsn)->exec('ALTER DATABASE budget_proof RESET default_transaction_isolation');
+}
+
+/** MySQL and MariaDB take these names for one name, unless the collation of the database is a binary one. */
+function proveSimilarNames(string $dsn, bool $apart): void
+{
+    $answer = static fn(string $whenApart, string $refusal): string => $apart ? $whenApart : $refusal;
+    openAccount($dsn, 'Acme', limit: 200);
+    $r = reservation('Acme', 'shared');
+    verifyAnswer('Apply', reserve($dsn, $r), 'reservation of Acme');
+    foreach (['ACME', 'Acmé'] as $tenant) {
+        try {
+            openAccount($dsn, $tenant);
+            verify($apart, "{$tenant} has got an account beside Acme");
+        } catch (PDOException) {
+            verify(!$apart, "{$tenant} has got no account");
+        }
+        $similar = reservation($tenant, 'shared');
+        verifyAnswer('Denied', settle($dsn, $similar, evidence(BudgetEntry::commit($similar, 27))), "charge of {$tenant}");
+        verify([] === unresolved($dsn, $tenant), "{$tenant} sees the reservation of Acme");
+        verifyAnswer($answer('Apply', 'Denied'), reserve($dsn, reservation($tenant, 'own')), "reservation of {$tenant}");
+    }
+    verify([$r->key->id] === unresolved($dsn, 'Acme'), 'the reservation of Acme is still open');
+    verifyBalance($dsn, 'Acme', 0, 60);
+
+    $loud = Reservation::create($r->scope, new ReservationKey(id: strtoupper($r->key->id), invocation: 'another', attempt: 'another'), ceiling: 60);
+    verifyAnswer($answer('Apply', 'Conflict'), reserve($dsn, $loud), 'the same id in capital letters');
+    verifyBalance($dsn, 'Acme', 0, $apart ? 120 : 60);
+    verifyAnswer($answer('Apply', 'Conflict'), reserve($dsn, reservation('Acme', 'third', strtoupper($r->key->invocation))), 'the same invocation in capital letters');
+    echo 'PASS names that differ only in case or accent ' . ($apart ? "are different names\n" : "are refused, and nothing is mixed up\n");
+}
+
+function proveNoOrphans(string $dsn): void
+{
+    $db = administrator($dsn);
+    foreach ([
+        'kc_ai_reservation' => "(tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, reserved_at) VALUES ('nobody', 'r', 'i', 'a', 'd', 'USD', 'one', 1, 'reserved', 1)",
+        'kc_ai_invocation_budget' => "(tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES ('nobody', 'i', 'USD', 'one', 1)",
+        'kc_ai_charge_receipt' => "(tenant_id, reservation_id, source_key, receipt_id, receipt_key, outcome, amount_micros, signature_hex) VALUES ('nobody', 'r', 's', 'r', 'k', 'committed', 1, 'x')",
+    ] as $table => $row) {
+        try {
+            $db->exec("INSERT INTO {$table} {$row}");
+        } catch (PDOException) {
+            continue;
+        }
+        throw new LogicException("{$table} has a row that belongs to nothing");
+    }
+    echo "PASS no table takes a row that belongs to nothing\n";
+}
+
+function installTables(PDO $db): void
+{
+    foreach (['budget', 'charge-receipts'] as $name) {
+        $db->exec(file_get_contents(dirname(__DIR__) . "/resources/database/{$name}.sql"));
+    }
 }
 
 function proveLongestNames(string $dsn): void
@@ -343,10 +465,15 @@ try {
         // The workers open connections of their own at the same moment, so the mode is set before.
         verify('wal' === $db->query('PRAGMA journal_mode=WAL')->fetchColumn(), 'WAL');
     }
-    foreach (['budget', 'charge-receipts'] as $name) {
-        $db->exec(file_get_contents(dirname(__DIR__) . "/resources/database/{$name}.sql"));
-    }
     echo $engine . ' ' . $db->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
+    if (str_starts_with($dsn, 'mysql:')) {
+        // First as the server makes a database by itself, then as resources/database/budget.sql asks for it.
+        installTables($db);
+        proveSimilarNames($dsn, apart: false);
+        $db->exec('DROP TABLE kc_ai_charge_receipt, kc_ai_invocation_budget, kc_ai_reservation, kc_ai_budget');
+        $db->exec('ALTER DATABASE budget_proof CHARACTER SET utf8mb4 COLLATE utf8mb4_bin');
+    }
+    installTables($db);
     unset($db);
 
     foreach ([4, 16] as $workers) {
@@ -356,6 +483,11 @@ try {
         proveOneOpenAttempt($dsn, $workers);
         proveOneSettlement($dsn, $workers);
     }
+    if ('pgsql' === $engine) {
+        proveStricterIsolation($dsn, 16);
+    }
+    proveSimilarNames($dsn, apart: true);
+    proveNoOrphans($dsn);
     proveLongestNames($dsn);
     proveSignedCharge($dsn);
     proveInterruption($dsn, $engine);

@@ -88,7 +88,8 @@ $request = new ChatRequest(
     capability: ChatCapability::StructuredResponse,
     schema: new ObjectSchema(['status' => new StringSchema(minLength: 1, maxLength: 16)]),
 );
-$executor = new GovernedInferenceExecutor($model, new DatabaseBudgetStore($db), $bill);
+$store = new DatabaseBudgetStore($db, static fn(): DateTimeImmutable => new DateTimeImmutable());
+$executor = new GovernedInferenceExecutor($model, $store, $bill);
 $governed = $executor->execute('acme', $reservation, $request);
 
 assert($governed->status === SettlementStatus::HeldUnknown);

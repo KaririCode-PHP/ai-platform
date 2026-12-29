@@ -170,7 +170,7 @@ final class GovernedCallTest extends TestCase
 
         // The billing process books the charge. This process has no evidence of its own.
         $this->bill(1_200);
-        (new DatabaseBudgetStore($this->db))->settle('acme', self::reservation(), $this->bills);
+        $this->store($this->db)->settle('acme', self::reservation(), $this->bills);
 
         $governed = $silent->settle('acme', self::withheld($governed->withheld));
         self::assertSame(SettlementStatus::Committed, $governed->status);
@@ -222,9 +222,14 @@ final class GovernedCallTest extends TestCase
 
         return new GovernedInferenceExecutor(
             model: new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule),
-            store: new DatabaseBudgetStore($connection ?? $this->db),
+            store: $this->store($connection ?? $this->db),
             authority: $authority,
         );
+    }
+
+    private function store(Connection $connection): DatabaseBudgetStore
+    {
+        return new DatabaseBudgetStore($connection, static fn(): \DateTimeImmutable => new \DateTimeImmutable());
     }
 
     /** What the billing process does when it finds the record of the call. */

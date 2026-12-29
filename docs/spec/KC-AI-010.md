@@ -38,6 +38,9 @@ The four AI libraries write these names in one form, so that an idempotency key 
 | Tenant, invocation, attempt, price revision | 1 to 128 characters of UTF-8 text without a control character |
 | Currency | 3 capital letters |
 
+Two names are equal when every byte is equal. A database that compares text in another way, as MySQL and MariaDB do
+under most collations, MUST NOT mix up two tenants or lead to a second call. It may refuse the second name.
+
 ## Requirements
 
 - **KC-AI-010-R01** MUST provide a chat port that takes one prompt and one answer schema and returns a typed result.
@@ -60,7 +63,7 @@ The four AI libraries write these names in one form, so that an idempotency key 
   settles a call. Until then its answer MUST be withheld, and MUST NOT be thrown away. An uncertain call MUST NOT be
   repeated blindly: a new attempt of the same invocation waits until evidence has ended the one before. It is then a
   call of its own, with its own authorization and its own reservation, and the application states that it may be
-  repeated.
+  repeated. The reservation of a process that died MUST be findable, and evidence MUST settle it without another call.
 - **KC-AI-010-R10** MUST count money in integer micro-units, and MUST bind a price revision, a currency and the
   request itself to each reservation. The same reservation with another request MUST be refused, and no call is made.
   There MUST NOT be a reservation with a name of another form than the one [above](#names). A charge above the ceiling
@@ -90,6 +93,7 @@ fixtures are synthetic.
 | KC-AI-010-R09 | KC-AI-010-T09 | An unknown cost keeps the reservation until evidence arrives |
 | KC-AI-010-R09 | KC-AI-010-T13 | A second attempt of an invocation is refused while the first one is open, also when many processes ask at once |
 | KC-AI-010-R09 | KC-AI-010-T14 | An answer whose cost is not confirmed is withheld, and comes out with the evidence, without a second call |
+| KC-AI-010-R09 | KC-AI-010-T18 | The reservation of a process that died is found and settled, and the model is not called again |
 | KC-AI-010-R10 | KC-AI-010-T10 | A fraction of a micro-unit is refused; a charge above the ceiling is kept and blocks the next reservation |
 | KC-AI-010-R10 | KC-AI-010-T15 | A reservation that comes again with another request is a conflict, and no model is called |
 | KC-AI-010-R10 | KC-AI-010-T17 | A name of another form makes no reservation |

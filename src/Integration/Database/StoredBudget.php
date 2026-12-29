@@ -12,6 +12,7 @@ use KaririCode\AI\Platform\ValueObject\BudgetScope;
 use KaririCode\AI\Platform\ValueObject\Reservation;
 use KaririCode\AI\Platform\ValueObject\ReservationKey;
 use KaririCode\Database\Contract\Connection;
+use KaririCode\Database\Enum\ParameterType;
 
 /**
  * Reads rows of the budget tables. A value that this library never writes is a failure: it is neither converted nor
@@ -36,6 +37,30 @@ final readonly class StoredBudget
         }
 
         return false === $row ? null : $row;
+    }
+
+    /**
+     * The open reservations of a tenant that were made before a moment, the oldest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function openRows(Connection $connection, string $tenant, int $before, int $limit): array
+    {
+        try {
+            return $connection->executeQuery(
+                sql: "SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND state IN ('reserved', 'held_unknown') AND reserved_at < ? ORDER BY reserved_at, reservation_id LIMIT ?",
+                params: [$tenant, $before, $limit],
+                types: [1 => ParameterType::INTEGER->value, 2 => ParameterType::INTEGER->value],
+            )->fetchAllAssociative();
+        } catch (\Throwable $error) {
+            throw BudgetStorageException::unreadable($error);
+        }
+    }
+
+    /** Microseconds since 1970 in UTC. */
+    public static function micros(\DateTimeImmutable $at): int
+    {
+        return (int) $at->format('Uu');
     }
 
     public static function amount(mixed $value): int

@@ -76,7 +76,8 @@ use KaririCode\AI\Platform\ValueObject\WithheldAnswer;
  *         return $this->micros === null ? null : BudgetEntry::commit($reservation, $this->micros);
  *     }
  * };
- * $executor = new GovernedInferenceExecutor($model, new DatabaseBudgetStore($db), $bill);
+ * $store = new DatabaseBudgetStore($db, static fn() => new DateTimeImmutable());
+ * $executor = new GovernedInferenceExecutor($model, $store, $bill);
  * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
  * assert($reservation !== null);

@@ -9,6 +9,7 @@ use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Exception\CorruptRecordException;
+use KaririCode\AI\Platform\Exception\InvalidLimitException;
 use KaririCode\AI\Platform\Exception\OpenTransactionException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
@@ -25,6 +26,7 @@ use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\Enum\ParameterType;
 use KaririCode\Database\Exception\DatabaseException;
 use KaririCode\Database\ValueObject\ConnectionParams;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -35,6 +37,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     private array $recordedWrites = [];
     private Connection $db;
     private DatabaseBudgetStore $store;
+    private \DateTimeImmutable $now;
 
     #[\Override]
     protected function setUp(): void
@@ -46,7 +49,8 @@ final class DatabaseBudgetStoreTest extends TestCase
         foreach (['acme', 'globex'] as $tenant) {
             $this->db->executeStatement('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)', [$tenant, 'USD', 'one', 100]);
         }
-        $this->store = new DatabaseBudgetStore($this->db);
+        $this->now = new \DateTimeImmutable('2026-12-29 12:00:00 UTC');
+        $this->store = $this->storeOn($this->db);
     }
 
     #[Test]
@@ -320,7 +324,7 @@ final class DatabaseBudgetStoreTest extends TestCase
 
         $this->expectException(BudgetStorageException::class);
         $this->expectExceptionMessage('[AIP_5705] The transaction of the budget could not be confirmed.');
-        (new DatabaseBudgetStore($silent))->hold('acme', self::request());
+        $this->storeOn($silent)->hold('acme', self::request());
     }
 
     #[Test]
@@ -427,7 +431,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         );
         $writer->method('executeQuery')->willReturnCallback($this->db->executeQuery(...));
         $writer->method('executeStatement')->willReturnCallback($this->recordStatement(...));
-        $store = new DatabaseBudgetStore($writer);
+        $store = $this->storeOn($writer);
         $request = self::request();
         $charge = BudgetEntry::commit($request, 61);
         self::assertNotNull($charge);
@@ -438,7 +442,8 @@ final class DatabaseBudgetStoreTest extends TestCase
         $int = ParameterType::INTEGER->value;
         $writes = $this->recordedWrites;
         self::assertCount(8, $writes);
-        self::assertSame([7 => $int], $writes[1][1]);
+        self::assertSame([7 => $int, 9 => $int], $writes[1][1]);
+        self::assertSame(1_798_545_600_000_000, $writes[1][0][9] ?? null);
         self::assertSame([1 => ParameterType::NULL->value], $writes[4][1]);
         self::assertSame([1 => $int], $writes[6][1]);
         self::assertSame([[0, 60, 0, 'acme'], [$int, $int, $int]], $writes[2]);
@@ -555,6 +560,90 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertCorrupt('A column of the budget tables holds a value that this library never writes.', fn(): mixed => $this->reserve('acme', $next));
     }
 
+    #[Test]
+    public function whatIsStillOpenIsFoundTheOldestFirst(): void
+    {
+        // The names are in another order than the times.
+        $open = [];
+        foreach (['c-running', 'd-charged', 'e-released', 'b-waiting', 'a-waiting', 'f-new'] as $name) {
+            $open[$name] = self::request($name, ceiling: 10);
+            self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $open[$name]));
+            $this->now = $this->now->modify('+1 microsecond');
+        }
+        self::assertSame(BudgetDecision::Apply, $this->reserve('globex', self::request('c-running', tenant: 'globex')));
+        $this->store->hold('acme', $open['b-waiting']);
+        $this->store->hold('acme', $open['a-waiting']);
+        $this->charge($open['d-charged'], 5);
+        $this->release($open['e-released']);
+
+        $before = $this->now->modify('-1 microsecond');   // the moment of f-new
+        $found = [$open['c-running'], $open['b-waiting'], $open['a-waiting']];
+        self::assertEquals($found, $this->store->unresolved('acme', $before, 1_000));
+        self::assertEquals($found, $this->store->unresolved('acme', $before->setTimezone(new \DateTimeZone('Asia/Tokyo')), 3));
+        self::assertEquals([$open['c-running']], $this->store->unresolved('acme', $before, 1));
+        self::assertEquals([...$found, $open['f-new']], $this->store->unresolved('acme', $this->now, 10));
+        self::assertSame([], $this->store->unresolved('acme', new \DateTimeImmutable('2026-12-29 12:00:00 UTC'), 10));
+        self::assertSame([], $this->store->unresolved('initech', $this->now, 10));
+    }
+
+    #[Test]
+    public function reservationsOfOneMomentHaveOneOrder(): void
+    {
+        [$second, $first] = [self::request('b', ceiling: 10), self::request('a', ceiling: 10)];
+        $this->reserve('acme', $second);
+        $this->reserve('acme', $first);
+
+        self::assertEquals([$first, $second], $this->store->unresolved('acme', $this->now->modify('+1 second'), 10));
+    }
+
+    #[Test]
+    #[DataProvider('limitsOutOfRange')]
+    public function aListWithoutAnEndIsRefused(int $limit): void
+    {
+        $this->expectException(InvalidLimitException::class);
+        $this->expectExceptionMessage('[AIP_5710] The limit is not from 1 to 1000 reservations.');
+        $this->store->unresolved('acme', $this->now, $limit);
+    }
+
+    /** @return iterable<string, array{int}> */
+    public static function limitsOutOfRange(): iterable
+    {
+        yield 'negative' => [-1];
+        yield 'none' => [0];
+        yield 'too many' => [1_001];
+    }
+
+    /** A list without the row would say that nothing is open. */
+    #[Test]
+    #[Group('fail-closed')]
+    public function anOpenRowThatCannotBeRightIsNotLeftOut(): void
+    {
+        $this->reserve('acme', self::request());
+        $this->db->executeStatement("UPDATE kc_ai_reservation SET currency = 'usd'");
+
+        self::assertCorrupt('A reservation in the database has a name that no reservation can have.', fn(): mixed => $this->store->unresolved('acme', $this->now->modify('+1 second'), 10));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function reservationsThatCannotBeReadAreAFailureWithItsCause(): void
+    {
+        $this->db->executeStatement('ALTER TABLE kc_ai_reservation RENAME TO moved');
+
+        try {
+            $this->store->unresolved('acme', $this->now, 10);
+            self::fail('The missing table was not noticed.');
+        } catch (BudgetStorageException $failure) {
+            self::assertSame('[AIP_5705] The budget could not be read.', $failure->getMessage());
+            self::assertInstanceOf(DatabaseException::class, $failure->getPrevious());
+        }
+    }
+
+    private function storeOn(Connection $connection): DatabaseBudgetStore
+    {
+        return new DatabaseBudgetStore($connection, fn(): \DateTimeImmutable => $this->now);
+    }
+
     /** @param \Closure(): mixed $step */
     private static function assertCorrupt(string $rule, \Closure $step): void
     {
@@ -585,7 +674,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     private function insertCharge(string $attempt, int $actual): void
     {
         $this->db->executeStatement(
-            sql: "INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros) VALUES ('acme', ?, 'inv-1', ?, ?, 'USD', 'one', 1, 'committed', ?)",
+            sql: "INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros, reserved_at) VALUES ('acme', ?, 'inv-1', ?, ?, 'USD', 'one', 1, 'committed', ?, 1)",
             params: ['reservation-of-' . $attempt, $attempt, self::question()->value, $actual],
         );
     }

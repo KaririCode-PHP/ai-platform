@@ -20,7 +20,8 @@ The first release.
 - One reservation is good for one request, and one question has one open attempt at a time. So a message that a queue
   delivers twice is not paid twice.
 - `BudgetStore` keeps the account of a tenant in millionths of a currency unit. The library has an implementation for
-  PostgreSQL, MySQL, MariaDB and SQLite, with the tables. It needs `kariricode/database`, which is optional.
+  PostgreSQL, MySQL, MariaDB and SQLite, with the tables. It needs `kariricode/database`, which is optional. Its method
+  `unresolved()` finds the calls whose cost is still open, also those of a process that died.
 - `ChargeAuthority` says what a call really cost. The library has an implementation that reads charges which your
   billing process signed with Ed25519. It needs ext-sodium.
 - An exception has a fixed text and a code from `AIP_5700` to `AIP_5799`. It never holds the prompt or the answer. When

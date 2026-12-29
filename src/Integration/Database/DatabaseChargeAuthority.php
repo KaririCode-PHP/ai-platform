@@ -63,7 +63,7 @@ use KaririCode\Database\Exception\QueryException;
  * $db->executeStatement("INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros)
  *     VALUES ('acme', 'USD', '2026-12', 1000000)");
  *
- * $store = new DatabaseBudgetStore($db);
+ * $store = new DatabaseBudgetStore($db, static fn() => new DateTimeImmutable());
  * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
  * assert($reservation !== null);

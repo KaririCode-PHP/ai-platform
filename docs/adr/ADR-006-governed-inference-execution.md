@@ -69,6 +69,24 @@ needs `resources/database/charge-receipts.sql`, installed after `budget.sql`, an
 
 The library knows no receipt format of any provider. The billing process of the application translates.
 
+### After a crash
+
+A process can end at any moment, and its reservation then stays `reserved`. The database cannot tell whether the
+model was called.
+
+`DatabaseBudgetStore::unresolved()` returns the reservations of a tenant whose cost is still open, `reserved` and
+`held_unknown`, the oldest first. Each reservation keeps the time at which it was made, by the clock that the
+application gives to the store. A job of the application goes through them:
+
+1. It takes the reservations that are older than the longest call can last. A younger one may belong to a call that
+   is running.
+2. It settles each of them by evidence. A charge is booked at once.
+3. "Nothing was charged" is refused as long as a reservation is `reserved`. For such evidence the job calls `hold()`
+   first. It says with it that the call is over, and the library cannot know that.
+
+No step calls the model. The database has a digest of the question and not the question, and the answer of the dead
+process is lost. Another call is a new attempt with a reservation of its own, after evidence has ended the old one.
+
 ### What proves nothing
 
 A sum for a day or a project, an estimate, a token count, a timeout and a missing line on an invoice prove neither a
