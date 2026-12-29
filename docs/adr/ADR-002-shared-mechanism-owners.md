@@ -77,7 +77,7 @@ The transport also waits for the Service Client compatibility spike that the
 
 ## References
 
-- [Conformance blueprint](../how-to/conformance-blueprint.md), decisions D-02,
+- [Conformance blueprint](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/how-to/conformance-blueprint.md), decisions D-02,
   D-03 and D-05.
 - [Cross-component invariants](../architecture/INVARIANTS.md) and
   [portfolio](../architecture/PORTFOLIO.md).

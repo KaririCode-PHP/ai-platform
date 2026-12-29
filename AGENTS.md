@@ -24,5 +24,5 @@ component specification and the applicable decisions before implementation.
   CI is a second validation; only release an admitted exact revision, with
   signed tags, artifact provenance, SBOM and maintainer approval.
 
-See the [admission plan](docs/quality/ADMISSION.md). Do not declare a level
-before approval.
+Do not declare an ARFA or ASVS level before the maintainer has approved its
+evidence ([ADR-003](docs/adr/ADR-003-admission-baseline.md)).

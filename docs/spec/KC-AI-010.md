@@ -44,7 +44,9 @@ application does not make the call.
   the outcome that the provider states; strict JSON and the schema; the semantic rule of the application. Duplicate
   names MUST be refused before the schema is checked. No type is converted.
 - **KC-AI-010-R09** MUST keep the whole ceiling reserved while the cost of a call is unknown. A timeout, an error or
-  an interrupted answer proves no absence of a charge. An uncertain call MUST NOT be repeated blindly.
+  an interrupted answer proves no absence of a charge. An uncertain call MUST NOT be repeated blindly: a new attempt
+  of the same invocation waits until evidence has ended the one before. It is then a call of its own, with its own
+  authorization and its own reservation, and the application states that it may be repeated.
 - **KC-AI-010-R10** MUST count money in integer micro-units, and MUST bind a price revision and a currency to each
   reservation. A charge above the ceiling is stored as it is, blocks new reservations of the account and waits for a
   person. It is not cut and not discarded.

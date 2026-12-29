@@ -79,9 +79,9 @@ Specification 4.9.0 already fixes part of the answer:
 
 ## References
 
-- [Conformance blueprint](../how-to/conformance-blueprint.md), decisions D-06,
+- [Conformance blueprint](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/how-to/conformance-blueprint.md), decisions D-06,
   D-07, D-10 and D-11.
-- [Admission plan](../quality/ADMISSION.md).
+- [Admission plan](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/quality/ADMISSION.md).
 - KaririCode Specification 4.9.0:
   [§4](https://github.com/KaririCode-PHP/specification/blob/d65c082fabee0f950452ce92a07cff472a04cc9e/spec/01-Foundations.md),
   [§17.2](https://github.com/KaririCode-PHP/specification/blob/d65c082fabee0f950452ce92a07cff472a04cc9e/spec/03-Code-Standardization.md),

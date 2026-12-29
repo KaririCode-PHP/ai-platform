@@ -8,7 +8,7 @@
 
 `kc_ai_reservation` previously enforced `PRIMARY KEY (tenant_id, reservation_id)` while storing `invocation_id VARCHAR(128) NOT NULL` without any uniqueness constraint or explicit attempt identifier. Under that schema, two distinct reservation rows (`r1`, `r2`) could both reference the same `(tenant_id, invocation_id)` simultaneously.
 
-Per `docs/how-to/conformance-blueprint.md` (correction `C-07`), an invocation may require a new attempt after reconciliation, and every new attempt must pass authorization and budget checks independently.
+An invocation may require a new attempt after reconciliation, and every new attempt must pass authorization and budget checks independently (KC-AI-010-R09).
 
 ## Decision
 
