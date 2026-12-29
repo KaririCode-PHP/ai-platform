@@ -10,8 +10,12 @@ use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\ChargeReceipt;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
+use KaririCode\AI\Platform\Chat\ChatCapability;
+use KaririCode\AI\Platform\Chat\ChatRequest;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
+use KaririCode\AI\Platform\Schema\ObjectSchema;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
@@ -61,7 +65,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame($message, $receipt->message(self::SOURCE));
 
         $authority = $this->authority(publicKey: $publicKey);
-        $this->store->reserve('acme', $r);
+        $this->reserve($r);
         self::assertSame(BudgetDecision::Denied, $authority->record('acme', self::receipt($r, 41, 'receipt-43'), $signature));
         self::assertSame(BudgetDecision::Apply, $authority->record('acme', $receipt, $signature));
         self::assertSame(41, $authority->confirmed($r)?->actual);
@@ -75,7 +79,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $signature = $this->sign($receipt);
         self::assertSame(BudgetDecision::Denied, $this->authority->record('acme', $receipt, $signature));
 
-        $this->store->reserve('acme', $r);
+        $this->reserve($r);
         $this->store->hold('acme', $r);
         self::assertEquals(BudgetEntry::hold($r), $this->store->settle('acme', $r, $this->authority));
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $signature));
@@ -94,7 +98,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
     {
         $r = self::reservation();
         $receipt = self::receipt($r, 20);
-        $this->store->reserve('acme', $r);
+        $this->reserve($r);
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
 
         self::assertEquals($receipt->entry, $this->store->settle('acme', $r, $this->authority));
@@ -107,7 +111,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
     {
         $r = self::reservation();
         $receipt = self::receipt($r, null);
-        $this->store->reserve('acme', $r);
+        $this->reserve($r);
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
 
         self::assertSame(BudgetDecision::Denied, $this->store->settle('acme', $r, $this->authority));
@@ -125,7 +129,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $other = self::reservation('2');
         $foreign = self::reservation(tenant: 'globex');
         foreach ([$r, $other, $foreign] as $request) {
-            self::assertSame(BudgetDecision::Apply, $this->store->reserve($request->scope->tenant, $request));
+            self::assertSame(BudgetDecision::Apply, $this->reserve($request));
         }
         $zero = self::receipt($r, 0);
         $signature = $this->sign($zero);
@@ -151,7 +155,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
     {
         $r = self::reservation();
         $receipt = self::receipt($r, 20);
-        $this->store->reserve('acme', $r);
+        $this->reserve($r);
         $this->store->hold('acme', $r);
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
 
@@ -172,7 +176,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
     {
         $r = self::reservation();
         $receipt = self::receipt($r, 20);
-        $this->store->reserve('acme', $r);
+        $this->reserve($r);
         $signature = sodium_crypto_sign_detached($receipt->message($name), $this->secret);
 
         self::assertSame(BudgetDecision::Denied, $this->authority(source: $name)->record('acme', $receipt, $signature));
@@ -204,7 +208,7 @@ final class DatabaseChargeAuthorityTest extends TestCase
     {
         $r = self::reservation();
         $receipt = self::receipt($r, PHP_INT_MAX);
-        $this->store->reserve('acme', $r);
+        $this->reserve($r);
         self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
         self::assertEquals($receipt->entry, $this->store->settle('acme', $r, $this->authority));
         self::assertSame([PHP_INT_MAX], $this->db->executeQuery('SELECT actual_micros FROM kc_ai_reservation')->fetchNumeric());
@@ -213,6 +217,14 @@ final class DatabaseChargeAuthorityTest extends TestCase
     private function authority(string $source = self::SOURCE, ?string $publicKey = null): DatabaseChargeAuthority
     {
         return new DatabaseChargeAuthority(writer: $this->db, source: $source, publicKey: $publicKey ?? $this->publicKey);
+    }
+
+    /** @phpstan-impure */
+    private function reserve(Reservation $reservation): BudgetDecision
+    {
+        $request = new ChatRequest('Is invoice 42 paid?', ChatCapability::StructuredResponse, new ObjectSchema([]));
+
+        return $this->store->reserve($reservation->scope->tenant, $reservation, RequestDigest::of($request));
     }
 
     private static function reservation(string $number = '1', string $tenant = 'acme'): Reservation

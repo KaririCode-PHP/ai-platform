@@ -12,6 +12,7 @@ use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Chat\ChatCapability;
 use KaririCode\AI\Platform\Chat\ChatRequest;
 use KaririCode\AI\Platform\Chat\ChatResult;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
@@ -86,6 +87,19 @@ final class GovernedInferenceExecutorTest extends TestCase
         self::assertNull($result->failure);
         self::assertSame([$request], $model->requests);
         self::assertSame(['reserve acme', 'hold acme', 'settle acme'], $store->calls);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function theReservationIsBoundToTheRequestThatIsSent(): void
+    {
+        $model = new ScriptedChatModel(ChatResult::refused());
+        $store = new RecordingBudgetStore();
+
+        self::executor($model, $store, self::charged(25))->execute('acme', self::reservation(), self::request());
+
+        self::assertCount(1, $model->requests);
+        self::assertEquals([RequestDigest::of($model->requests[0])], $store->requests);
     }
 
     #[Test]

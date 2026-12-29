@@ -7,6 +7,7 @@ namespace KaririCode\AI\Platform\Tests\Double;
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
@@ -16,6 +17,8 @@ final class RecordingBudgetStore implements BudgetStore
 {
     /** @var list<string> */
     public array $calls = [];
+    /** @var list<RequestDigest> */
+    public array $requests = [];
 
     public function __construct(
         private readonly BudgetDecision $reserved = BudgetDecision::Apply,
@@ -25,8 +28,9 @@ final class RecordingBudgetStore implements BudgetStore
     ) {}
 
     #[\Override]
-    public function reserve(string $authenticatedTenant, Reservation $reservation): BudgetDecision
+    public function reserve(string $authenticatedTenant, Reservation $reservation, RequestDigest $request): BudgetDecision
     {
+        $this->requests[] = $request;
         $this->note('reserve', $authenticatedTenant);
 
         return $this->reserved;

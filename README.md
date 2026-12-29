@@ -80,7 +80,8 @@ approvals, use [`kariricode/ai-agent`](https://github.com/KaririCode-PHP/ai-agen
   transaction, so calls that run at the same time cannot exceed the limit together.
   [How the budget counts](docs/explanation/accounting.md)
 - **One attempt at a time.** While the cost of a call is unknown, the same question is not asked again, even when a
-  queue delivers the message twice. [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md)
+  queue delivers the message twice. A reservation is good for one question, and another one is refused.
+  [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md)
 - **An unknown cost stays reserved.** After a timeout the ceiling is held. Nothing turns it into zero.
   [ADR-006](docs/adr/ADR-006-governed-inference-execution.md)
 - **The answer waits for its cost.** You get it when the charge is confirmed. Until then you hold an object that

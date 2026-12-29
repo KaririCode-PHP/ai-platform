@@ -109,7 +109,8 @@ It prints `unpaid`.
 A reservation needs three names:
 
 - **The reservation id** is an idempotency key. Take one that is the same when the same job runs twice, for example
-  the id of the message in your queue. A second worker with the same key gets `Replay` and calls no model.
+  the id of the message in your queue. A second worker with the same key gets `Replay` and calls no model. A key is
+  good for one question: with another prompt or another schema the answer is `Conflict`.
 - **The invocation** is the question. All attempts to answer it share the name, and only one of them can be open.
 - **The attempt** is one try. A new try needs a new attempt name and a new reservation id.
 
@@ -124,8 +125,8 @@ request of a user.
 | `$governed->withheld` | There is an answer, and its cost is not confirmed | Keep the object, and call `settle()` when the bill may be there |
 | `$governed->failure` and no answer | The model failed, or a gate refused its answer | Look at the exception. The ceiling stays held until the cost is confirmed |
 | `NotDispatched` with `Denied` | The account has no room, or it is blocked | Tell the tenant. No model was called |
-| `NotDispatched` with `Replay` | This reservation was used before | Do not call again. Another worker has the answer |
-| `NotDispatched` with `Conflict` | Another attempt of this question is open | Wait until it is settled |
+| `NotDispatched` with `Replay` | The same question came with this reservation before | Do not call again. Another worker has the answer |
+| `NotDispatched` with `Conflict` | Another attempt of this invocation is open, or the reservation id belongs to another question | Wait until the attempt is settled, or correct the id. No model was called |
 
 `execute()` throws `BudgetStorageException` when the database fails at the reservation. No model was called then, and
 the same call can be made again.

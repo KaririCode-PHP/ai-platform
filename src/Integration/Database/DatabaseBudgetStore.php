@@ -9,6 +9,7 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
@@ -39,16 +40,20 @@ final readonly class DatabaseBudgetStore implements BudgetStore
 
     /** @phpstan-impure */
     #[\Override]
-    public function reserve(string $authenticatedTenant, Reservation $reservation): BudgetDecision
+    public function reserve(string $authenticatedTenant, Reservation $reservation, RequestDigest $request): BudgetDecision
     {
-        return $this->apply($authenticatedTenant, BudgetEntry::reserve($reservation));
+        return $this->write(
+            tenant: $authenticatedTenant,
+            reservation: $reservation,
+            work: fn(Connection $writer): BudgetDecision => $this->admit(writer: $writer, reservation: $reservation, request: $request),
+        );
     }
 
     /** @phpstan-impure */
     #[\Override]
     public function hold(string $authenticatedTenant, Reservation $reservation): BudgetDecision
     {
-        return $this->apply($authenticatedTenant, BudgetEntry::hold($reservation));
+        return $this->book($authenticatedTenant, BudgetEntry::hold($reservation));
     }
 
     /** @phpstan-impure */
@@ -65,7 +70,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
             return $this->standing($reservation);
         }
 
-        $decision = $this->apply($authenticatedTenant, $evidence);
+        $decision = $this->book($authenticatedTenant, $evidence);
 
         return BudgetDecision::Apply === $decision || BudgetDecision::Replay === $decision ? $evidence : $decision;
     }
@@ -76,16 +81,24 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         return $authenticatedTenant === $reservation->scope->tenant && !$this->connection->isTransactionActive();
     }
 
-    private function apply(string $authenticatedTenant, BudgetEntry $next): BudgetDecision
+    private function book(string $tenant, BudgetEntry $next): BudgetDecision
     {
-        if (!$this->serves($authenticatedTenant, $next->reservation)) {
+        return $this->write(
+            tenant: $tenant,
+            reservation: $next->reservation,
+            work: fn(Connection $writer): BudgetDecision => $this->change($writer, $next),
+        );
+    }
+
+    /** @param \Closure(Connection): BudgetDecision $work */
+    private function write(string $tenant, Reservation $reservation, \Closure $work): BudgetDecision
+    {
+        if (!$this->serves($tenant, $reservation)) {
             return BudgetDecision::Denied;
         }
 
         try {
-            return self::confirmed($this->connection->transactional(
-                fn(Connection $writer): BudgetDecision => $this->locked($writer, $next),
-            ));
+            return self::confirmed($this->connection->transactional($work));
         } catch (\Throwable) {
             throw BudgetStorageException::unconfirmed();
         }
@@ -95,7 +108,8 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     private function standing(Reservation $reservation): BudgetEntry|BudgetDecision
     {
         try {
-            $current = self::find($this->connection, $reservation);
+            $row = self::row($this->connection, $reservation);
+            $current = null === $row ? null : StoredBudget::entry($row);
         } catch (\Throwable) {
             throw BudgetStorageException::unconfirmed();
         }
@@ -107,14 +121,15 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         return $current->reservation->matches($reservation) ? $current : BudgetDecision::Conflict;
     }
 
-    private static function find(Connection $connection, Reservation $reservation): ?BudgetEntry
+    /** @return array<string, mixed>|null */
+    private static function row(Connection $connection, Reservation $reservation): ?array
     {
         $row = $connection->executeQuery(
-            'SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?',
+            'SELECT tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?',
             [$reservation->scope->tenant, $reservation->key->id],
         )->fetchAssociative();
 
-        return false === $row ? null : StoredBudget::entry($row);
+        return false === $row ? null : $row;
     }
 
     private static function confirmed(mixed $result): BudgetDecision
@@ -122,36 +137,67 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         return $result instanceof BudgetDecision ? $result : throw BudgetStorageException::unconfirmed();
     }
 
-    private function locked(Connection $writer, BudgetEntry $next): BudgetDecision
+    /** Decides about a reservation that may be new. */
+    private function admit(Connection $writer, Reservation $reservation, RequestDigest $request): BudgetDecision
     {
-        $tenant = $next->reservation->scope->tenant;
-        // Serialize even the first insert across SQLite, PostgreSQL, MySQL, and MariaDB.
-        // Do not reject count === 0 here: PdoMySqlDriver does not set PDO::MYSQL_ATTR_FOUND_ROWS,
-        // so MySQL/MariaDB return 0 changed rows for a valid locked row. Confirm existence via SELECT.
+        $account = $this->lockedAccount($writer, $reservation->scope->tenant);
+        if (null === $account) {
+            return BudgetDecision::Denied;
+        }
+        $row = self::row($writer, $reservation);
+        // A reservation that exists belongs to its request. A new one needs an invocation without an open attempt.
+        $conflict = null === $row ? $this->attemptIsTaken($writer, $reservation) : $row['request_digest'] !== $request->value;
+        if ($conflict) {
+            return BudgetDecision::Conflict;
+        }
+
+        $next = BudgetEntry::reserve($reservation);
+        $decision = self::ledgerFromAccount($account)->decide($next, null === $row ? null : StoredBudget::entry($row));
+        if (BudgetDecision::Apply === $decision) {
+            if (!$this->invocationAdmits($writer, $reservation)) {
+                return BudgetDecision::Denied;
+            }
+            $this->insert(writer: $writer, reservation: $reservation, request: $request);
+            $this->account(writer: $writer, next: $next, account: $account);
+        }
+
+        return $decision;
+    }
+
+    /** Decides about the next state of a reservation that exists. */
+    private function change(Connection $writer, BudgetEntry $next): BudgetDecision
+    {
+        $account = $this->lockedAccount($writer, $next->reservation->scope->tenant);
+        $row = self::row($writer, $next->reservation);
+        if (null === $account || null === $row) {
+            return BudgetDecision::Denied;
+        }
+
+        $decision = self::ledgerFromAccount($account)->decide($next, StoredBudget::entry($row));
+        if (BudgetDecision::Apply === $decision) {
+            $this->update($writer, $next);
+            $this->account(writer: $writer, next: $next, account: $account);
+        }
+
+        return $decision;
+    }
+
+    /**
+     * Holds the row of the account until the transaction ends, so that even the
+     * first insert of two processes cannot happen at the same time.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function lockedAccount(Connection $writer, string $tenant): ?array
+    {
+        // MySQL and MariaDB count changed rows and answer 0 here. The SELECT says whether there is an account.
         $count = $writer->executeStatement('UPDATE kc_ai_budget SET blocked = blocked WHERE tenant_id = ?', [$tenant]);
         if ($count > 1) {
             throw BudgetStorageException::unconfirmed();
         }
         $account = $writer->executeQuery('SELECT tenant_id, currency, price_revision, limit_micros, admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = ?', [$tenant])->fetchAssociative();
-        if (false === $account) {
-            return BudgetDecision::Denied;
-        }
-        $ledger = self::ledgerFromAccount($account);
-        $current = self::find($writer, $next->reservation);
-        if (null === $current && $this->attemptIsTaken($writer, $next)) {
-            return BudgetDecision::Conflict;
-        }
 
-        $decision = $ledger->decide($next, $current);
-        if (BudgetDecision::Apply === $decision) {
-            if (!$this->invocationAdmits($writer, $next)) {
-                return BudgetDecision::Denied;
-            }
-            $this->persist($writer, $next);
-            $this->account($writer, $next, $account);
-        }
-
-        return $decision;
+        return false === $account ? null : $account;
     }
 
     /** @param array<string, mixed> $account */
@@ -167,14 +213,8 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     }
 
     /** The same attempt under another reservation, or another attempt whose cost is still open (ADR-005). */
-    private function attemptIsTaken(Connection $writer, BudgetEntry $next): bool
+    private function attemptIsTaken(Connection $writer, Reservation $r): bool
     {
-        if (BudgetState::Reserved !== $next->state) {
-            return false;
-        }
-
-        $r = $next->reservation;
-
         return false !== $writer->executeQuery(
             "SELECT reservation_id FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ? AND (attempt_id = ? OR state IN ('reserved', 'held_unknown'))",
             [$r->scope->tenant, $r->key->invocation, $r->key->attempt],
@@ -182,13 +222,8 @@ final readonly class DatabaseBudgetStore implements BudgetStore
     }
 
     /** No other attempt is open here, so only the confirmed charges of the earlier ones count. */
-    private function invocationAdmits(Connection $writer, BudgetEntry $next): bool
+    private function invocationAdmits(Connection $writer, Reservation $r): bool
     {
-        if (BudgetState::Reserved !== $next->state) {
-            return true;
-        }
-
-        $r = $next->reservation;
         $limit = $writer->executeQuery(
             'SELECT currency, price_revision, limit_micros FROM kc_ai_invocation_budget WHERE tenant_id = ? AND invocation_id = ?',
             [$r->scope->tenant, $r->key->invocation],
@@ -244,22 +279,21 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         }
     }
 
-    private function persist(Connection $writer, BudgetEntry $next): void
+    private function insert(Connection $writer, Reservation $reservation, RequestDigest $request): void
     {
-        $r = $next->reservation;
-        if (BudgetState::Reserved === $next->state) {
-            self::one($writer->executeStatement(
-                sql: 'INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                params: [$r->scope->tenant, $r->key->id, $r->key->invocation, $r->key->attempt, $r->scope->currency, $r->scope->priceRevision, $r->ceiling, $next->state->value],
-                types: [6 => ParameterType::INTEGER->value],
-            ));
+        [$scope, $key] = [$reservation->scope, $reservation->key];
+        self::one($writer->executeStatement(
+            sql: 'INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            params: [$scope->tenant, $key->id, $key->invocation, $key->attempt, $request->value, $scope->currency, $scope->priceRevision, $reservation->ceiling, BudgetState::Reserved->value],
+            types: [7 => ParameterType::INTEGER->value],
+        ));
+    }
 
-            return;
-        }
-
+    private function update(Connection $writer, BudgetEntry $next): void
+    {
         self::one($writer->executeStatement(
             sql: 'UPDATE kc_ai_reservation SET state = ?, actual_micros = ? WHERE tenant_id = ? AND reservation_id = ?',
-            params: [$next->state->value, $next->actual, $r->scope->tenant, $r->key->id],
+            params: [$next->state->value, $next->actual, $next->reservation->scope->tenant, $next->reservation->key->id],
             types: [1 => null === $next->actual ? ParameterType::NULL->value : ParameterType::INTEGER->value],
         ));
     }

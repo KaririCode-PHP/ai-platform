@@ -44,7 +44,7 @@ use KaririCode\Serializer\ValueObject\JsonObject;
 final readonly class ObjectSchema
 {
     /** @var array<string, self|StringSchema|IntegerSchema> */
-    private array $fields;
+    public array $fields;
     /** @var int<1, 512> */
     private int $depth;
 

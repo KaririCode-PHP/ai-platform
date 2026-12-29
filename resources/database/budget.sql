@@ -14,6 +14,7 @@ CREATE TABLE kc_ai_reservation (
     reservation_id VARCHAR(128) NOT NULL,
     invocation_id VARCHAR(128) NOT NULL,
     attempt_id VARCHAR(128) NOT NULL,
+    request_digest CHAR(64) NOT NULL,
     currency VARCHAR(3) NOT NULL,
     price_revision VARCHAR(128) NOT NULL,
     ceiling_micros BIGINT NOT NULL CHECK (ceiling_micros >= 0),

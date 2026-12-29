@@ -22,10 +22,14 @@ use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\ChargeReceipt;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
+use KaririCode\AI\Platform\Chat\ChatCapability;
+use KaririCode\AI\Platform\Chat\ChatRequest;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
+use KaririCode\AI\Platform\Schema\ObjectSchema;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
@@ -112,9 +116,11 @@ function reservation(string $tenant, string $name, string $invocation = ''): Res
     );
 }
 
-function reserve(string $dsn, Reservation $r, ?string $tenant = null): string
+function reserve(string $dsn, Reservation $r, string $question = 'Is invoice 42 paid?', ?string $tenant = null): string
 {
-    return (new DatabaseBudgetStore(writer($dsn)))->reserve($tenant ?? $r->scope->tenant, $r)->name;
+    $request = RequestDigest::of(new ChatRequest($question, ChatCapability::StructuredResponse, new ObjectSchema([])));
+
+    return (new DatabaseBudgetStore(writer($dsn)))->reserve($tenant ?? $r->scope->tenant, $r, $request)->name;
 }
 
 function hold(string $dsn, Reservation $r): string
@@ -205,6 +211,16 @@ function proveOneReservation(string $dsn, int $workers): void
     echo "PASS {$workers} workers with one reservation: one may call, the others replay\n";
 }
 
+function proveOneRequest(string $dsn, int $workers): void
+{
+    $tenant = "two-questions-{$workers}";
+    openAccount($dsn, $tenant);
+    $answers = race($workers, static fn(int $index): string => reserve($dsn, reservation($tenant, 'shared'), 0 === $index % 2 ? 'Is invoice 42 paid?' : 'Is invoice 43 paid?'));
+    verifyAnswers(['Apply' => 1, 'Replay' => intdiv($workers, 2) - 1, 'Conflict' => intdiv($workers, 2)], $answers, $tenant);
+    verifyBalance($dsn, $tenant, 0, 60);
+    echo "PASS {$workers} workers with one reservation and two questions: one may call, the other question is a conflict\n";
+}
+
 function proveLimitOfTheAccount(string $dsn, int $workers): void
 {
     $tenant = "own-invocations-{$workers}";
@@ -271,7 +287,7 @@ function proveInterruption(string $dsn, string $engine): void
     openAccount($dsn, 'rollback');
     openAccount($dsn, 'foreign');
     $r = reservation('rollback', 'shared');
-    verifyAnswer('Denied', reserve($dsn, $r, 'foreign'), 'forged tenant');
+    verifyAnswer('Denied', reserve($dsn, $r, tenant: 'foreign'), 'forged tenant');
     verifyAnswer('Apply', reserve($dsn, reservation('foreign', 'shared')), 'same key of another tenant');
     $db = administrator($dsn);
     $db->exec('sqlite' === $engine
@@ -319,6 +335,7 @@ try {
 
     foreach ([4, 16] as $workers) {
         proveOneReservation($dsn, $workers);
+        proveOneRequest($dsn, $workers);
         proveLimitOfTheAccount($dsn, $workers);
         proveOneOpenAttempt($dsn, $workers);
         proveOneSettlement($dsn, $workers);

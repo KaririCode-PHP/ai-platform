@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Chat\ChatRequest;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Contract\ChatModel;
@@ -17,9 +18,10 @@ use KaririCode\AI\Platform\Exception\BudgetStorageException;
  * Calls a model on the account of a tenant: reserves the ceiling, makes the
  * call, and gives the answer out when its cost is confirmed.
  *
- * The model is called at most once for each reservation. After the call has
- * started, everything is a result: an exception of the model, an answer that did
- * not pass a gate, a store that fails.
+ * The model is called at most once for each reservation, and a reservation is
+ * good for one request. After the call has started, everything is a result: an
+ * exception of the model, an answer that did not pass a gate, a store that
+ * fails.
  *
  * Preconditions: the application has authenticated the tenant and has opened its
  * account. The ceiling covers everything that the provider may bill for the call.
@@ -105,7 +107,7 @@ final readonly class GovernedInferenceExecutor
      */
     public function execute(string $authenticatedTenant, Reservation $reservation, #[\SensitiveParameter] ChatRequest $request): GovernedResult
     {
-        $decision = $this->store->reserve($authenticatedTenant, $reservation);
+        $decision = $this->store->reserve(authenticatedTenant: $authenticatedTenant, reservation: $reservation, request: RequestDigest::of($request));
         if (BudgetDecision::Apply !== $decision) {
             return GovernedResult::notDispatched($decision);
         }

@@ -51,9 +51,10 @@ application does not make the call.
   repeated blindly: a new attempt of the same invocation waits until evidence has ended the one before. It is then a
   call of its own, with its own authorization and its own reservation, and the application states that it may be
   repeated.
-- **KC-AI-010-R10** MUST count money in integer micro-units, and MUST bind a price revision and a currency to each
-  reservation. A charge above the ceiling is stored as it is, blocks new reservations of the account and waits for a
-  person. It is not cut and not discarded.
+- **KC-AI-010-R10** MUST count money in integer micro-units, and MUST bind a price revision, a currency and the
+  request itself to each reservation. The same reservation with another request MUST be refused, and no call is made.
+  A charge above the ceiling is stored as it is, blocks new reservations of the account and waits for a person. It is
+  not cut and not discarded.
 - **KC-AI-010-R12** MUST pass on the token counts that a provider reports, and MUST say "unknown" when it reports
   none. A count is information. It never settles a charge.
 
@@ -80,6 +81,7 @@ fixtures are synthetic.
 | KC-AI-010-R09 | KC-AI-010-T13 | A second attempt of an invocation is refused while the first one is open, also when many processes ask at once |
 | KC-AI-010-R09 | KC-AI-010-T14 | An answer whose cost is not confirmed is withheld, and comes out with the evidence, without a second call |
 | KC-AI-010-R10 | KC-AI-010-T10 | A fraction of a micro-unit is refused; a charge above the ceiling is kept and blocks the next reservation |
+| KC-AI-010-R10 | KC-AI-010-T15 | A reservation that comes again with another request is a conflict, and no model is called |
 | KC-AI-010-R12 | KC-AI-010-T12 | A response without usage gives no token count, and no guess |
 
 `tests/fixtures/` holds the answers that these tests share, each with the gate at which it stops. A JSON Schema

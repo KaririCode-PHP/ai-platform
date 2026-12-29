@@ -10,9 +10,13 @@ use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Budget\ReservationKey;
+use KaririCode\AI\Platform\Chat\ChatCapability;
+use KaririCode\AI\Platform\Chat\ChatRequest;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
+use KaririCode\AI\Platform\Schema\ObjectSchema;
 use KaririCode\AI\Platform\Tests\Double\FixedChargeAuthority;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
@@ -46,8 +50,8 @@ final class DatabaseBudgetStoreTest extends TestCase
     #[Group('fail-closed')]
     public function anotherTenantAndAnUnknownAccountReserveNothing(): void
     {
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('globex', self::request()));
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('initech', self::request(tenant: 'initech')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('globex', self::request()));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('initech', self::request(tenant: 'initech')));
         self::assertSame(0, $this->reservations());
     }
 
@@ -59,7 +63,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         $authority = new FixedChargeAuthority(null, new \LogicException('The authority must not be asked.'));
         $this->db->beginTransaction();
 
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', $r));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $r));
         self::assertSame(BudgetDecision::Denied, $this->store->hold('acme', $r));
         self::assertSame(BudgetDecision::Denied, $this->store->settle('acme', $r, $authority));
         self::assertTrue($this->db->isTransactionActive());
@@ -73,21 +77,42 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $r = self::request();
         $release = BudgetEntry::release($r);
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $r));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('globex', self::request(tenant: 'globex')));
-        self::assertSame(BudgetDecision::Conflict, $this->store->reserve('acme', self::request(ceiling: 12)));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $r));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('globex', self::request(tenant: 'globex')));
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', self::request(ceiling: 12)));
         self::assertSame(BudgetDecision::Apply, $this->store->hold('acme', $r));
         self::assertSame(BudgetDecision::Replay, $this->store->hold('acme', $r));
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('other')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('other')));
         self::assertSame([0, 60, 0], $this->balance('acme'));
 
         // A new price list does not change what was reserved under the old one.
         $this->db->executeStatement('UPDATE kc_ai_budget SET price_revision = ? WHERE tenant_id = ?', ['two', 'acme']);
         self::assertSame($release, $this->settle($release));
         self::assertSame($release, $this->settle($release));
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('other')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('other')));
         self::assertSame([0, 0, 0], $this->balance('acme'));
         self::assertSame([0, 60, 0], $this->balance('globex'));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aReservationBelongsToOneRequest(): void
+    {
+        $r = self::request();
+        $other = self::question('Is invoice 43 paid?');
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $r));
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', $r, $other));
+        self::assertSame(BudgetDecision::Replay, $this->reserve('acme', $r));
+
+        $this->store->hold('acme', $r);
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', $r, $other));
+        $this->charge($r, 25);
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', $r, $other));
+        self::assertSame(BudgetDecision::Replay, $this->reserve('acme', $r));
+        self::assertSame([25, 0, 0], $this->balance('acme'));
+
+        // The same name is another reservation in the account of another tenant.
+        self::assertSame(BudgetDecision::Apply, $this->reserve('globex', self::request(tenant: 'globex'), $other));
     }
 
     #[Test]
@@ -96,13 +121,13 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $running = self::request('running', ceiling: 100);
         $next = self::request('next', ceiling: 100);
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $running));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $running));
 
         self::assertSame(BudgetDecision::Denied, $this->settle(BudgetEntry::release($running)));
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', $next));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $next));
 
         $this->charge($running, 100);
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', $next));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $next));
         self::assertSame([100, 0, 0], $this->balance('acme'));
     }
 
@@ -110,12 +135,12 @@ final class DatabaseBudgetStoreTest extends TestCase
     public function aChargeSettlesACallWhoseProcessDied(): void
     {
         $r = self::request();
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $r));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $r));
 
         $this->charge($r, 25);
         self::assertSame([25, 0, 0], $this->balance('acme'));
         self::assertSame(BudgetDecision::Conflict, $this->store->hold('acme', $r));
-        self::assertSame(BudgetDecision::Replay, $this->store->reserve('acme', $r));
+        self::assertSame(BudgetDecision::Replay, $this->reserve('acme', $r));
     }
 
     #[Test]
@@ -125,7 +150,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         $nothing = new FixedChargeAuthority(null);
         self::assertSame(BudgetDecision::Denied, $this->store->settle('acme', $r, $nothing));
 
-        $this->store->reserve('acme', $r);
+        $this->reserve('acme', $r);
         self::assertEquals(BudgetEntry::reserve($r), $this->store->settle('acme', $r, $nothing));
         $this->store->hold('acme', $r);
         self::assertEquals(BudgetEntry::hold($r), $this->store->settle('acme', $r, $nothing));
@@ -143,7 +168,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     public function evidenceForAnotherReservationOrWithoutAnEndSettlesNothing(): void
     {
         $r = self::request();
-        $this->store->reserve('acme', $r);
+        $this->reserve('acme', $r);
         $this->store->hold('acme', $r);
         $foreign = BudgetEntry::commit(self::request('other'), 1);
         self::assertNotNull($foreign);
@@ -160,7 +185,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     public function theFirstEvidenceIsBookedAndAnotherOneIsAConflict(): void
     {
         $r = self::request();
-        $this->store->reserve('acme', $r);
+        $this->reserve('acme', $r);
         $charge = $this->charge($r, 25);
         $higher = BudgetEntry::commit($r, 26);
         self::assertNotNull($higher);
@@ -175,7 +200,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     public function aFailureOfTheAuthorityPassesThroughAndChangesNothing(): void
     {
         $r = self::request();
-        $this->store->reserve('acme', $r);
+        $this->reserve('acme', $r);
         $failure = new \RuntimeException('The billing service is down.');
 
         try {
@@ -192,7 +217,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     public function aRowThatCannotBeReadIsAFailureAndNotAnOpenReservation(): void
     {
         $r = self::request();
-        $this->store->reserve('acme', $r);
+        $this->reserve('acme', $r);
         $this->db->executeStatement("UPDATE kc_ai_reservation SET currency = 'usd'");
 
         $this->expectException(BudgetStorageException::class);
@@ -207,17 +232,17 @@ final class DatabaseBudgetStoreTest extends TestCase
         $sameAttempt = self::request('r2', ceiling: 40, invocation: 'inv-1', attempt: 'a1');
         $second = self::request('r2', ceiling: 40, invocation: 'inv-1', attempt: 'a2');
 
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $first));
-        self::assertSame(BudgetDecision::Replay, $this->store->reserve('acme', $first));
-        self::assertSame(BudgetDecision::Conflict, $this->store->reserve('acme', $sameAttempt));
-        self::assertSame(BudgetDecision::Conflict, $this->store->reserve('acme', $second));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $first));
+        self::assertSame(BudgetDecision::Replay, $this->reserve('acme', $first));
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', $sameAttempt));
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', $second));
         self::assertSame(BudgetDecision::Apply, $this->store->hold('acme', $first));
-        self::assertSame(BudgetDecision::Conflict, $this->store->reserve('acme', $second));
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', $second));
         self::assertSame([0, 40, 0], $this->balance('acme'));
 
         $this->charge($first, 5);
-        self::assertSame(BudgetDecision::Conflict, $this->store->reserve('acme', $sameAttempt));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $second));
+        self::assertSame(BudgetDecision::Conflict, $this->reserve('acme', $sameAttempt));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $second));
         self::assertSame([5, 40, 0], $this->balance('acme'));
     }
 
@@ -227,18 +252,18 @@ final class DatabaseBudgetStoreTest extends TestCase
         $first = self::request('r1', ceiling: 40, invocation: 'inv-1', attempt: 'a1');
         $second = self::request('r2', ceiling: 40, invocation: 'inv-1', attempt: 'a2');
 
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $first));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $first));
         $this->release($first);
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $second));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $second));
         self::assertSame([0, 40, 0], $this->balance('acme'));
     }
 
     #[Test]
     public function anOpenAttemptHoldsBackNeitherOtherInvocationsNorOtherTenants(): void
     {
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', self::request('r1', ceiling: 40, invocation: 'inv-1')));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', self::request('r2', ceiling: 40, invocation: 'inv-2')));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('globex', self::request('r1', ceiling: 40, invocation: 'inv-1', tenant: 'globex')));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', self::request('r1', ceiling: 40, invocation: 'inv-1')));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', self::request('r2', ceiling: 40, invocation: 'inv-2')));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('globex', self::request('r1', ceiling: 40, invocation: 'inv-1', tenant: 'globex')));
         self::assertSame([0, 80, 0], $this->balance('acme'));
         self::assertSame([0, 40, 0], $this->balance('globex'));
     }
@@ -249,7 +274,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         $first = self::request('first');
         $second = self::request('second', ceiling: 40);
         foreach ([$first, $second] as $request) {
-            self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $request));
+            self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $request));
         }
         $charge = $this->charge($first, PHP_INT_MAX);
         self::assertSame($charge, $this->settle($charge));
@@ -257,7 +282,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->charge($second, 1);
         self::assertSame([PHP_INT_MAX, 0, 1], $this->balance('acme'));
         self::assertSame([PHP_INT_MAX, 1], $this->db->executeQuery('SELECT actual_micros FROM kc_ai_reservation WHERE tenant_id = ? ORDER BY reservation_id', ['acme'])->fetchFirstColumn());
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('next', ceiling: 0)));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('next', ceiling: 0)));
     }
 
     #[Test]
@@ -265,11 +290,11 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $this->db->executeStatement('UPDATE kc_ai_budget SET limit_micros = ? WHERE tenant_id = ?', [PHP_INT_MAX, 'acme']);
         $maximum = self::request(ceiling: PHP_INT_MAX);
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $maximum));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $maximum));
         $this->charge($maximum, PHP_INT_MAX);
         self::assertSame([PHP_INT_MAX, 0, 0], $this->balance('acme'));
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('paid', ceiling: 1)));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', self::request('free', ceiling: 0)));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('paid', ceiling: 1)));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', self::request('free', ceiling: 0)));
         self::assertSame([PHP_INT_MAX, 0, 0], $this->balance('acme'));
     }
 
@@ -279,7 +304,7 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->db->executeStatement("CREATE TRIGGER abort_balance BEFORE UPDATE OF reserved_micros ON kc_ai_budget BEGIN SELECT RAISE(ABORT, 'private'); END");
 
         try {
-            $this->store->reserve('acme', self::request());
+            $this->reserve('acme', self::request());
             self::fail('Expected rollback.');
         } catch (BudgetStorageException $error) {
             self::assertSame(5705, $error->getCode());
@@ -306,14 +331,14 @@ final class DatabaseBudgetStoreTest extends TestCase
         $request = self::request();
         $charge = BudgetEntry::commit($request, 61);
         self::assertNotNull($charge);
-        self::assertSame(BudgetDecision::Apply, $store->reserve('acme', $request));
+        self::assertSame(BudgetDecision::Apply, $store->reserve('acme', $request, self::question()));
         self::assertSame(BudgetDecision::Apply, $store->hold('acme', $request));
         self::assertSame($charge, $store->settle('acme', $request, new FixedChargeAuthority($charge)));
 
         $int = ParameterType::INTEGER->value;
         $writes = $this->recordedWrites;
         self::assertCount(8, $writes);
-        self::assertSame([6 => $int], $writes[1][1]);
+        self::assertSame([7 => $int], $writes[1][1]);
         self::assertSame([1 => ParameterType::NULL->value], $writes[4][1]);
         self::assertSame([1 => $int], $writes[6][1]);
         self::assertSame([[0, 60, 0, 'acme'], [$int, $int, $int]], $writes[2]);
@@ -326,7 +351,7 @@ final class DatabaseBudgetStoreTest extends TestCase
     public function blockedAccountRefusesEvenFreeDispatch(): void
     {
         $this->db->executeStatement('UPDATE kc_ai_budget SET blocked = 1 WHERE tenant_id = ?', ['acme']);
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request(ceiling: 0)));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request(ceiling: 0)));
         self::assertSame([0, 0, 1], $this->balance('acme'));
         self::assertSame(0, $this->reservations());
     }
@@ -334,12 +359,12 @@ final class DatabaseBudgetStoreTest extends TestCase
     #[Test]
     public function nonUniqueAccountLockCannotAuthorizeAWrite(): void
     {
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', self::request()));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', self::request()));
         $this->db->executeStatement('ALTER TABLE kc_ai_budget RENAME TO original_budget');
         $this->db->executeStatement('CREATE TABLE kc_ai_budget AS SELECT * FROM original_budget');
         $this->db->executeStatement('INSERT INTO kc_ai_budget SELECT * FROM original_budget');
         $this->expectException(BudgetStorageException::class);
-        $this->store->reserve('acme', self::request());
+        $this->reserve('acme', self::request());
     }
 
     #[Test]
@@ -360,16 +385,16 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->limitInvocation('inv-1', 60);
         $attempt = static fn(int $number, int $ceiling): Reservation => self::request("r{$number}", ceiling: $ceiling, invocation: 'inv-1', attempt: "a{$number}");
 
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', $attempt(1, 61)));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $attempt(1, 60)));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $attempt(1, 61)));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $attempt(1, 60)));
         $this->charge($attempt(1, 60), 15);
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', $attempt(2, 46)));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $attempt(2, 45)));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $attempt(2, 46)));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $attempt(2, 45)));
         $this->release($attempt(2, 45));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $attempt(3, 20)));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $attempt(3, 20)));
         $this->charge($attempt(3, 20), 20);
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', $attempt(4, 26)));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $attempt(4, 25)));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $attempt(4, 26)));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $attempt(4, 25)));
         self::assertSame([35, 25, 0], $this->balance('acme'));
     }
 
@@ -381,9 +406,9 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->limitInvocation('inv-old', 100, priceRevision: 'zero');
         $this->limitInvocation('inv-1', 10, tenant: 'globex');
 
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('r1', ceiling: 10, invocation: 'inv-euro')));
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('r2', ceiling: 10, invocation: 'inv-old')));
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', self::request('r3', ceiling: 60, invocation: 'inv-1')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('r1', ceiling: 10, invocation: 'inv-euro')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('r2', ceiling: 10, invocation: 'inv-old')));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', self::request('r3', ceiling: 60, invocation: 'inv-1')));
         self::assertSame([0, 60, 0], $this->balance('acme'));
     }
 
@@ -392,12 +417,12 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $this->limitInvocation('inv-1', 60);
         $open = self::request('r1', ceiling: 50, invocation: 'inv-1', attempt: 'a1');
-        self::assertSame(BudgetDecision::Apply, $this->store->reserve('acme', $open));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $open));
         $this->db->executeStatement('UPDATE kc_ai_invocation_budget SET limit_micros = 10');
 
         self::assertSame(BudgetDecision::Apply, $this->store->hold('acme', $open));
         $this->charge($open, 11);
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('r2', ceiling: 0, invocation: 'inv-1', attempt: 'a2')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('r2', ceiling: 0, invocation: 'inv-1', attempt: 'a2')));
         self::assertSame([11, 0, 0], $this->balance('acme'));
     }
 
@@ -407,15 +432,25 @@ final class DatabaseBudgetStoreTest extends TestCase
     {
         $this->limitInvocation('inv-1', PHP_INT_MAX);
         foreach (['r1', 'r2'] as $id) {
-            $this->db->executeStatement("INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros) VALUES ('acme', ?, 'inv-1', ?, 'USD', 'one', 1, 'committed', ?)", [$id, $id, PHP_INT_MAX]);
+            $this->db->executeStatement("INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros) VALUES ('acme', ?, 'inv-1', ?, ?, 'USD', 'one', 1, 'committed', ?)", [$id, $id, self::question()->value, PHP_INT_MAX]);
         }
 
-        self::assertSame(BudgetDecision::Denied, $this->store->reserve('acme', self::request('r3', ceiling: 0, invocation: 'inv-1', attempt: 'a3')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('r3', ceiling: 0, invocation: 'inv-1', attempt: 'a3')));
     }
 
     private function limitInvocation(string $invocation, int $limit, string $tenant = 'acme', string $currency = 'USD', string $priceRevision = 'one'): void
     {
         $this->db->executeStatement('INSERT INTO kc_ai_invocation_budget (tenant_id, invocation_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?, ?)', [$tenant, $invocation, $currency, $priceRevision, $limit]);
+    }
+
+    /**
+     * Reserves the way the executor does. All tests ask one question, unless they are about another one.
+     *
+     * @phpstan-impure
+     */
+    private function reserve(string $tenant, Reservation $reservation, ?RequestDigest $request = null): BudgetDecision
+    {
+        return $this->store->reserve($tenant, $reservation, $request ?? self::question());
     }
 
     /** Settles the way a billing process does: with the evidence for one reservation. */
@@ -467,6 +502,11 @@ final class DatabaseBudgetStoreTest extends TestCase
         $this->recordedWrites[] = [$params, $types];
 
         return $this->db->executeStatement(sql: $sql, params: $params, types: $types);
+    }
+
+    private static function question(string $prompt = 'Is invoice 42 paid?'): RequestDigest
+    {
+        return RequestDigest::of(new ChatRequest($prompt, ChatCapability::StructuredResponse, new ObjectSchema([])));
     }
 
     private static function request(

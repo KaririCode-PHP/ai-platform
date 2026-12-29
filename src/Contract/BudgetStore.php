@@ -7,6 +7,7 @@ namespace KaririCode\AI\Platform\Contract;
 use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 
 /**
@@ -35,18 +36,25 @@ use KaririCode\AI\Platform\Exception\BudgetStorageException;
  * use KaririCode\AI\Platform\Budget\BudgetState;
  * use KaririCode\AI\Platform\Budget\Reservation;
  * use KaririCode\AI\Platform\Budget\ReservationKey;
+ * use KaririCode\AI\Platform\Chat\ChatCapability;
+ * use KaririCode\AI\Platform\Chat\ChatRequest;
+ * use KaririCode\AI\Platform\Chat\RequestDigest;
  * use KaririCode\AI\Platform\Contract\BudgetStore;
  * use KaririCode\AI\Platform\Contract\ChargeAuthority;
+ * use KaririCode\AI\Platform\Schema\ObjectSchema;
  *
  * // a store for a test: one account without a limit, kept in memory
  * $store = new class implements BudgetStore {
  *     public array $entries = [];
- *     public function reserve(string $authenticatedTenant, Reservation $reservation): BudgetDecision
+ *     public array $requests = [];
+ *     public function reserve(string $authenticatedTenant, Reservation $reservation, RequestDigest $request): BudgetDecision
  *     {
- *         if (isset($this->entries[$reservation->key->id])) {
- *             return BudgetDecision::Replay;
+ *         $id = $reservation->key->id;
+ *         if (isset($this->entries[$id])) {
+ *             return $this->requests[$id] === $request->value ? BudgetDecision::Replay : BudgetDecision::Conflict;
  *         }
- *         $this->entries[$reservation->key->id] = BudgetEntry::reserve($reservation);
+ *         $this->entries[$id] = BudgetEntry::reserve($reservation);
+ *         $this->requests[$id] = $request->value;
  *         return BudgetDecision::Apply;
  *     }
  *     public function hold(string $authenticatedTenant, Reservation $reservation): BudgetDecision
@@ -70,12 +78,17 @@ use KaririCode\AI\Platform\Exception\BudgetStorageException;
  * $reservation = Reservation::create(new BudgetScope('acme', 'USD', '2026-12'),
  *     new ReservationKey('question-7-attempt-1', 'question-7', 'attempt-1'), 5_000);
  * assert($reservation !== null);
+ * $digest = static fn(string $prompt): RequestDigest => RequestDigest::of(new ChatRequest($prompt,
+ *     ChatCapability::StructuredResponse, new ObjectSchema([])));
+ * $question = $digest('Is invoice 42 paid?');
+ * $another = $digest('Is invoice 43 paid?');
  *
- * assert($store->reserve('acme', $reservation) === BudgetDecision::Apply);   // now the call may leave
- * assert($store->reserve('acme', $reservation) === BudgetDecision::Replay);  // a second worker may not call
- * $store->hold('acme', $reservation);                                        // the call is over
+ * assert($store->reserve('acme', $reservation, $question) === BudgetDecision::Apply);     // the call may leave
+ * assert($store->reserve('acme', $reservation, $question) === BudgetDecision::Replay);    // it has left before
+ * assert($store->reserve('acme', $reservation, $another) === BudgetDecision::Conflict);   // not for this one
+ * $store->hold('acme', $reservation);                                                     // the call is over
  * assert($store->settle('acme', $reservation, $bill)->state === BudgetState::HeldUnknown);
- * $bill->micros = 1_200;                                                     // the bill has arrived
+ * $bill->micros = 1_200;                                                                  // the bill has arrived
  * assert($store->settle('acme', $reservation, $bill)->actual === 1_200);
  * ```
  *
@@ -86,14 +99,17 @@ use KaririCode\AI\Platform\Exception\BudgetStorageException;
 interface BudgetStore
 {
     /**
-     * Sets the ceiling of a reservation aside. Apply is the only answer that
-     * lets the caller call the model.
+     * Sets the ceiling of a reservation aside for one request. Apply is the only
+     * answer that lets the caller call the model. Replay means that the same
+     * request came with this reservation before. Conflict means that the
+     * reservation belongs to another request, or that another attempt of its
+     * invocation is open.
      *
      * @phpstan-impure
      *
      * @throws BudgetStorageException the store cannot say whether the ceiling is reserved; do not call the model
      */
-    public function reserve(string $authenticatedTenant, Reservation $reservation): BudgetDecision;
+    public function reserve(string $authenticatedTenant, Reservation $reservation, RequestDigest $request): BudgetDecision;
 
     /**
      * The call is over, and its cost is not known yet. The whole ceiling stays

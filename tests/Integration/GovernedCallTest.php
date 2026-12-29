@@ -14,6 +14,7 @@ use KaririCode\AI\Platform\Chat\BoundedChatModel;
 use KaririCode\AI\Platform\Chat\CapabilitySet;
 use KaririCode\AI\Platform\Chat\ChatCapability;
 use KaririCode\AI\Platform\Chat\ChatRequest;
+use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Contract\ChatProvider;
 use KaririCode\AI\Platform\Contract\SemanticRule;
@@ -89,6 +90,26 @@ final class GovernedCallTest extends TestCase
 
         self::assertSame(SettlementStatus::NotDispatched, $second->status);
         self::assertSame(BudgetDecision::Replay, $second->decision);
+        self::assertSame(1, $this->modelCalls);
+        self::assertSame([0, 5000], $this->balance());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aReservationDoesNotServeAnotherQuestion(): void
+    {
+        $executor = $this->executor($this->bills);
+        $executor->execute('acme', self::reservation(), self::request());
+        self::assertSame(
+            RequestDigest::of(self::request())->value,
+            $this->db->executeQuery('SELECT request_digest FROM kc_ai_reservation')->fetchOne(),
+        );
+
+        $other = $executor->execute('acme', self::reservation(), self::request('Is invoice 43 paid?'));
+
+        self::assertSame(SettlementStatus::NotDispatched, $other->status);
+        self::assertSame(BudgetDecision::Conflict, $other->decision);
+        self::assertNull($other->withheld);
         self::assertSame(1, $this->modelCalls);
         self::assertSame([0, 5000], $this->balance());
     }
@@ -201,9 +222,9 @@ final class GovernedCallTest extends TestCase
         return $this->db->executeQuery("SELECT admission_spent, reserved_micros FROM kc_ai_budget WHERE tenant_id = 'acme'")->fetchNumeric();
     }
 
-    private static function request(): ChatRequest
+    private static function request(string $prompt = 'Is invoice 42 paid?'): ChatRequest
     {
-        return new ChatRequest('Is invoice 42 paid?', ChatCapability::StructuredResponse, new ObjectSchema(['status' => new StringSchema(1, 16)]));
+        return new ChatRequest(prompt: $prompt, capability: ChatCapability::StructuredResponse, schema: new ObjectSchema(['status' => new StringSchema(1, 16)]));
     }
 
     private static function reservation(): Reservation
