@@ -52,16 +52,27 @@ function mariaPassword(): string
     return $password;
 }
 
+/** MySQL is reached in the same way as MariaDB. */
+function mariaPort(): int
+{
+    return (int) (getenv('KC_BUDGET_PROOF_PORT') ?: 13306);
+}
+
 function budgetRequest(string $tenant, string $id): Reservation
 {
-    return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), key: new ReservationKey(id: $id, invocation: 'call-' . $id, attempt: 'attempt-1'), ceiling: 60);
+    return budgetAttempt(tenant: $tenant, id: $id, invocation: 'call-' . $id);
+}
+
+function budgetAttempt(string $tenant, string $id, string $invocation): Reservation
+{
+    return Reservation::create(scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'), key: new ReservationKey(id: $id, invocation: $invocation, attempt: 'attempt-' . $id), ceiling: 60);
 }
 
 function budgetWriter(string $dsn): Connection
 {
     $params = match (true) {
         str_starts_with($dsn, 'sqlite:') => new ConnectionParams(driver: 'pdo_sqlite', database: substr($dsn, 7), driverOptions: [PDO::ATTR_TIMEOUT => 15]),
-        str_starts_with($dsn, 'mysql:') => new ConnectionParams(driver: 'pdo_mysql', host: '127.0.0.1', port: 13306, database: 'budget_proof', username: 'agent', password: mariaPassword()),
+        str_starts_with($dsn, 'mysql:') => new ConnectionParams(driver: 'pdo_mysql', host: '127.0.0.1', port: mariaPort(), database: 'budget_proof', username: 'agent', password: mariaPassword()),
         default => new ConnectionParams(driver: 'pdo_pgsql', host: getenv('PGHOST') ?: 'localhost', port: 5432, database: 'budget_proof', username: getenv('USER') ?: ''),
     };
     $db = (new ConnectionFactory())->createConnection($params);
@@ -104,86 +115,120 @@ function verifyLateReceipt(string $dsn): void
     echo "PASS signed receipt, fresh connection, single late settlement and replay\n";
 }
 
-function provisionBudget(string $dsn, string $tenant): void
+function provisionBudget(string $dsn, string $tenant, int $limit = 100): void
 {
-    connectBudget($dsn)->prepare('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)')->execute([$tenant, 'USD', 'one', 100]);
+    connectBudget($dsn)->prepare('INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES (?, ?, ?, ?)')->execute([$tenant, 'USD', 'one', $limit]);
 }
 
-function budgetRace(string $dsn, int $workers, bool $same, bool $settle = false): void
+/** @return array{int, int} spent and reserved */
+function budgetBalance(string $dsn, string $tenant): array
 {
-    $tenant = 'tenant-' . $workers . ($same ? '-same' : '-different');
-    if ($settle) {
-        $tenant .= '-settlement';
-    }
-    provisionBudget($dsn, $tenant);
-    if ($settle) {
-        $r = budgetRequest($tenant, 'shared');
-        verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::reserve($r)), 'reserve before settlement');
-        verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::hold($r)), 'hold before settlement');
-    }
-    [$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+    $query = connectBudget($dsn)->prepare('SELECT admission_spent, reserved_micros FROM kc_ai_budget WHERE tenant_id = ?');
+    $query->execute([$tenant]);
+
+    return $query->fetch(PDO::FETCH_NUM);
+}
+
+/**
+ * Starts the workers, lets all of them go at once, and returns the decision that each one got.
+ *
+ * @param Closure(int): BudgetDecision $work
+ *
+ * @return array<int, string> name of the decision by number of the worker
+ */
+function budgetRace(int $workers, Closure $work): array
+{
+    [$inside, $outside] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
     $children = [];
     for ($index = 0; $index < $workers; ++$index) {
         $pid = pcntl_fork();
         verifyBudget($pid >= 0, 'fork');
         if (0 === $pid) {
-            fclose($writer);
-            stream_set_read_buffer($reader, 0);
-            verifyBudget('x' === stream_socket_recvfrom($reader, 1), 'barrier');
-            $request = budgetRequest($tenant, $same ? 'shared' : 'id-' . $index);
-            $entry = $settle
-                ? (0 === $index % 2 ? BudgetEntry::commit($request, 27) : BudgetEntry::release($request))
-                : BudgetEntry::reserve($request);
-            $decision = budgetWrite($dsn, $tenant, $entry);
-            exit(match ($decision) {
-                BudgetDecision::Apply => 0,
-                BudgetDecision::Replay => 10,
-                BudgetDecision::Denied => 11,
-                BudgetDecision::Conflict => 12,
-            });
+            fclose($outside);
+            stream_set_read_buffer($inside, 0);
+            verifyBudget('x' === stream_socket_recvfrom($inside, 1), 'barrier');
+            fwrite($inside, $index . ' ' . $work($index)->name . "\n");
+            exit(0);
         }
         $children[] = $pid;
     }
-    fclose($reader);
-    fwrite($writer, str_repeat('x', $workers));
-    fclose($writer);
-    $outcomes = [];
-    $winner = null;
-    foreach ($children as $index => $pid) {
-        verifyBudget(pcntl_waitpid($pid, $status) === $pid && pcntl_wifexited($status), 'worker failed');
-        $code = pcntl_wexitstatus($status);
-        $outcomes[] = $code;
-        if (0 === $code) {
-            $winner = $index;
-        }
+    fclose($inside);
+    fwrite($outside, str_repeat('x', $workers));
+    $decisions = [];
+    while (2 === fscanf($outside, '%d %s', $index, $name)) {
+        $decisions[$index] = $name;
     }
-    sort($outcomes);
-    $expected = $settle
-        ? [0, ...array_fill(0, intdiv($workers, 2) - 1, 10), ...array_fill(0, intdiv($workers, 2), 12)]
-        : [0, ...array_fill(0, $workers - 1, $same ? 10 : 11)];
-    verifyBudget($expected === $outcomes, 'unexpected transaction outcomes');
-    $db = connectBudget($dsn);
-    if ($settle) {
-        $committed = 0 === $winner % 2;
-        $query = $db->prepare('SELECT e.state, e.actual_micros, a.reserved_micros, a.admission_spent FROM kc_ai_reservation e JOIN kc_ai_budget a ON a.tenant_id=e.tenant_id WHERE a.tenant_id=?');
-        $query->execute([$tenant]);
-        $expectedRow = $committed ? ['committed', 27, 0, 27] : ['released', null, 0, 0];
-        verifyBudget([$expectedRow] === $query->fetchAll(PDO::FETCH_NUM), 'settlement and balance disagree');
-        echo "PASS $tenant one settlement, exact replays and conflicts\n";
+    foreach ($children as $pid) {
+        verifyBudget(pcntl_waitpid($pid, $status) === $pid && pcntl_wifexited($status) && 0 === pcntl_wexitstatus($status), 'worker failed');
+    }
+    ksort($decisions);
 
-        return;
-    }
-    $check = $db->prepare('SELECT count(*) FROM kc_ai_reservation e JOIN kc_ai_budget a ON a.tenant_id=e.tenant_id WHERE a.tenant_id=? AND a.reserved_micros=60 AND a.admission_spent=0');
-    $check->execute([$tenant]);
-    verifyBudget(1 === (int) $check->fetchColumn(), 'inconsistent account');
-    echo "PASS $tenant one reservation and one dispatch permit\n";
+    return $decisions;
+}
+
+/** @param array<string, int> $expected */
+function verifyDecisions(array $expected, array $decisions, string $case): void
+{
+    $counted = array_count_values($decisions);
+    ksort($expected);
+    ksort($counted);
+    verifyBudget($expected === $counted, $case . ': ' . json_encode($counted));
+}
+
+function proveOneReservation(string $dsn, int $workers): void
+{
+    $tenant = "same-reservation-{$workers}";
+    provisionBudget($dsn, $tenant);
+    $decisions = budgetRace($workers, static fn(): BudgetDecision => budgetWrite($dsn, $tenant, BudgetEntry::reserve(budgetRequest($tenant, 'shared'))));
+    verifyDecisions(['Apply' => 1, 'Replay' => $workers - 1], $decisions, $tenant);
+    verifyBudget([0, 60] === budgetBalance($dsn, $tenant), 'one ceiling');
+    echo "PASS {$workers} workers with one reservation: one may call, the others replay\n";
+}
+
+function proveLimitOfTheAccount(string $dsn, int $workers): void
+{
+    $tenant = "own-invocations-{$workers}";
+    provisionBudget($dsn, $tenant);
+    $decisions = budgetRace($workers, static fn(int $index): BudgetDecision => budgetWrite($dsn, $tenant, BudgetEntry::reserve(budgetRequest($tenant, "r{$index}"))));
+    verifyDecisions(['Apply' => 1, 'Denied' => $workers - 1], $decisions, $tenant);
+    verifyBudget([0, 60] === budgetBalance($dsn, $tenant), 'one ceiling');
+    echo "PASS {$workers} workers with own invocations: the account has room for one\n";
+}
+
+function proveOneOpenAttempt(string $dsn, int $workers): void
+{
+    $tenant = "own-attempts-{$workers}";
+    provisionBudget($dsn, $tenant, limit: 60 * ($workers + 1));
+    $attempt = static fn(int $index): Reservation => budgetAttempt(tenant: $tenant, id: "r{$index}", invocation: 'one-question');
+    $decisions = budgetRace($workers, static fn(int $index): BudgetDecision => budgetWrite($dsn, $tenant, BudgetEntry::reserve($attempt($index))));
+    verifyDecisions(['Apply' => 1, 'Conflict' => $workers - 1], $decisions, $tenant);
+    verifyBudget([0, 60] === budgetBalance($dsn, $tenant), 'one open attempt');
+    $open = $attempt(array_search('Apply', $decisions, true));
+    verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::commit($open, 27)), 'charge of the open attempt');
+    verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::reserve($attempt($workers))), 'next attempt');
+    verifyBudget([27, 60] === budgetBalance($dsn, $tenant), 'one charge and one open attempt');
+    echo "PASS {$workers} workers with own attempts of one invocation: one may call, the next after its charge\n";
+}
+
+function proveOneSettlement(string $dsn, int $workers): void
+{
+    $tenant = "settlement-{$workers}";
+    provisionBudget($dsn, $tenant);
+    $r = budgetRequest($tenant, 'shared');
+    verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::reserve($r)), 'reserve before settlement');
+    verifyBudget(BudgetDecision::Apply === budgetWrite($dsn, $tenant, BudgetEntry::hold($r)), 'hold before settlement');
+    $decisions = budgetRace($workers, static fn(int $index): BudgetDecision => budgetWrite($dsn, $tenant, 0 === $index % 2 ? BudgetEntry::commit($r, 27) : BudgetEntry::release($r)));
+    verifyDecisions(['Apply' => 1, 'Replay' => intdiv($workers, 2) - 1, 'Conflict' => intdiv($workers, 2)], $decisions, $tenant);
+    $charged = 0 === array_search('Apply', $decisions, true) % 2;
+    verifyBudget([$charged ? 27 : 0, 0] === budgetBalance($dsn, $tenant), 'settlement and balance disagree');
+    echo "PASS {$workers} workers with a charge or a release: the first one counts, once\n";
 }
 
 $engine = $argv[1] ?? 'sqlite';
-verifyBudget(\in_array($engine, ['sqlite', 'pgsql', 'mariadb'], true), 'unsupported engine');
+verifyBudget(\in_array($engine, ['sqlite', 'pgsql', 'mariadb', 'mysql'], true), 'unsupported engine');
 $file = 'sqlite' === $engine ? tempnam(sys_get_temp_dir(), 'budget-') : null;
 $dsn = match ($engine) {
-    'mariadb' => 'mysql:host=127.0.0.1;port=13306;dbname=budget_proof;charset=utf8mb4',
+    'mariadb', 'mysql' => 'mysql:host=127.0.0.1;port=' . mariaPort() . ';dbname=budget_proof;charset=utf8mb4',
     'pgsql' => 'pgsql:dbname=budget_proof',
     default => 'sqlite:' . $file,
 };
@@ -200,9 +245,10 @@ echo $engine . ' ' . $db->getAttribute(PDO::ATTR_SERVER_VERSION) . "\n";
 unset($db);
 
 foreach ([4, 16] as $workers) {
-    budgetRace($dsn, $workers, true);
-    budgetRace($dsn, $workers, false);
-    budgetRace(dsn: $dsn, workers: $workers, same: true, settle: true);
+    proveOneReservation($dsn, $workers);
+    proveLimitOfTheAccount($dsn, $workers);
+    proveOneOpenAttempt($dsn, $workers);
+    proveOneSettlement($dsn, $workers);
 }
 
 provisionBudget($dsn, 'rollback');

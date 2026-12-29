@@ -21,6 +21,7 @@ use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class DatabaseChargeAuthorityTest extends TestCase
@@ -50,11 +51,11 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $this->store = new DatabaseBudgetStore($this->db);
     }
 
-    private function reservation(string $attempt = '1', string $tenant = 'a'): Reservation
+    private function reservation(string $number = '1', string $tenant = 'a'): Reservation
     {
         $r = Reservation::create(
             scope: new BudgetScope(tenant: $tenant, currency: 'USD', priceRevision: 'one'),
-            key: new ReservationKey(id: 'r' . $attempt, invocation: 'i', attempt: $attempt),
+            key: new ReservationKey(id: 'r' . $number, invocation: '1' === $number ? 'i' : 'i' . $number, attempt: '1'),
             ceiling: 40,
         );
         self::assertNotNull($r);
@@ -77,7 +78,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         return sodium_crypto_sign_detached($receipt->message(self::SOURCE), $this->secret);
     }
 
-    public function testIndependentOpenSslReceiptVector(): void
+    #[Test]
+    public function independentOpenSslReceiptVector(): void
     {
         // Sorted, compact ASCII JSON generated independently of PHP Serializer.
         // OpenSSL signed the exact bytes without a trailing newline.
@@ -97,7 +99,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame(BudgetDecision::Denied, $authority->record('a', $altered, $signature));
     }
 
-    public function testLateReceiptResolvesHoldOnlyOnceAndPreservesOverrun(): void
+    #[Test]
+    public function lateReceiptResolvesHoldOnlyOnceAndPreservesOverrun(): void
     {
         $r = $this->reservation();
         $receipt = $this->receipt($r, 41);
@@ -115,7 +118,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame([41, 0, 1], $this->db->executeQuery("SELECT admission_spent, reserved_micros, blocked FROM kc_ai_budget WHERE tenant_id = 'a'")->fetchNumeric());
     }
 
-    public function testSignedZeroCannotAuthorizeReleaseOrCrossAttemptReuse(): void
+    #[Test]
+    public function signedZeroCannotAuthorizeReleaseOrCrossAttemptReuse(): void
     {
         $r = $this->reservation();
         $other = $this->reservation('2');
@@ -144,7 +148,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame(0, $confirmed->actual);
     }
 
-    public function testTamperingOrWrongAuthorityKeepsHold(): void
+    #[Test]
+    public function tamperingOrWrongAuthorityKeepsHold(): void
     {
         $r = $this->reservation();
         $receipt = $this->receipt($r, 20);
@@ -163,7 +168,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame(['held_unknown', null], $this->db->executeQuery('SELECT state, actual_micros FROM kc_ai_reservation')->fetchNumeric());
     }
 
-    public function testIndependentReceiptPermitsExplicitRelease(): void
+    #[Test]
+    public function independentReceiptPermitsExplicitRelease(): void
     {
         $r = $this->reservation();
         $receipt = $this->receipt($r, null);
@@ -179,7 +185,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertNull(ChargeReceipt::forEntry(BudgetEntry::release($r), ''));
     }
 
-    public function testRecoveryRejectsForeignOrNonFinalEntries(): void
+    #[Test]
+    public function recoveryRejectsForeignOrNonFinalEntries(): void
     {
         $r = $this->reservation();
         $this->store->apply('a', BudgetEntry::reserve($r));
@@ -191,7 +198,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame(['held_unknown'], $this->db->executeQuery('SELECT state FROM kc_ai_reservation')->fetchNumeric());
     }
 
-    public function testMaximumChargeIsNotRounded(): void
+    #[Test]
+    public function maximumChargeIsNotRounded(): void
     {
         $r = $this->reservation();
         $receipt = $this->receipt($r, PHP_INT_MAX);
@@ -202,7 +210,8 @@ final class DatabaseChargeAuthorityTest extends TestCase
         self::assertSame([PHP_INT_MAX], $this->db->executeQuery('SELECT actual_micros FROM kc_ai_reservation')->fetchNumeric());
     }
 
-    public function testProviderClaimAloneCannotSettle(): void
+    #[Test]
+    public function providerClaimAloneCannotSettle(): void
     {
         $r = $this->reservation();
         $executor = new GovernedInferenceExecutor($this->store, $this->authority);

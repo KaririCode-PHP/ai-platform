@@ -78,7 +78,9 @@ approvals, use [`kariricode/ai-agent`](https://github.com/KaririCode-PHP/ai-agen
   of the provider. [KC-AI-010](docs/spec/KC-AI-010.md)
 - **A budget in integers.** Amounts are millionths of a currency unit. The ceiling of a call is reserved in one
   transaction, so calls that run at the same time cannot exceed the limit together.
-  [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md)
+  [How the budget counts](docs/explanation/accounting.md)
+- **One attempt at a time.** While the cost of a call is unknown, the same question is not asked again, even when a
+  queue delivers the message twice. [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md)
 - **An unknown cost stays reserved.** After a timeout the ceiling is held. Nothing turns it into zero.
   [ADR-006](docs/adr/ADR-006-governed-inference-execution.md)
 - **Signed charges.** Your billing process signs what a call cost with Ed25519. The library checks the signature and

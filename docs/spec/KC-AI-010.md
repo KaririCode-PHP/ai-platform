@@ -72,6 +72,7 @@ fixtures are synthetic.
 | KC-AI-010-R07 | KC-AI-010-T07 | One provider passes one suite of fixtures for a remote and for a local endpoint |
 | KC-AI-010-R08 | KC-AI-010-T08 | Coerced, duplicate, malformed and semantically wrong answers stop at their own gate |
 | KC-AI-010-R09 | KC-AI-010-T09 | An unknown cost keeps the reservation until evidence arrives |
+| KC-AI-010-R09 | KC-AI-010-T13 | A second attempt of an invocation is refused while the first one is open, also when many processes ask at once |
 | KC-AI-010-R10 | KC-AI-010-T10 | A fraction of a micro-unit is refused; a charge above the ceiling is kept and blocks the next reservation |
 | KC-AI-010-R12 | KC-AI-010-T12 | A response without usage gives no token count, and no guess |
 

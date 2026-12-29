@@ -8,7 +8,6 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetLedger;
 use KaririCode\AI\Platform\Budget\BudgetState;
-use KaririCode\AI\Platform\Budget\InvocationBudget;
 use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
@@ -91,7 +90,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         }
         $ledger = self::ledgerFromAccount($account);
         $row = $writer->executeQuery('SELECT tenant_id, reservation_id, invocation_id, attempt_id, currency, price_revision, ceiling_micros, state, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND reservation_id = ?', [$tenant, $request->key->id])->fetchAssociative();
-        if (false === $row && $this->attemptExists($writer, $next)) {
+        if (false === $row && $this->attemptIsTaken($writer, $next)) {
             return BudgetDecision::Conflict;
         }
         $current = false === $row ? null : StoredBudget::entry($row);
@@ -122,20 +121,22 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         );
     }
 
-    private function attemptExists(Connection $writer, BudgetEntry $next): bool
+    /** The same attempt under another reservation, or another attempt whose cost is still open (ADR-005). */
+    private function attemptIsTaken(Connection $writer, BudgetEntry $next): bool
     {
         if (BudgetState::Reserved !== $next->state) {
             return false;
         }
 
         $r = $next->reservation;
+
         return false !== $writer->executeQuery(
-            'SELECT reservation_id FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ? AND attempt_id = ?',
+            "SELECT reservation_id FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ? AND (attempt_id = ? OR state IN ('reserved', 'held_unknown'))",
             [$r->scope->tenant, $r->key->invocation, $r->key->attempt],
         )->fetchAssociative();
     }
 
-
+    /** No other attempt is open here, so only the confirmed charges of the earlier ones count. */
     private function invocationAdmits(Connection $writer, BudgetEntry $next): bool
     {
         if (BudgetState::Reserved !== $next->state) {
@@ -143,43 +144,43 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         }
 
         $r = $next->reservation;
-        $policy = $writer->executeQuery(
+        $limit = $writer->executeQuery(
             'SELECT currency, price_revision, limit_micros FROM kc_ai_invocation_budget WHERE tenant_id = ? AND invocation_id = ?',
             [$r->scope->tenant, $r->key->invocation],
         )->fetchAssociative();
-        if (false === $policy) {
+        if (false === $limit) {
             return true;
         }
-        if (($policy['currency'] ?? null) !== $r->scope->currency || ($policy['price_revision'] ?? null) !== $r->scope->priceRevision) {
+        if (($limit['currency'] ?? null) !== $r->scope->currency || ($limit['price_revision'] ?? null) !== $r->scope->priceRevision) {
             return false;
         }
 
-        $rows = $writer->executeQuery(
-            'SELECT state, ceiling_micros, actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ?',
+        $charges = $writer->executeQuery(
+            "SELECT actual_micros FROM kc_ai_reservation WHERE tenant_id = ? AND invocation_id = ? AND state = 'committed'",
             [$r->scope->tenant, $r->key->invocation],
-        )->iterateAssociative();
-        $exposure = self::exposureOf($rows);
+        )->fetchFirstColumn();
 
-        return null !== $exposure && (new InvocationBudget(StoredBudget::amount($policy['limit_micros'] ?? null), $exposure))->admits($r->ceiling);
+        return $r->ceiling <= self::remaining(
+            limit: StoredBudget::amount($limit['limit_micros'] ?? null),
+            charges: \array_map(StoredBudget::amount(...), $charges),
+        );
     }
 
-    /** @param iterable<array<string, mixed>> $rows */
-    private static function exposureOf(iterable $rows): ?int
+    /**
+     * Subtracts instead of adding, so that no sum can overflow. It is negative when nothing is left.
+     *
+     * @param array<int, int> $charges
+     */
+    private static function remaining(int $limit, array $charges): int
     {
-        $total = 0;
-        foreach ($rows as $row) {
-            $amount = match (StoredBudget::state($row['state'] ?? null)) {
-                BudgetState::Reserved, BudgetState::HeldUnknown => StoredBudget::amount($row['ceiling_micros'] ?? null),
-                BudgetState::Committed => StoredBudget::amount($row['actual_micros'] ?? null),
-                BudgetState::Released => 0,
-            };
-            if ($amount > PHP_INT_MAX - $total) {
-                return null;
+        foreach ($charges as $charge) {
+            $limit -= $charge;
+            if ($limit < 0) {
+                return -1;
             }
-            $total += $amount;
         }
 
-        return $total;
+        return $limit;
     }
 
     private static function blocked(mixed $flag): bool
