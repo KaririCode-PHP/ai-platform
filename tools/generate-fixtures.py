@@ -1,10 +1,12 @@
-"""Generate a deterministic, unique raw-token differential corpus."""
+"""Writes tests/fixtures/book-classification.differential.json: many answers that differ in one place, each with the
+verdict of verify-fixtures.py. The test of the library has to come to the same verdicts. With --check it writes nothing
+and fails when the file holds something else."""
 import argparse
 import json
 from pathlib import Path
 from runpy import run_path
 
-verdict = run_path(str(Path(__file__).with_name("verify-p1-fixtures.py")))["verdict"]
+verdict = run_path(str(Path(__file__).with_name("verify-fixtures.py")))["verdict"]
 
 ROOT = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
 TARGET = ROOT / "book-classification.differential.json"
@@ -19,7 +21,7 @@ def generate():
         if body in existing:
             return
         if len(body.encode("utf-8")) > 256:
-            raise AssertionError("Oversized differential vector")
+            raise AssertionError("An answer is longer than 256 bytes")
         existing.add(body)
         cases.append({"id": f"{family}-{len(cases):04d}",
                       "body": body, "gate": verdict(body)})
@@ -27,7 +29,7 @@ def generate():
     def record(category, confidence):
         return '{"classification":{"category":' + category + ',"confidence":' + confidence + '}}'
 
-    # All in-range integers, negatives, out-of-range, lexical near misses.
+    # Every integer in the range and some beside it, and texts that only look like one.
     for number in range(-5, 106):
         for token in (str(number), f"{number}.0", f"{number}e0", f'"{number}"'):
             add("integer", record('"fiction"', token))
@@ -82,12 +84,12 @@ def main():
     content = json.dumps(cases, ensure_ascii=True, indent=2) + "\n"
     if args.check:
         if TARGET.read_text() != content:
-            raise AssertionError("Differential corpus drift")
+            raise AssertionError(f"{TARGET.name} holds something else. Run this without --check and read the change")
     else:
         TARGET.write_text(content)
     counts = {name: sum(case["gate"] == name for case in cases)
               for name in ("success", "schema", "semantic")}
-    print(f"PASS: {len(cases)} unique differential vectors {counts}")
+    print(f"PASS: {len(cases)} answers, with these verdicts: {counts}")
 
 
 if __name__ == "__main__":
