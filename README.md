@@ -268,6 +268,9 @@ Everything public is experimental: a minor version may change it, and the change
 
 `php tools/prove-budget.php sqlite` starts 4 and then 16 processes that compete for one account.
 
+`php tools/ask-a-model.php http://127.0.0.1:11434/v1 qwen2.5-coder:7b` asks a real model through the whole library, and
+says for each call whether it ended as it must. Run it when you connect a new server.
+
 A second reader in Python checks the shared fixtures without any code of the library:
 
 ```bash
