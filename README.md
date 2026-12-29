@@ -281,7 +281,7 @@ A second reader in Python checks the shared fixtures without any code of the lib
 
 ```bash
 python3 -m pip install -r tools/requirements.txt
-python3 tools/verify-p1-fixtures.py
+composer fixtures-check
 ```
 
 ## Documentation

@@ -52,6 +52,10 @@
             "kcode --no-docker docs:references",
             "kcode --no-docker docs:examples:run"
         ],
+        "fixtures-check": [
+            "python3 tools/verify-p1-fixtures.py",
+            "python3 tools/generate-p1-corpus.py --check"
+        ],
         "security": [
             "@composer validate --strict",
             "@composer audit --locked",
