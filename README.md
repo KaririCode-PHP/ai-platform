@@ -312,7 +312,7 @@ No database transaction is open while a model works. `BoundedChatModel` knows no
 - [kariricode/ai-knowledge](https://github.com/KaririCode-PHP/ai-knowledge) finds passages of your documents that this
   person may read.
 
-No library for AI needs another one of the four. [The portfolio](docs/architecture/PORTFOLIO.md) says which one owns
+None of the four AI libraries needs another one. [The portfolio](docs/architecture/PORTFOLIO.md) says which of them does
 what.
 
 ## Errors
