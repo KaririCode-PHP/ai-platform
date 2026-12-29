@@ -32,6 +32,7 @@ use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
  */
 final readonly class StringSchema
 {
+    /** @throws InvalidResponseSchemaException when a length is negative, or the maximum is below the minimum */
     public function __construct(
         public int $minLength,
         public int $maxLength,

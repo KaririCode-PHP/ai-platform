@@ -12,6 +12,7 @@ use KaririCode\AI\Platform\Enum\ProviderOutcome;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 use KaririCode\AI\Platform\Exception\InvalidSemanticResponseException;
+use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
 use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\ChatResult;
 use KaririCode\AI\Platform\ValueObject\ProviderResponse;
@@ -19,8 +20,13 @@ use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
 use KaririCode\AI\Platform\ValueObject\StructuredValue;
 
 /**
- * P1 four-gate boundary. No retries, external effects, tools or authority.
- * Host configuration and provider metadata are trusted; model text is not.
+ * Asks a provider for an answer and lets it through only after four gates: the
+ * identity and the size of the response, the outcome that the provider states,
+ * strict JSON that fits the schema, and the semantic rule of your application.
+ *
+ * One chat() is at most one request. Nothing is repeated and nothing is
+ * corrected. The text of the model is not trusted: an answer that fails a gate
+ * is refused, and the exception does not repeat it.
  *
  * Preconditions: the schema is no deeper than the maxDepth of the policy.
  *
@@ -87,6 +93,14 @@ final readonly class BoundedChatModel implements ChatModel
         $this->decoder = new StructuredResponseDecoder();
     }
 
+    /**
+     * Refused and Incomplete are results, not exceptions: the model has answered, and the answer has no value.
+     *
+     * @throws InvalidResponseSchemaException the schema is deeper than the policy allows, and nothing was sent
+     * @throws InvalidProviderResponseException the provider has failed, or its response broke the policy
+     * @throws InvalidStructuredResponseException the answer is not JSON that fits the schema
+     * @throws InvalidSemanticResponseException the rule of the application refused the answer, or it failed
+     */
     #[\Override]
     public function chat(#[\SensitiveParameter] ChatRequest $request): ChatResult
     {
@@ -97,9 +111,7 @@ final readonly class BoundedChatModel implements ChatModel
             throw InvalidResponseSchemaException::deeperThanThePolicy();
         }
         $response = $this->dispatch($request);
-        if (!$this->policy->admits($response)) {
-            throw InvalidProviderResponseException::rejected();
-        }
+        $this->policy->admit($response);
 
         return match ($response->outcome) {
             ProviderOutcome::Refused => ChatResult::refused(),
@@ -113,7 +125,7 @@ final readonly class BoundedChatModel implements ChatModel
         try {
             return $this->provider->capabilities()->supports($capability);
         } catch (\Throwable) {
-            throw InvalidProviderResponseException::rejected();
+            throw InvalidProviderResponseException::capabilitiesUnknown();
         }
     }
 
@@ -122,7 +134,7 @@ final readonly class BoundedChatModel implements ChatModel
         try {
             return $this->provider->complete($request);
         } catch (\Throwable) {
-            throw InvalidProviderResponseException::rejected();
+            throw InvalidProviderResponseException::providerFailed();
         }
     }
 

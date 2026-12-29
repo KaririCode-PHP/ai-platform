@@ -18,7 +18,11 @@ use KaririCode\Serializer\ValueObject\JsonObject;
  */
 final readonly class StructuredResponseDecoder
 {
-    /** @param int<1, 2147483647> $depth */
+    /**
+     * @param int<1, 2147483647> $depth
+     *
+     * @throws InvalidStructuredResponseException when the text is no strict JSON, or does not fit the schema
+     */
     public function decode(#[\SensitiveParameter] string $json, ObjectSchema $schema, int $depth): JsonObject
     {
         try {

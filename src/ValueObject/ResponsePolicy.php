@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\ValueObject;
 
+use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
 use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
 
 /**
- * Host-owned local transport identity and finite response limits. P1 bounds
- * a buffered response to one MiB and the Serializer's default depth or less.
- * This is not a streaming allocation or network deadline guarantee (P3/P4).
+ * Which provider and which revision of a model may answer, and how long and how
+ * deep the answer may be. Your application decides that, and no response can
+ * change it.
+ *
+ * It looks at an answer that has arrived. How much the network may deliver, and
+ * how long you wait for it, are settings of the provider.
  *
  * Preconditions: provider and revision are not empty; 1 <= maxBytes <= 1 MiB, 1
  * <= maxDepth <= 512.
@@ -22,6 +26,7 @@ use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
  *
  * ```php
  * use KaririCode\AI\Platform\Enum\ProviderOutcome;
+ * use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
  * use KaririCode\AI\Platform\ValueObject\ProviderResponse;
  * use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
  *
@@ -29,9 +34,13 @@ use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
  * $answer = static fn (string $body) => new ProviderResponse('local', '2026-01',
  *     ProviderOutcome::Completed, $body);
  *
- * assert($policy->admits($answer('{"order":{"quantity":3}}')));
- * assert(!$policy->admits($answer('{"a":{"b":{"c":1}}}')));   // too deep
- * assert(!$policy->admits($answer(str_repeat('x', 65))));
+ * $policy->admit($answer('{"order":{"quantity":3}}'));
+ * try {
+ *     $policy->admit($answer('{"a":{"b":{"c":1}}}'));
+ * } catch (InvalidProviderResponseException $refused) {
+ *     assert(str_contains($refused->getMessage(), 'nested deeper'));
+ * }
+ * assert(isset($refused));
  * ```
  *
  * References: KC-AI-010-R08; ADR-004.
@@ -49,6 +58,7 @@ final readonly class ResponsePolicy
     /** @var int<1, 512> */
     public int $maxDepth;
 
+    /** @throws InvalidResponsePolicyException a name is empty, or a limit is out of its range */
     public function __construct(
         public string $provider,
         public string $revision,
@@ -69,22 +79,33 @@ final readonly class ResponsePolicy
         $this->maxDepth = $maxDepth;
     }
 
-    public function admits(#[\SensitiveParameter] ProviderResponse $response): bool
+    /**
+     * The first gate of an answer.
+     *
+     * @throws InvalidProviderResponseException the response breaks a rule of this policy
+     */
+    public function admit(#[\SensitiveParameter] ProviderResponse $response): void
     {
-        if ($response->provider !== $this->provider || $response->revision !== $this->revision
-            || \strlen($response->body) > $this->maxBytes) {
+        if ($response->provider !== $this->provider || $response->revision !== $this->revision) {
+            throw InvalidProviderResponseException::ofAnotherIdentity();
+        }
+        if (\strlen($response->body) > $this->maxBytes) {
+            throw InvalidProviderResponseException::tooLong();
+        }
+        if ($this->isTooDeep($response->body)) {
+            throw InvalidProviderResponseException::tooDeep();
+        }
+    }
+
+    private function isTooDeep(#[\SensitiveParameter] string $body): bool
+    {
+        // Each level needs an opening bracket. Brackets inside of a text count here too, so few of them prove that the
+        // answer is not too deep, and only many of them need the exact check.
+        if (substr_count($body, '{') + substr_count($body, '[') <= $this->maxDepth) {
             return false;
         }
 
-        // Every open container needs one literal opening delimiter. Counting
-        // quoted delimiters can only overestimate nesting. Fall back to the
-        // grammar-aware check whenever the upper bound is inconclusive.
-        if (substr_count($response->body, '{') + substr_count($response->body, '[') <= $this->maxDepth) {
-            return true;
-        }
-
-        // Only classify depth exhaustion here. Grammar and duplicate names
-        // belong to gate three; a refusal need not carry parseable JSON.
-        return json_validate(json: $response->body, depth: $this->maxDepth + 1) || JSON_ERROR_DEPTH !== json_last_error();
+        // Any other mistake in the JSON belongs to the third gate. A refusal of the model need not be JSON at all.
+        return !json_validate(json: $body, depth: $this->maxDepth + 1) && JSON_ERROR_DEPTH === json_last_error();
     }
 }

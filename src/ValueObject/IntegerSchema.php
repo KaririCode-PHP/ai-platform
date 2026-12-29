@@ -33,6 +33,7 @@ use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
  */
 final readonly class IntegerSchema
 {
+    /** @throws InvalidResponseSchemaException when the maximum is below the minimum */
     public function __construct(
         public int $minimum,
         public int $maximum,

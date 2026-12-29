@@ -42,6 +42,7 @@ use KaririCode\AI\Platform\Exception\InvalidChatRequestException;
  */
 final readonly class ChatRequest
 {
+    /** @throws InvalidChatRequestException when the prompt is not UTF-8 text */
     public function __construct(
         #[\SensitiveParameter]
         public string $prompt,

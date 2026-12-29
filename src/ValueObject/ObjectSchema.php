@@ -47,7 +47,11 @@ final readonly class ObjectSchema
     /** @var int<1, 512> */
     private int $depth;
 
-    /** @param array<array-key, mixed> $fields Validated and copied at construction. */
+    /**
+     * @param array<array-key, mixed> $fields Validated and copied at construction.
+     *
+     * @throws InvalidResponseSchemaException when a field has no name or no known type, or the nesting is too deep
+     */
     public function __construct(array $fields)
     {
         $copy = [];

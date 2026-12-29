@@ -73,22 +73,27 @@ final class BoundedChatModelTest extends TestCase
 
     #[Test]
     #[DataProvider('transportFailures')]
-    public function transportBoundsPrecedeTerminalStatus(ProviderResponse $response, ResponsePolicy $policy): void
+    public function transportBoundsPrecedeTerminalStatus(ProviderResponse $response, ResponsePolicy $policy, string $rule): void
     {
         $model = $this->modelFor($response, $policy);
         $this->expectException(InvalidProviderResponseException::class);
+        $this->expectExceptionMessage('[AIP_5702] ' . $rule);
         $model->chat(self::request());
     }
 
-    /** @return iterable<string, array{ProviderResponse, ResponsePolicy}> */
+    /** @return iterable<string, array{ProviderResponse, ResponsePolicy, string}> */
     public static function transportFailures(): iterable
     {
-        yield 'identity' => [new ProviderResponse(provider: 'other', revision: 'fixed-1', outcome: ProviderOutcome::Refused, body: ''), self::policy()];
-        yield 'revision' => [new ProviderResponse(provider: 'synthetic', revision: 'other', outcome: ProviderOutcome::Incomplete, body: ''), self::policy()];
-        yield 'bytes' => [self::response(str_repeat('x', 257), ProviderOutcome::Refused), self::policy()];
-        yield 'nested arrays' => [self::response('[[[]]]', ProviderOutcome::Completed), new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2)];
-        yield 'mixed nesting' => [self::response('{"a":[{}]}', ProviderOutcome::Refused), new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2)];
-        yield 'depth' => [self::response('{"a":{"b":{"c":1}}}', ProviderOutcome::Incomplete), new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2)];
+        $identity = 'The response comes from another provider or another revision than the policy names.';
+        $length = 'The answer of the model is longer than the policy allows.';
+        $depth = 'The answer of the model is nested deeper than the policy allows.';
+        $shallow = new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: 256, maxDepth: 2);
+        yield 'identity' => [new ProviderResponse(provider: 'other', revision: 'fixed-1', outcome: ProviderOutcome::Refused, body: ''), self::policy(), $identity];
+        yield 'revision' => [new ProviderResponse(provider: 'demo', revision: 'other', outcome: ProviderOutcome::Incomplete, body: ''), self::policy(), $identity];
+        yield 'bytes' => [self::response(str_repeat('x', 257), ProviderOutcome::Refused), self::policy(), $length];
+        yield 'nested arrays' => [self::response('[[[]]]', ProviderOutcome::Completed), $shallow, $depth];
+        yield 'mixed nesting' => [self::response('{"a":[{}]}', ProviderOutcome::Refused), $shallow, $depth];
+        yield 'depth' => [self::response('{"a":{"b":{"c":1}}}', ProviderOutcome::Incomplete), $shallow, $depth];
     }
 
     #[Test]
@@ -119,7 +124,7 @@ final class BoundedChatModelTest extends TestCase
         $provider->method('complete')->willReturn(self::response($body));
         $rule = $this->createMock(SemanticRule::class);
         $rule->expects(self::once())->method('accepts')->willReturn(true);
-        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: 2);
+        $policy = new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: 2);
         $result = (new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule))->chat(self::request());
         self::assertSame(ChatStatus::Succeeded, $result->status);
     }
@@ -132,7 +137,7 @@ final class BoundedChatModelTest extends TestCase
         $provider->expects(self::never())->method('complete');
         $rule = $this->createMock(SemanticRule::class);
         $rule->expects(self::never())->method('accepts');
-        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 1);
+        $policy = new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: 256, maxDepth: 1);
         $this->expectException(InvalidResponseSchemaException::class);
         $this->expectExceptionMessage('[AIP_5701] The response schema is deeper than the response policy admits.');
         (new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule))->chat(self::request());
@@ -150,7 +155,7 @@ final class BoundedChatModelTest extends TestCase
             (new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: $rule))->chat(self::request());
             self::fail('Provider failure was not refused.');
         } catch (InvalidProviderResponseException $failure) {
-            self::assertStringNotContainsString('raw private prompt', $failure->getMessage());
+            self::assertSame('[AIP_5702] The provider has failed. Its own words can hold the prompt, so they are not repeated.', $failure->getMessage());
             self::assertNull($failure->getPrevious());
         }
     }
@@ -176,7 +181,7 @@ final class BoundedChatModelTest extends TestCase
         $rule = $this->createMock(SemanticRule::class);
         $rule->expects(self::never())->method('accepts');
         $this->expectException(InvalidProviderResponseException::class);
-        $this->expectExceptionMessage('[AIP_5702] The provider response could not be admitted.');
+        $this->expectExceptionMessage('[AIP_5702] The provider could not say what it can do, and nothing was sent.');
         (new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: $rule))->chat(self::request());
     }
 
@@ -236,10 +241,10 @@ final class BoundedChatModelTest extends TestCase
     #[Test]
     public function positivePolicyExtremesAndExactCopyDepth(): void
     {
-        $minimum = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 1, maxDepth: 1);
+        $minimum = new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: 1, maxDepth: 1);
         self::assertSame(1, $minimum->maxBytes);
         self::assertSame(1, $minimum->maxDepth);
-        $maximum = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: ResponsePolicy::MAX_BYTES, maxDepth: ResponsePolicy::MAX_DEPTH);
+        $maximum = new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: ResponsePolicy::MAX_BYTES, maxDepth: ResponsePolicy::MAX_DEPTH);
         self::assertSame(ResponsePolicy::MAX_BYTES, $maximum->maxBytes);
         self::assertSame(ResponsePolicy::MAX_DEPTH, $maximum->maxDepth);
         $value = new JsonObject();
@@ -264,8 +269,8 @@ final class BoundedChatModelTest extends TestCase
         $provider->expects(self::once())->method('complete')->willReturn(self::response($body));
         $rule = $this->createMock(SemanticRule::class);
         $rule->expects(self::once())->method('accepts')->willReturn(true);
-        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: ResponsePolicy::MAX_DEPTH);
-        $request = new ChatRequest(prompt: 'Synthetic boundary.', capability: ChatCapability::StructuredResponse, schema: $schema);
+        $policy = new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: ResponsePolicy::MAX_DEPTH);
+        $request = new ChatRequest(prompt: 'How deep is the box?', capability: ChatCapability::StructuredResponse, schema: $schema);
         $result = (new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule))->chat($request);
 
         self::assertSame(ChatStatus::Succeeded, $result->status);
@@ -283,7 +288,7 @@ final class BoundedChatModelTest extends TestCase
     public function onePastMaximumDepthFailsBeforeSemanticEvaluation(): void
     {
         $body = str_repeat('{"child":', ResponsePolicy::MAX_DEPTH) . '{}' . str_repeat('}', ResponsePolicy::MAX_DEPTH);
-        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: ResponsePolicy::MAX_DEPTH);
+        $policy = new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: ResponsePolicy::MAX_DEPTH);
         $this->expectException(InvalidProviderResponseException::class);
         $this->modelFor(self::response($body), $policy)->chat(self::request());
     }
@@ -316,11 +321,11 @@ final class BoundedChatModelTest extends TestCase
         $bytes = 'maxBytes is not from 1 to 1048576.';
         $depth = 'maxDepth is not from 1 to 512.';
         yield 'no provider' => ['', 'fixed-1', 256, 8, $names];
-        yield 'no revision' => ['synthetic', '', 256, 8, $names];
-        yield 'no byte' => ['synthetic', 'fixed-1', 0, 8, $bytes];
-        yield 'no level' => ['synthetic', 'fixed-1', 256, 0, $depth];
-        yield 'one byte too many' => ['synthetic', 'fixed-1', 1_048_577, 8, $bytes];
-        yield 'one level too many' => ['synthetic', 'fixed-1', 256, 513, $depth];
+        yield 'no revision' => ['demo', '', 256, 8, $names];
+        yield 'no byte' => ['demo', 'fixed-1', 0, 8, $bytes];
+        yield 'no level' => ['demo', 'fixed-1', 256, 0, $depth];
+        yield 'one byte too many' => ['demo', 'fixed-1', 1_048_577, 8, $bytes];
+        yield 'one level too many' => ['demo', 'fixed-1', 256, 513, $depth];
     }
 
     private static function bookSemanticRule(StructuredValue $value): bool
@@ -347,7 +352,7 @@ final class BoundedChatModelTest extends TestCase
 
     private static function request(): ChatRequest
     {
-        return new ChatRequest(prompt: 'Classify a synthetic book.', capability: ChatCapability::StructuredResponse, schema: new ObjectSchema([
+        return new ChatRequest(prompt: 'Which kind of book is this?', capability: ChatCapability::StructuredResponse, schema: new ObjectSchema([
             'classification' => new ObjectSchema([
                 'category' => new StringSchema(minLength: 1, maxLength: 32),
                 'confidence' => new IntegerSchema(minimum: 0, maximum: 100),
@@ -355,22 +360,13 @@ final class BoundedChatModelTest extends TestCase
         ]));
     }
 
-    #[Test]
-    public function depthClassificationPreservesGrammarBoundary(): void
-    {
-        $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2);
-        self::assertTrue($policy->admits(self::response('{"a":[],"b":[]}')));
-        self::assertFalse($policy->admits(self::response('[[[broken', ProviderOutcome::Refused)));
-        self::assertTrue($policy->admits(self::response('invalid [[[', ProviderOutcome::Refused)));
-    }
-
     private static function response(string $body, ProviderOutcome $outcome = ProviderOutcome::Completed): ProviderResponse
     {
-        return new ProviderResponse(provider: 'synthetic', revision: 'fixed-1', outcome: $outcome, body: $body);
+        return new ProviderResponse(provider: 'demo', revision: 'fixed-1', outcome: $outcome, body: $body);
     }
 
     private static function policy(): ResponsePolicy
     {
-        return new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 8);
+        return new ResponsePolicy(provider: 'demo', revision: 'fixed-1', maxBytes: 256, maxDepth: 8);
     }
 }

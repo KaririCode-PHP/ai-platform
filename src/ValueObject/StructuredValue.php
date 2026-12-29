@@ -42,7 +42,11 @@ final readonly class StructuredValue
     /** @param array<string, self|string|int> $fields */
     private function __construct(public array $fields) {}
 
-    /** @internal Produced by the strict schema gate. */
+    /**
+     * @internal Produced by the strict schema gate.
+     *
+     * @throws InvalidStructuredResponseException when a member is no object, text or integer, or the nesting is too deep
+     */
     public static function fromDecoded(#[\SensitiveParameter] JsonObject $value): self
     {
         $fields = [];

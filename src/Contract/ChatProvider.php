@@ -9,14 +9,21 @@ use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\ProviderResponse;
 
 /**
- * Local provider boundary. Capability discovery must be local, stable and
- * without outbound effects. P1 is synthetic only; transport adapters are P4.
+ * The way to one model. Your application can write its own.
  *
- * Preconditions: capabilities() is answered locally, without outbound effects.
+ * One complete() is one request. A provider repeats nothing, and neither does
+ * the HTTP client below it: a call that seems to have failed can have cost
+ * money, and only the application decides about another one.
+ *
+ * A provider does not check the answer. BoundedChatModel does that. The
+ * identity and the outcome count as stated, and the body is the text of a
+ * model, which nobody trusts.
+ *
+ * Preconditions: capabilities() is answered here, without a request.
  *
  * Thread-safety: left to the implementation.
  *
- * Side effects: complete() may call a model; capabilities() has none.
+ * Side effects: complete() sends one request. capabilities() has none.
  *
  * Example:
  *
@@ -56,5 +63,9 @@ interface ChatProvider
 {
     public function capabilities(): CapabilitySet;
 
+    /**
+     * Whatever a provider throws reaches the application as "the provider has failed". Its own words are dropped,
+     * because the prompt can be in them.
+     */
     public function complete(#[\SensitiveParameter] ChatRequest $request): ProviderResponse;
 }
