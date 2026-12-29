@@ -6,16 +6,19 @@ namespace KaririCode\AI\Platform\Tests\Unit\Schema;
 
 use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 use KaririCode\AI\Platform\Exception\PlatformCode;
+use KaririCode\AI\Platform\Provider\ResponsePolicy;
 use KaririCode\AI\Platform\Schema\IntegerSchema;
 use KaririCode\AI\Platform\Schema\ObjectSchema;
 use KaririCode\AI\Platform\Schema\StringSchema;
 use KaririCode\Exception\ErrorCodeTable;
 use KaririCode\Serializer\ValueObject\JsonObject;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class SchemaDefinitionTest extends TestCase
 {
-    public function testRegisteredExceptionCodeBlock(): void
+    #[Test]
+    public function registeredExceptionCodeBlock(): void
     {
         new ErrorCodeTable(PlatformCode::class);
         self::assertSame('AIP', PlatformCode::prefix());
@@ -23,31 +26,36 @@ final class SchemaDefinitionTest extends TestCase
         self::assertSame(5799, PlatformCode::block()->last);
     }
 
-    public function testReversedIntegerBoundsCannotBeConstructed(): void
+    #[Test]
+    public function reversedIntegerBoundsCannotBeConstructed(): void
     {
         $this->expectException(InvalidResponseSchemaException::class);
         $this->expectExceptionCode(5701);
         new IntegerSchema(minimum: 2, maximum: 1);
     }
 
-    public function testReversedStringBoundsCannotBeConstructed(): void
+    #[Test]
+    public function reversedStringBoundsCannotBeConstructed(): void
     {
         $this->expectException(InvalidResponseSchemaException::class);
         new StringSchema(minLength: 2, maxLength: 1);
     }
 
-    public function testNegativeStringMinimumCannotBeConstructed(): void
+    #[Test]
+    public function negativeStringMinimumCannotBeConstructed(): void
     {
         $this->expectException(InvalidResponseSchemaException::class);
         new StringSchema(minLength: -1, maxLength: 1);
     }
 
-    public function testInvalidUtf8DoesNotSatisfyStringSchema(): void
+    #[Test]
+    public function invalidUtf8DoesNotSatisfyStringSchema(): void
     {
         self::assertFalse((new StringSchema(0, 1))->accepts("\xFF"));
     }
 
-    public function testStringBoundariesAreInclusiveAndUnicodeAware(): void
+    #[Test]
+    public function stringBoundariesAreInclusiveAndUnicodeAware(): void
     {
         $schema = new StringSchema(1, 2);
         self::assertFalse($schema->accepts(''));
@@ -57,7 +65,8 @@ final class SchemaDefinitionTest extends TestCase
         self::assertFalse($schema->accepts(1));
     }
 
-    public function testSchemaDoesNotRetainArrayReferences(): void
+    #[Test]
+    public function schemaDoesNotRetainArrayReferences(): void
     {
         $field = new IntegerSchema(0, 1);
         $fields = ['count' => &$field];
@@ -70,38 +79,58 @@ final class SchemaDefinitionTest extends TestCase
         self::assertFalse($schema->accepts(new JsonObject(['unexpected' => 1])));
     }
 
-    public function testEmptyObjectIsNotAnEmptyList(): void
+    #[Test]
+    public function emptyObjectIsNotAnEmptyList(): void
     {
         $schema = new ObjectSchema([]);
         self::assertTrue($schema->accepts(new JsonObject()));
         self::assertFalse($schema->accepts([]));
     }
 
-    public function testEmptyNameCannotBeConstructed(): void
+    #[Test]
+    public function emptyNameCannotBeConstructed(): void
     {
         $this->expectException(InvalidResponseSchemaException::class);
         new ObjectSchema(['' => new StringSchema(0, 1)]);
     }
 
-    public function testNumericFieldNameCannotBeConstructed(): void
+    #[Test]
+    public function numericFieldNameCannotBeConstructed(): void
     {
         $this->expectException(InvalidResponseSchemaException::class);
         new ObjectSchema([0 => new IntegerSchema(0, 1)]);
     }
 
-    public function testInvalidUtf8FieldNameCannotBeConstructed(): void
+    #[Test]
+    public function invalidUtf8FieldNameCannotBeConstructed(): void
     {
         $this->expectException(InvalidResponseSchemaException::class);
         new ObjectSchema(["\xFF" => new StringSchema(0, 1)]);
     }
 
-    public function testArbitrarySchemaCannotBeConstructed(): void
+    #[Test]
+    public function arbitrarySchemaCannotBeConstructed(): void
     {
         $this->expectException(InvalidResponseSchemaException::class);
         new ObjectSchema(['field' => true]);
     }
 
-    public function testSingletonIntegerRangeIsValid(): void
+    /** No policy admits an answer that is deeper, so nobody could ever fulfil such a schema. */
+    #[Test]
+    public function aSchemaIsNotDeeperThanAnAnswerMayBe(): void
+    {
+        $schema = new ObjectSchema([]);
+        for ($level = 1; $level < ResponsePolicy::MAX_DEPTH; ++$level) {
+            $schema = new ObjectSchema(['child' => $schema]);
+        }
+        self::assertSame(ResponsePolicy::MAX_DEPTH, $schema->depth());
+
+        $this->expectException(InvalidResponseSchemaException::class);
+        new ObjectSchema(['child' => $schema]);
+    }
+
+    #[Test]
+    public function singletonIntegerRangeIsValid(): void
     {
         $schema = new IntegerSchema(15, 15);
         self::assertTrue($schema->accepts(15));
@@ -109,7 +138,8 @@ final class SchemaDefinitionTest extends TestCase
         self::assertFalse($schema->accepts(16));
     }
 
-    public function testSingletonStringRangeIsValid(): void
+    #[Test]
+    public function singletonStringRangeIsValid(): void
     {
         $schema = new StringSchema(0, 0);
         self::assertTrue($schema->accepts(''));

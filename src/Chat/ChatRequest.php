@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Chat;
 
+use KaririCode\AI\Platform\Exception\InvalidChatRequestException;
 use KaririCode\AI\Platform\Schema\ObjectSchema;
 
 /**
- * Immutable, explicit synthetic chat request (KC-AI-010-R02/R03).
- * Prompt data grants no authority. Only StructuredResponse is admitted in P1.
+ * One question to a model, and the form that its answer must have.
  *
- * Preconditions: the prompt is synthetic data; the schema says what the answer
- * must hold.
+ * The prompt is data for the model. It gives nobody a right: a tenant or a
+ * permission never comes from it, nor from the answer.
+ *
+ * Preconditions: the prompt is UTF-8 text.
  *
  * Thread-safety: immutable, so safe to share.
  *
@@ -45,5 +47,9 @@ final readonly class ChatRequest
         public string $prompt,
         public ChatCapability $capability,
         public ObjectSchema $schema,
-    ) {}
+    ) {
+        if (!mb_check_encoding($prompt, 'UTF-8')) {
+            throw InvalidChatRequestException::promptIsNotUtf8();
+        }
+    }
 }

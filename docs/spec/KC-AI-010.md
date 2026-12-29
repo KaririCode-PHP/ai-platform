@@ -33,7 +33,9 @@ application does not make the call.
 - **KC-AI-010-R01** MUST provide a chat port that takes one prompt and one answer schema and returns a typed result.
 - **KC-AI-010-R02** MUST have a provider state its capabilities, and MUST refuse a request that needs another one
   before anything leaves the process.
-- **KC-AI-010-R03** MUST keep a request and a result immutable.
+- **KC-AI-010-R03** MUST keep a request and a result immutable. A request that no provider could answer MUST be
+  refused when it is made, before anything is reserved: one whose prompt is not UTF-8 text, or whose schema is deeper
+  than an answer may be.
 - **KC-AI-010-R05** MUST check an answer against the closed schema of its request. An answer that does not fit
   MUST NOT reach the application as a value.
 - **KC-AI-010-R06** MUST reserve the ceiling of a call in one atomic step. Spent, reserved and requested amounts
@@ -69,6 +71,7 @@ fixtures are synthetic.
 | KC-AI-010-R01 | KC-AI-010-T01 | A provider double behind the port gives a typed result |
 | KC-AI-010-R02 | KC-AI-010-T02 | A capability that the provider does not state is refused, and the provider is not called |
 | KC-AI-010-R03 | KC-AI-010-T03 | A change to the values that built a request or a result does not change it |
+| KC-AI-010-R03 | KC-AI-010-T16 | A prompt that is not UTF-8 text and a schema that no answer could fill are refused when the request is made |
 | KC-AI-010-R05 | KC-AI-010-T05 | An answer that does not fit the schema never becomes a value |
 | KC-AI-010-R06 | KC-AI-010-T06 | Reservations never exceed the limit of the account |
 | KC-AI-010-R07 | KC-AI-010-T07 | One provider passes one suite of fixtures for a remote and for a local endpoint |

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\AI\Platform\Schema;
 
 use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
+use KaririCode\AI\Platform\Provider\ResponsePolicy;
 use KaririCode\Serializer\ValueObject\JsonObject;
 
 /**
@@ -12,7 +13,7 @@ use KaririCode\Serializer\ValueObject\JsonObject;
  * are accepted, so caller-supplied validators cannot relax the gate.
  *
  * Preconditions: every field has a non-empty UTF-8 name and is one of the three
- * schema types.
+ * schema types. Objects are nested in at most 512 levels, like an answer.
  *
  * Thread-safety: immutable; fields are copied individually to remove aliases.
  *
@@ -44,6 +45,7 @@ final readonly class ObjectSchema
 {
     /** @var array<string, self|StringSchema|IntegerSchema> */
     private array $fields;
+    /** @var int<1, 512> */
     private int $depth;
 
     /** @param array<array-key, mixed> $fields Validated and copied at construction. */
@@ -63,12 +65,19 @@ final readonly class ObjectSchema
                 $depth = max($depth, $field->depth + 1);
             }
         }
+        if ($depth > ResponsePolicy::MAX_DEPTH) {
+            throw InvalidResponseSchemaException::unsupported();
+        }
 
         $this->fields = $copy;
         $this->depth = $depth;
     }
 
-    /** Minimum JSON container depth required by this closed schema. */
+    /**
+     * Minimum JSON container depth required by this closed schema.
+     *
+     * @return int<1, 512>
+     */
     public function depth(): int
     {
         return $this->depth;
