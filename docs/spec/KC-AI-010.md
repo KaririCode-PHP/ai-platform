@@ -55,7 +55,10 @@ under most collations, MUST NOT mix up two tenants or lead to a second call. It 
 - **KC-AI-010-R06** MUST reserve the ceiling of a call in one atomic step. Spent, reserved and requested amounts
   together never exceed the limit of the account, whatever runs at the same time.
 - **KC-AI-010-R07** MUST reach remote and local models through one provider for the Chat Completions format, tested
-  with one suite of fixtures. There is no code for a single vendor.
+  with one suite of fixtures. There is no code for a single vendor. One call MUST be one request, with a limit on the
+  output and a timeout. A redirect MUST NOT be followed. A response MUST NOT be used when it is not whole, when it
+  holds more than one answer, when it does not say how the answer ended, or when it took more than one request.
+  [ADR-008](../adr/ADR-008-one-bounded-request-per-call.md) names what the application gets instead.
 - **KC-AI-010-R08** MUST pass an answer through four gates in this order: the identity and the size of the response;
   the outcome that the provider states; strict JSON and the schema; the semantic rule of the application. Duplicate
   names MUST be refused before the schema is checked. No type is converted.
@@ -71,6 +74,8 @@ under most collations, MUST NOT mix up two tenants or lead to a second call. It 
   is stored as it is, blocks new reservations of the account and waits for a person. It is not cut and not discarded.
 - **KC-AI-010-R12** MUST pass on the token counts that a provider reports, and MUST say "unknown" when it reports
   none. A count is information. It never settles a charge.
+- **KC-AI-010-R13** MUST keep the key of a provider and the texts of a request out of every exception, dump and log. A
+  key that would go over plain HTTP to another computer MUST be refused.
 
 R04 (bounded streaming) and R11 (tool arguments from a stream) belong to a later version. Their numbers are not used
 for anything else.
@@ -90,6 +95,7 @@ fixtures are synthetic.
 | KC-AI-010-R05 | KC-AI-010-T05 | An answer that does not fit the schema never becomes a value |
 | KC-AI-010-R06 | KC-AI-010-T06 | Reservations never exceed the limit of the account |
 | KC-AI-010-R07 | KC-AI-010-T07 | One provider passes one suite of fixtures for a remote and for a local endpoint |
+| KC-AI-010-R07 | KC-AI-010-T19 | Every way in which a call can end costs one request, and each failure has a name of its own |
 | KC-AI-010-R08 | KC-AI-010-T08 | Coerced, duplicate, malformed and semantically wrong answers stop at their own gate |
 | KC-AI-010-R09 | KC-AI-010-T09 | An unknown cost keeps the reservation until evidence arrives |
 | KC-AI-010-R09 | KC-AI-010-T13 | A second attempt of an invocation is refused while the first one is open, also when many processes ask at once |
@@ -99,6 +105,7 @@ fixtures are synthetic.
 | KC-AI-010-R10 | KC-AI-010-T15 | A reservation that comes again with another request is a conflict, and no model is called |
 | KC-AI-010-R10 | KC-AI-010-T17 | A name of another form makes no reservation |
 | KC-AI-010-R12 | KC-AI-010-T12 | A response without usage gives no token count, and no guess |
+| KC-AI-010-R13 | KC-AI-010-T20 | Neither the key nor the prompt is in an exception, its trace or a dump, and no key goes over plain HTTP to another computer |
 
 `tests/fixtures/` holds the answers that these tests share, each with the gate at which it stops. A JSON Schema
 validator written by somebody else, in Python, gives the same verdicts.

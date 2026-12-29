@@ -48,6 +48,11 @@ enum PlatformCode: int implements ErrorCode
     case OpenTransaction = 5708;
     case InvalidChargeAuthority = 5709;
     case InvalidLimit = 5710;
+    case ProviderUnavailable = 5711;
+    case ProviderRefused = 5712;
+    case ProviderTimeout = 5713;
+    case InvalidProviderSetup = 5714;
+    case UnusableCompletion = 5715;
 
     #[\Override]
     public static function prefix(): string

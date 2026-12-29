@@ -40,10 +40,8 @@ no service of their own.
 
 ## Status
 
-Not released yet: there is no version on Packagist. The checked answers, the budget and the signed charges work
-today. The provider for the Chat Completions format is planned for 0.1.0
-([ADR-007](docs/adr/ADR-007-scope-of-the-first-release.md)); until then you write the class that reaches your model.
-Everything public is experimental.
+Not released yet: there is no version on Packagist. The provider, the checked answers, the budget and the signed
+charges work today. Everything public is experimental.
 
 ## Overview
 
@@ -58,6 +56,7 @@ You give a prompt and a closed schema. The answer passes four gates, in this ord
 | You want to | Use | See |
 |---|---|---|
 | read an order, an amount or a category out of a text | `BoundedChatModel` | [Usage](#usage) |
+| reach a remote or a local model | `ChatCompletionsProvider` | [ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md) |
 | refuse an answer that is well formed and still wrong | `SemanticRule` | [Usage](#usage) |
 | stop a tenant from spending more than its limit | `GovernedInferenceExecutor` with a `BudgetStore` | [Guide](docs/how-to/govern-a-model-call.md) |
 | settle a call whose bill comes later | your `ChargeAuthority`, or a signed charge | [Guide](docs/how-to/govern-a-model-call.md), [ADR-006](docs/adr/ADR-006-governed-inference-execution.md) |
@@ -72,6 +71,9 @@ approvals, use [`kariricode/ai-agent`](https://github.com/KaririCode-PHP/ai-agen
 
 - **Typed answers.** A closed schema of objects, bounded strings and integers, up to 512 levels deep. The result is
   a tree of read-only values. [Usage](#usage)
+- **One provider for many servers.** It speaks the Chat Completions format, as most remote services and most servers
+  for local models do. One call is one request, with a limit on the output; nothing is repeated.
+  [ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md)
 - **No conversion.** `"3"`, `3.0` and `3e0` are not the integer `3`, and two members with one name are refused.
   [ADR-004](docs/adr/ADR-004-p1-bounded-chat.md)
 - **Quiet failures.** An exception has a fixed text and a code. It never holds the prompt, the answer or the message
@@ -94,8 +96,9 @@ approvals, use [`kariricode/ai-agent`](https://github.com/KaririCode-PHP/ai-agen
 
 ## Requirements
 
-PHP ^8.4 with ext-mbstring, `kariricode/exception` ^3.0 and `kariricode/serializer` ^5.0. For the budget:
-`kariricode/database` ^5.2 and one of the four databases. For signed charges: ext-sodium.
+PHP ^8.4 with ext-mbstring, `kariricode/exception` ^3.0 and `kariricode/serializer` ^5.0. To reach a model:
+`kariricode/service-client` ^6.0, and ext-openssl for https. For the budget: `kariricode/database` ^5.2 and one of the
+four databases. For signed charges: ext-sodium.
 
 ## Installation
 
@@ -205,8 +208,9 @@ The library does not:
 
 [ADR-007](docs/adr/ADR-007-scope-of-the-first-release.md) gives the reasons. Know these as well:
 
-- The size limit of `ResponsePolicy` is checked when the answer is already in memory. Limiting the download is the
-  work of the provider class.
+- `ResponsePolicy` sees an answer when it is already in memory. `ChatCompletionsProvider` stops at 2 MiB before that;
+  in a provider of your own, limiting the download is your work.
+- The timeout of `ChatCompletionsProvider` limits each wait for data, not the whole call.
 - The schema knows objects, strings and integers. There is no list, no decimal number, no boolean and no enumeration;
   a semantic rule narrows a string down.
 - One account has one currency and one price revision at a time.
@@ -279,6 +283,7 @@ python3 tools/verify-p1-fixtures.py
 - [ADR-005](docs/adr/ADR-005-reservation-attempt-cardinality.md): reservations and attempts.
 - [ADR-006](docs/adr/ADR-006-governed-inference-execution.md): the governed call and its evidence.
 - [ADR-007](docs/adr/ADR-007-scope-of-the-first-release.md): what 0.1.0 leaves out.
+- [ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md): the request to a model, and everything that can come back.
 - [How the budget counts](docs/explanation/accounting.md): the states of a reservation and the sums behind a refusal.
 - [Invariants](docs/architecture/INVARIANTS.md) and [portfolio](docs/architecture/PORTFOLIO.md) of the four AI
   libraries.

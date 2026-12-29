@@ -12,6 +12,10 @@ The first release.
 - `BoundedChatModel` asks a language model for a structured answer and checks it in four steps: its identity and
   size, the outcome that the provider states, strict JSON with a closed schema, and a rule of your own. An answer that
   fails one of them never becomes a value.
+- `ChatCompletionsProvider` reaches a model that answers in the Chat Completions format, on your computer or far away.
+  One call is one request with a limit on the output and a timeout. `ChatCompletionsEndpoint` holds the address and the
+  key, refuses to send a key over plain HTTP to another computer, and never shows it. They need
+  `kariricode/service-client`, which is optional. You can also write a `ChatProvider` of your own.
 - `ObjectSchema`, `StringSchema` and `IntegerSchema` describe the answer that you expect. Nothing is converted: `"3"`
   and `3.0` are not the integer `3`.
 - `GovernedInferenceExecutor` puts a limit on the cost. It reserves the most that a call may cost, makes the call, and

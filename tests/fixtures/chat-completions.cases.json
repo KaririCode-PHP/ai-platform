@@ -1,0 +1,285 @@
+[
+  {
+    "id": "a remote service answers",
+    "answer": {
+      "id": "chatcmpl-1",
+      "object": "chat.completion",
+      "created": 1767002400,
+      "model": "large-2026-01",
+      "choices": [
+        {
+          "index": 0,
+          "message": {"role": "assistant", "content": "{\"status\":\"unpaid\"}", "refusal": null, "annotations": []},
+          "logprobs": null,
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 38,
+        "completion_tokens": 7,
+        "total_tokens": 45,
+        "prompt_tokens_details": {"cached_tokens": 0, "audio_tokens": 0},
+        "completion_tokens_details": {"reasoning_tokens": 0, "accepted_prediction_tokens": 0}
+      },
+      "service_tier": "default"
+    },
+    "expected": {"outcome": "completed", "revision": "large-2026-01", "body": "{\"status\":\"unpaid\"}", "inputTokens": 38, "outputTokens": 7}
+  },
+  {
+    "id": "a local server answers",
+    "answer": {
+      "id": "chatcmpl-573",
+      "object": "chat.completion",
+      "created": 1767002400,
+      "model": "small:7b",
+      "system_fingerprint": "fp_local",
+      "choices": [{"index": 0, "message": {"role": "assistant", "content": "{\"status\": \"paid\"}\n"}, "finish_reason": "stop"}],
+      "usage": {"prompt_tokens": 41, "completion_tokens": 9, "total_tokens": 50}
+    },
+    "expected": {"outcome": "completed", "revision": "small:7b", "body": "{\"status\": \"paid\"}\n", "inputTokens": 41, "outputTokens": 9}
+  },
+  {
+    "id": "an answer that uses the whole limit",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 1, "completion_tokens": 64}},
+    "expected": {"outcome": "completed", "revision": "small:7b", "body": "{}", "inputTokens": 1, "outputTokens": 64}
+  },
+  {
+    "id": "an answer that the limit cut off",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{\"status\":\"unp"}, "finish_reason": "length"}], "usage": {"prompt_tokens": 38, "completion_tokens": 64}},
+    "expected": {"outcome": "incomplete", "revision": "small:7b", "body": "{\"status\":\"unp", "inputTokens": 38, "outputTokens": 64}
+  },
+  {
+    "id": "a model that used its limit before it wrote a word",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": null}, "finish_reason": "length"}], "usage": {"prompt_tokens": 38, "completion_tokens": 64}},
+    "expected": {"outcome": "incomplete", "revision": "small:7b", "body": "", "inputTokens": 38, "outputTokens": 64}
+  },
+  {
+    "id": "an answer that a filter stopped",
+    "answer": {"model": "large-2026-01", "choices": [{"message": {"content": ""}, "finish_reason": "content_filter"}], "usage": {"prompt_tokens": 38, "completion_tokens": 0}},
+    "expected": {"outcome": "refused", "revision": "large-2026-01", "body": "", "inputTokens": 38, "outputTokens": 0}
+  },
+  {
+    "id": "a model that refuses",
+    "answer": {"model": "large-2026-01", "choices": [{"message": {"content": null, "refusal": "I cannot help with that."}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 38, "completion_tokens": 8}},
+    "expected": {"outcome": "refused", "revision": "large-2026-01", "body": "", "inputTokens": 38, "outputTokens": 8}
+  },
+  {
+    "id": "a refusal that the limit cut off",
+    "answer": {"model": "large-2026-01", "choices": [{"message": {"refusal": "I cann"}, "finish_reason": "length"}]},
+    "expected": {"outcome": "refused", "revision": "large-2026-01", "body": "", "inputTokens": null, "outputTokens": null}
+  },
+  {
+    "id": "a server that reports no usage",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]},
+    "expected": {"outcome": "completed", "revision": "small:7b", "body": "{}", "inputTokens": null, "outputTokens": null}
+  },
+  {
+    "id": "a server that reports half of the usage",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 38}},
+    "expected": {"outcome": "completed", "revision": "small:7b", "body": "{}", "inputTokens": 38, "outputTokens": null}
+  },
+  {
+    "id": "a server that reports a usage that is no count",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": "38", "completion_tokens": -7}},
+    "expected": {"outcome": "completed", "revision": "small:7b", "body": "{}", "inputTokens": null, "outputTokens": null}
+  },
+  {
+    "id": "an empty text",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": ""}, "finish_reason": "stop"}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider says that the answer is complete, and the answer is empty."}
+  },
+  {
+    "id": "no text and no refusal",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": null, "refusal": ""}, "finish_reason": "stop"}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider says that the answer is complete, and the answer is empty."}
+  },
+  {
+    "id": "a finish_reason that the request does not lead to",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}", "tool_calls": []}, "finish_reason": "tool_calls"}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider does not say how the answer ended, or says it in a way that is not known here."}
+  },
+  {
+    "id": "no finish_reason",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": null}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider does not say how the answer ended, or says it in a way that is not known here."}
+  },
+  {
+    "id": "two answers",
+    "answer": {
+      "model": "small:7b",
+      "choices": [
+        {"index": 0, "message": {"content": "{\"status\":\"paid\"}"}, "finish_reason": "stop"},
+        {"index": 1, "message": {"content": "{\"status\":\"unpaid\"}"}, "finish_reason": "stop"}
+      ]
+    },
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider sent more than one answer to one question."}
+  },
+  {
+    "id": "more output than allowed",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}], "usage": {"prompt_tokens": 38, "completion_tokens": 65}},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider reports more output tokens than it was allowed, so the ceiling of the call does not hold there."}
+  },
+  {
+    "id": "no answer",
+    "answer": {"model": "small:7b", "choices": []},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "no message",
+    "answer": {"model": "small:7b", "choices": [{"text": "{}", "finish_reason": "stop"}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "a text in parts",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": [{"type": "text", "text": "{}"}]}, "finish_reason": "stop"}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "no name of a model",
+    "answer": {"choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "an empty name of a model",
+    "answer": {"model": "", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "an error under the status of a success",
+    "answer": {"error": {"message": "The prompt \"Is invoice 42 paid?\" could not be processed.", "code": 502}},
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "a page for people",
+    "text": "<!doctype html><title>Sign in</title>",
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "a list",
+    "text": "[]",
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "a name twice",
+    "text": "{\"model\":\"small:7b\",\"choices\":[{\"message\":{\"content\":\"{}\"},\"finish_reason\":\"length\",\"finish_reason\":\"stop\"}]}",
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "a stream that nobody asked for",
+    "headers": {"Content-Type": "text/event-stream"},
+    "text": "data: {\"model\":\"small:7b\",\"choices\":[{\"delta\":{\"content\":\"{\"},\"finish_reason\":null}]}\n\ndata: [DONE]\n\n",
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "a success without a body",
+    "status": 204,
+    "text": "",
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The provider did not answer in the Chat Completions format."}
+  },
+  {
+    "id": "a body that breaks off",
+    "text": "{\"model\":\"small:7b\",\"choices\":[{\"message\":{\"content\":\"{}\"},\"finish_reason\":\"stop\"}]}",
+    "announced": 4096,
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The response of the provider breaks off, or does not say where it ends."}
+  },
+  {
+    "id": "a body that is too long",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]},
+    "padding": 2097152,
+    "expected": {"failure": "UnusableCompletionException", "message": "[AIP_5715] The response of the provider is too long, and it was not decoded."}
+  },
+  {
+    "id": "a redirect",
+    "status": 307,
+    "headers": {"Location": "/v1/chat/completions"},
+    "text": "",
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider sends the call to another address. The key and the prompt do not follow it.", "status": 307}
+  },
+  {
+    "id": "a key that the provider does not know",
+    "status": 401,
+    "answer": {"error": {"message": "Incorrect API key provided: demo-key.", "type": "invalid_request_error", "param": null, "code": "invalid_api_key"}},
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider refused the key, or its account may not use this model.", "status": 401}
+  },
+  {
+    "id": "an account without money",
+    "status": 402,
+    "answer": {"error": {"message": "Insufficient balance"}},
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider refused the key, or its account may not use this model.", "status": 402}
+  },
+  {
+    "id": "an account that may not use the model",
+    "status": 403,
+    "answer": {"error": {"message": "You may not use this model."}},
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider refused the key, or its account may not use this model.", "status": 403}
+  },
+  {
+    "id": "a model that the server does not have",
+    "status": 404,
+    "answer": {"error": {"message": "model \"small:7b\" not found, try pulling it first", "type": "not_found_error", "param": null, "code": null}},
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider does not know this address or this model.", "status": 404}
+  },
+  {
+    "id": "an address that takes no question",
+    "status": 405,
+    "text": "Method Not Allowed",
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider does not know this address or this model.", "status": 405}
+  },
+  {
+    "id": "a model that was switched off",
+    "status": 410,
+    "text": "",
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider does not know this address or this model.", "status": 410}
+  },
+  {
+    "id": "a request that is too long for the model",
+    "status": 400,
+    "answer": {"error": {"message": "This model's maximum context length is 8192 tokens, and your messages \"Is invoice 42 paid?\" have more.", "code": "context_length_exceeded"}},
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider refused the request. It can be too long, or the model does not know a part of it.", "status": 400}
+  },
+  {
+    "id": "a part of the request that the server does not know",
+    "status": 422,
+    "answer": {"detail": [{"loc": ["body", "response_format"], "msg": "Input should be 'text' or 'json_object'"}]},
+    "expected": {"failure": "ProviderRefusedException", "message": "[AIP_5712] The provider refused the request. It can be too long, or the model does not know a part of it.", "status": 422}
+  },
+  {
+    "id": "too many requests",
+    "status": 429,
+    "headers": {"Retry-After": "0"},
+    "answer": {"error": {"message": "Rate limit reached"}},
+    "expected": {"failure": "ProviderUnavailableException", "message": "[AIP_5711] The provider takes no more requests at the moment.", "status": 429}
+  },
+  {
+    "id": "a server that gave up waiting for the request",
+    "status": 408,
+    "text": "",
+    "expected": {"failure": "ProviderUnavailableException", "message": "[AIP_5711] The provider takes no more requests at the moment.", "status": 408}
+  },
+  {
+    "id": "a server that wants the request later",
+    "status": 425,
+    "text": "",
+    "expected": {"failure": "ProviderUnavailableException", "message": "[AIP_5711] The provider takes no more requests at the moment.", "status": 425}
+  },
+  {
+    "id": "a server that failed",
+    "status": 500,
+    "answer": {"error": {"message": "llama runner process has terminated"}},
+    "expected": {"failure": "ProviderUnavailableException", "message": "[AIP_5711] The provider has a failure of its own.", "status": 500}
+  },
+  {
+    "id": "a service that is not there today",
+    "status": 503,
+    "headers": {"Retry-After": "0"},
+    "text": "Service Unavailable",
+    "expected": {"failure": "ProviderUnavailableException", "message": "[AIP_5711] The provider has a failure of its own.", "status": 503}
+  },
+  {
+    "id": "an answer that comes too late",
+    "answer": {"model": "small:7b", "choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]},
+    "delayMs": 5000,
+    "timeoutSeconds": 0.2,
+    "expected": {"failure": "ProviderTimeoutException", "message": "[AIP_5713] The provider did not answer within the timeout. The call can cost something all the same."}
+  }
+]

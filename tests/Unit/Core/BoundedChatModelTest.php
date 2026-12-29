@@ -11,10 +11,15 @@ use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Enum\ChatStatus;
 use KaririCode\AI\Platform\Enum\ProviderOutcome;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
+use KaririCode\AI\Platform\Exception\InvalidProviderSetupException;
 use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
 use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 use KaririCode\AI\Platform\Exception\InvalidSemanticResponseException;
 use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
+use KaririCode\AI\Platform\Exception\ProviderRefusedException;
+use KaririCode\AI\Platform\Exception\ProviderTimeoutException;
+use KaririCode\AI\Platform\Exception\ProviderUnavailableException;
+use KaririCode\AI\Platform\Exception\UnusableCompletionException;
 use KaririCode\AI\Platform\ValueObject\CapabilitySet;
 use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\IntegerSchema;
@@ -189,6 +194,35 @@ final class BoundedChatModelTest extends TestCase
             self::assertSame('[AIP_5702] The provider has failed. Its own words can hold the prompt, so they are not repeated.', $failure->getMessage());
             self::assertNull($failure->getPrevious());
         }
+    }
+
+    /** Also a provider of the application can throw them. Their sentences are fixed, so nothing of the prompt gets out. */
+    #[Test]
+    #[DataProvider('namedFailures')]
+    public function aFailureWithANameOfTheLibraryKeepsIt(\Throwable $failure): void
+    {
+        $provider = self::createStub(ChatProvider::class);
+        $provider->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
+        $provider->method('complete')->willThrowException($failure);
+        $model = new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: self::createStub(SemanticRule::class));
+
+        try {
+            $model->chat(self::request());
+        } catch (\Throwable $caught) {
+            self::assertSame($failure, $caught);
+        }
+        self::assertTrue(isset($caught));
+    }
+
+    /** @return iterable<string, array{\Throwable}> */
+    public static function namedFailures(): iterable
+    {
+        yield 'busy' => [ProviderUnavailableException::busy(429)];
+        yield 'refused' => [ProviderRefusedException::keyOrAccount(401)];
+        yield 'timeout' => [ProviderTimeoutException::noAnswer()];
+        yield 'set-up' => [InvalidProviderSetupException::unusableKey()];
+        yield 'unusable' => [UnusableCompletionException::severalAnswers()];
+        yield 'no name for it' => [InvalidProviderResponseException::providerFailed()];
     }
 
     #[Test]

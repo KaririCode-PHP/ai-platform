@@ -17,9 +17,8 @@ official security gate and the release-admission process.
 
 ## P1 threat model
 
-Local development, not admitted. The first slice uses only a deterministic fake provider,
-no production secrets, payment, outbound network or tool execution. The model
-response is untrusted even if its transport was accepted.
+Local development, not admitted. The model response is untrusted even if its
+transport was accepted, and no model runs a tool.
 
 | Threat | Planned control | Evidence |
 | --- | --- | --- |
@@ -48,6 +47,18 @@ identity from model output. The host must verify settlement authority,
 restrict access to the writer and avoid capturing SQL parameters in event
 listeners. The storage proof uses synthetic identities and cannot authorize
 live traffic.
+
+## The key of a provider
+
+`ChatCompletionsEndpoint` gives a key to the HTTP client and shows it to nobody
+else: it is not in a dump, in an exception or in the trace of one. A key that
+would go over plain HTTP to another computer is refused. Without a key, plain
+HTTP is allowed, and then everybody in that network can read the questions and
+the answers.
+
+Take the key from the secret store of your application, and never from the text
+of a question. An HTTP client of your own has to keep the key out of its logs
+itself.
 
 ## What an exception tells
 

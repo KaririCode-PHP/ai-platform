@@ -10,9 +10,14 @@ use KaririCode\AI\Platform\Contract\SemanticRule;
 use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Enum\ProviderOutcome;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
+use KaririCode\AI\Platform\Exception\InvalidProviderSetupException;
 use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
 use KaririCode\AI\Platform\Exception\InvalidSemanticResponseException;
 use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
+use KaririCode\AI\Platform\Exception\ProviderRefusedException;
+use KaririCode\AI\Platform\Exception\ProviderTimeoutException;
+use KaririCode\AI\Platform\Exception\ProviderUnavailableException;
+use KaririCode\AI\Platform\Exception\UnusableCompletionException;
 use KaririCode\AI\Platform\ValueObject\ChatRequest;
 use KaririCode\AI\Platform\ValueObject\ChatResult;
 use KaririCode\AI\Platform\ValueObject\ProviderResponse;
@@ -98,6 +103,11 @@ final readonly class BoundedChatModel implements ChatModel
      *
      * @throws InvalidResponseSchemaException the schema is deeper than the policy allows, and nothing was sent
      * @throws InvalidProviderResponseException the provider has failed, or its response broke the policy
+     * @throws InvalidProviderSetupException the HTTP client of the provider is not set up for it, and nothing was sent
+     * @throws ProviderRefusedException the provider refused the key, the address, the model or the request
+     * @throws ProviderTimeoutException no answer came within the timeout of the provider
+     * @throws ProviderUnavailableException there is no connection to the provider, or it cannot answer now
+     * @throws UnusableCompletionException the provider did not send one whole answer
      * @throws InvalidStructuredResponseException the answer is not JSON that fits the schema
      * @throws InvalidSemanticResponseException the rule of the application refused the answer, or it failed
      */
@@ -133,6 +143,8 @@ final readonly class BoundedChatModel implements ChatModel
     {
         try {
             return $this->provider->complete($request);
+        } catch (InvalidProviderResponseException|InvalidProviderSetupException|ProviderRefusedException|ProviderTimeoutException|ProviderUnavailableException|UnusableCompletionException $failure) {
+            throw $failure; // Their sentences are fixed.
         } catch (\Throwable) {
             throw InvalidProviderResponseException::providerFailed();
         }
