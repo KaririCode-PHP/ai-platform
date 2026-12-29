@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Contract;
 
-use KaririCode\AI\Platform\Budget\BudgetDecision;
-use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\Reservation;
-use KaririCode\AI\Platform\Chat\RequestDigest;
+use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\RequestDigest;
+use KaririCode\AI\Platform\ValueObject\Reservation;
 
 /**
  * Keeps the money of a tenant that calls models: it sets a ceiling aside before
@@ -30,18 +30,18 @@ use KaririCode\AI\Platform\Exception\BudgetStorageException;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Budget\BudgetDecision;
- * use KaririCode\AI\Platform\Budget\BudgetEntry;
- * use KaririCode\AI\Platform\Budget\BudgetScope;
- * use KaririCode\AI\Platform\Budget\BudgetState;
- * use KaririCode\AI\Platform\Budget\Reservation;
- * use KaririCode\AI\Platform\Budget\ReservationKey;
- * use KaririCode\AI\Platform\Chat\ChatCapability;
- * use KaririCode\AI\Platform\Chat\ChatRequest;
- * use KaririCode\AI\Platform\Chat\RequestDigest;
  * use KaririCode\AI\Platform\Contract\BudgetStore;
  * use KaririCode\AI\Platform\Contract\ChargeAuthority;
- * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\AI\Platform\Enum\BudgetDecision;
+ * use KaririCode\AI\Platform\Enum\BudgetState;
+ * use KaririCode\AI\Platform\Enum\ChatCapability;
+ * use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+ * use KaririCode\AI\Platform\ValueObject\BudgetScope;
+ * use KaririCode\AI\Platform\ValueObject\ChatRequest;
+ * use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\RequestDigest;
+ * use KaririCode\AI\Platform\ValueObject\Reservation;
+ * use KaririCode\AI\Platform\ValueObject\ReservationKey;
  *
  * // a store for a test: one account without a limit, kept in memory
  * $store = new class implements BudgetStore {

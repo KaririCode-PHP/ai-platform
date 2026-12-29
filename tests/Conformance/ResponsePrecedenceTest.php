@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Conformance;
 
-use KaririCode\AI\Platform\Chat\BoundedChatModel;
-use KaririCode\AI\Platform\Chat\CapabilitySet;
-use KaririCode\AI\Platform\Chat\ChatCapability;
-use KaririCode\AI\Platform\Chat\ChatRequest;
 use KaririCode\AI\Platform\Contract\ChatProvider;
 use KaririCode\AI\Platform\Contract\SemanticRule;
+use KaririCode\AI\Platform\Core\BoundedChatModel;
+use KaririCode\AI\Platform\Enum\ChatCapability;
+use KaririCode\AI\Platform\Enum\ProviderOutcome;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
-use KaririCode\AI\Platform\Provider\ProviderOutcome;
-use KaririCode\AI\Platform\Provider\ProviderResponse;
-use KaririCode\AI\Platform\Provider\ResponsePolicy;
-use KaririCode\AI\Platform\Schema\ObjectSchema;
+use KaririCode\AI\Platform\ValueObject\CapabilitySet;
+use KaririCode\AI\Platform\ValueObject\ChatRequest;
+use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+use KaririCode\AI\Platform\ValueObject\ProviderResponse;
+use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 

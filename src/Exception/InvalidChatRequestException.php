@@ -19,11 +19,11 @@ use KaririCode\Exception\ValidationException;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Chat\ChatCapability;
- * use KaririCode\AI\Platform\Chat\ChatRequest;
+ * use KaririCode\AI\Platform\Enum\ChatCapability;
  * use KaririCode\AI\Platform\Exception\InvalidChatRequestException;
  * use KaririCode\AI\Platform\Exception\PlatformCode;
- * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\ChatRequest;
+ * use KaririCode\AI\Platform\ValueObject\ObjectSchema;
  *
  * try {
  *     new ChatRequest("\xFF", ChatCapability::StructuredResponse, new ObjectSchema([]));   // not UTF-8

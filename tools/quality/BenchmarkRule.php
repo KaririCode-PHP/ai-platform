@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Quality;
 
-use KaririCode\AI\Platform\Chat\StructuredValue;
 use KaririCode\AI\Platform\Contract\SemanticRule;
+use KaririCode\AI\Platform\ValueObject\StructuredValue;
 
 final readonly class BenchmarkRule implements SemanticRule
 {

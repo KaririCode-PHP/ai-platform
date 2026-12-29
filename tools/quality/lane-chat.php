@@ -9,20 +9,20 @@ declare(strict_types=1);
  * No network or external effect. Not a provider latency benchmark.
  */
 
-use KaririCode\AI\Platform\Chat\BoundedChatModel;
-use KaririCode\AI\Platform\Chat\ChatCapability;
-use KaririCode\AI\Platform\Chat\ChatRequest;
-use KaririCode\AI\Platform\Chat\ChatStatus;
-use KaririCode\AI\Platform\Chat\StructuredValue;
+use KaririCode\AI\Platform\Core\BoundedChatModel;
+use KaririCode\AI\Platform\Enum\ChatCapability;
+use KaririCode\AI\Platform\Enum\ChatStatus;
+use KaririCode\AI\Platform\Enum\ProviderOutcome;
 use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
-use KaririCode\AI\Platform\Provider\ProviderOutcome;
-use KaririCode\AI\Platform\Provider\ProviderResponse;
-use KaririCode\AI\Platform\Provider\ResponsePolicy;
 use KaririCode\AI\Platform\Quality\BenchmarkProvider;
 use KaririCode\AI\Platform\Quality\BenchmarkRule;
-use KaririCode\AI\Platform\Schema\IntegerSchema;
-use KaririCode\AI\Platform\Schema\ObjectSchema;
-use KaririCode\AI\Platform\Schema\StringSchema;
+use KaririCode\AI\Platform\ValueObject\ChatRequest;
+use KaririCode\AI\Platform\ValueObject\IntegerSchema;
+use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+use KaririCode\AI\Platform\ValueObject\ProviderResponse;
+use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
+use KaririCode\AI\Platform\ValueObject\StringSchema;
+use KaririCode\AI\Platform\ValueObject\StructuredValue;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 require __DIR__ . '/BenchmarkProvider.php';

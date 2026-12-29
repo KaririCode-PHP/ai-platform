@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Unit\Integration\Database;
 
-use KaririCode\AI\Platform\Budget\BudgetState;
+use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
 use PHPUnit\Framework\Attributes\DataProvider;

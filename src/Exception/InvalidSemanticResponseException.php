@@ -18,20 +18,20 @@ use KaririCode\Exception\RuntimeException;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Chat\BoundedChatModel;
- * use KaririCode\AI\Platform\Chat\CapabilitySet;
- * use KaririCode\AI\Platform\Chat\ChatCapability;
- * use KaririCode\AI\Platform\Chat\ChatRequest;
- * use KaririCode\AI\Platform\Chat\StructuredValue;
  * use KaririCode\AI\Platform\Contract\ChatProvider;
  * use KaririCode\AI\Platform\Contract\SemanticRule;
+ * use KaririCode\AI\Platform\Core\BoundedChatModel;
+ * use KaririCode\AI\Platform\Enum\ChatCapability;
+ * use KaririCode\AI\Platform\Enum\ProviderOutcome;
  * use KaririCode\AI\Platform\Exception\InvalidSemanticResponseException;
  * use KaririCode\AI\Platform\Exception\PlatformCode;
- * use KaririCode\AI\Platform\Provider\ProviderOutcome;
- * use KaririCode\AI\Platform\Provider\ProviderResponse;
- * use KaririCode\AI\Platform\Provider\ResponsePolicy;
- * use KaririCode\AI\Platform\Schema\IntegerSchema;
- * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\CapabilitySet;
+ * use KaririCode\AI\Platform\ValueObject\ChatRequest;
+ * use KaririCode\AI\Platform\ValueObject\IntegerSchema;
+ * use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\ProviderResponse;
+ * use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
+ * use KaririCode\AI\Platform\ValueObject\StructuredValue;
  *
  * $provider = new class implements ChatProvider {
  *     public function capabilities(): CapabilitySet

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Contract;
 
-use KaririCode\AI\Platform\Chat\StructuredValue;
+use KaririCode\AI\Platform\ValueObject\StructuredValue;
 
 /**
  * Trusted host-supplied, side-effect-free predicate over schema-valid data.
@@ -19,8 +19,8 @@ use KaririCode\AI\Platform\Chat\StructuredValue;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Chat\StructuredValue;
  * use KaririCode\AI\Platform\Contract\SemanticRule;
+ * use KaririCode\AI\Platform\ValueObject\StructuredValue;
  * use KaririCode\Serializer\ValueObject\JsonObject;
  *
  * $semantics = new class implements SemanticRule {

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Integration;
 
-use KaririCode\AI\Platform\Chat\StructuredValue;
+use KaririCode\AI\Platform\Core\StructuredResponseDecoder;
 use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
-use KaririCode\AI\Platform\Schema\IntegerSchema;
-use KaririCode\AI\Platform\Schema\ObjectSchema;
-use KaririCode\AI\Platform\Schema\StructuredResponseDecoder;
+use KaririCode\AI\Platform\ValueObject\IntegerSchema;
+use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+use KaririCode\AI\Platform\ValueObject\StructuredValue;
 use PHPUnit\Framework\TestCase;
 
 final class SerializerBoundaryTest extends TestCase

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Integration\Database;
 
-use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\BudgetScope;
-use KaririCode\AI\Platform\Budget\BudgetState;
-use KaririCode\AI\Platform\Budget\Reservation;
-use KaririCode\AI\Platform\Budget\ReservationKey;
+use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\BudgetScope;
+use KaririCode\AI\Platform\ValueObject\Reservation;
+use KaririCode\AI\Platform\ValueObject\ReservationKey;
 
 /** Reject missing, coerced or out-of-range database fields. @internal */
 final class StoredBudget

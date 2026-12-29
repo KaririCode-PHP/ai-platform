@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Contract;
 
-use KaririCode\AI\Platform\Chat\ChatRequest;
-use KaririCode\AI\Platform\Chat\ChatResult;
+use KaririCode\AI\Platform\ValueObject\ChatRequest;
+use KaririCode\AI\Platform\ValueObject\ChatResult;
 
 /**
  * Synchronous structured chat port (KC-AI-010-R01, P1 only).
@@ -20,13 +20,13 @@ use KaririCode\AI\Platform\Chat\ChatResult;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Chat\ChatCapability;
- * use KaririCode\AI\Platform\Chat\ChatRequest;
- * use KaririCode\AI\Platform\Chat\ChatResult;
- * use KaririCode\AI\Platform\Chat\StructuredValue;
  * use KaririCode\AI\Platform\Contract\ChatModel;
- * use KaririCode\AI\Platform\Schema\IntegerSchema;
- * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\AI\Platform\Enum\ChatCapability;
+ * use KaririCode\AI\Platform\ValueObject\ChatRequest;
+ * use KaririCode\AI\Platform\ValueObject\ChatResult;
+ * use KaririCode\AI\Platform\ValueObject\IntegerSchema;
+ * use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\StructuredValue;
  * use KaririCode\Serializer\ValueObject\JsonObject;
  *
  * $model = new class implements ChatModel {

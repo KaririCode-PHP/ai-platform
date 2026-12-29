@@ -20,7 +20,7 @@ use KaririCode\Exception\ConfigurationException;
  * ```php
  * use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
  * use KaririCode\AI\Platform\Exception\PlatformCode;
- * use KaririCode\AI\Platform\Provider\ResponsePolicy;
+ * use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
  *
  * try {
  *     new ResponsePolicy('local', '2026-01', maxBytes: 2_000_000, maxDepth: 8);   // above one MiB

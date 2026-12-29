@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Double;
 
-use KaririCode\AI\Platform\Budget\BudgetDecision;
-use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\Reservation;
-use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\BudgetStore;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Enum\BudgetDecision;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\RequestDigest;
+use KaririCode\AI\Platform\ValueObject\Reservation;
 
 /** Keeps to the contract of a store and notes its calls. A test can choose an answer, or the step that fails. */
 final class RecordingBudgetStore implements BudgetStore

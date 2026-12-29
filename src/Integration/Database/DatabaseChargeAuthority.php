@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Integration\Database;
 
-use KaririCode\AI\Platform\Budget\BudgetDecision;
-use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\BudgetState;
-use KaririCode\AI\Platform\Budget\ChargeReceipt;
-use KaririCode\AI\Platform\Budget\Reservation;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Enum\BudgetDecision;
+use KaririCode\AI\Platform\Enum\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\ChargeReceipt;
+use KaririCode\AI\Platform\ValueObject\Reservation;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Enum\ParameterType;
 use KaririCode\Database\Exception\QueryException;

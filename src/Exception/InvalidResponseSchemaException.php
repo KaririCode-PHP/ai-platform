@@ -20,7 +20,7 @@ use KaririCode\Exception\ConfigurationException;
  * ```php
  * use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
  * use KaririCode\AI\Platform\Exception\PlatformCode;
- * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\ObjectSchema;
  *
  * try {
  *     new ObjectSchema(['total' => 'number']);   // only the three P1 schema types are fields

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Double;
 
-use KaririCode\AI\Platform\Chat\ChatRequest;
-use KaririCode\AI\Platform\Chat\ChatResult;
 use KaririCode\AI\Platform\Contract\ChatModel;
+use KaririCode\AI\Platform\ValueObject\ChatRequest;
+use KaririCode\AI\Platform\ValueObject\ChatResult;
 
 /** Gives one answer or fails, and keeps the requests that it got. */
 final class ScriptedChatModel implements ChatModel

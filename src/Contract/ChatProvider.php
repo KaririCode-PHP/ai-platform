@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Contract;
 
-use KaririCode\AI\Platform\Chat\CapabilitySet;
-use KaririCode\AI\Platform\Chat\ChatRequest;
-use KaririCode\AI\Platform\Provider\ProviderResponse;
+use KaririCode\AI\Platform\ValueObject\CapabilitySet;
+use KaririCode\AI\Platform\ValueObject\ChatRequest;
+use KaririCode\AI\Platform\ValueObject\ProviderResponse;
 
 /**
  * Local provider boundary. Capability discovery must be local, stable and
@@ -21,14 +21,14 @@ use KaririCode\AI\Platform\Provider\ProviderResponse;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Chat\CapabilitySet;
- * use KaririCode\AI\Platform\Chat\ChatCapability;
- * use KaririCode\AI\Platform\Chat\ChatRequest;
  * use KaririCode\AI\Platform\Contract\ChatProvider;
- * use KaririCode\AI\Platform\Provider\ProviderOutcome;
- * use KaririCode\AI\Platform\Provider\ProviderResponse;
- * use KaririCode\AI\Platform\Schema\IntegerSchema;
- * use KaririCode\AI\Platform\Schema\ObjectSchema;
+ * use KaririCode\AI\Platform\Enum\ChatCapability;
+ * use KaririCode\AI\Platform\Enum\ProviderOutcome;
+ * use KaririCode\AI\Platform\ValueObject\CapabilitySet;
+ * use KaririCode\AI\Platform\ValueObject\ChatRequest;
+ * use KaririCode\AI\Platform\ValueObject\IntegerSchema;
+ * use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+ * use KaririCode\AI\Platform\ValueObject\ProviderResponse;
  *
  * $provider = new class implements ChatProvider {
  *     public function capabilities(): CapabilitySet

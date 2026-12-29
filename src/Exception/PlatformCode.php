@@ -21,7 +21,7 @@ use KaririCode\Exception\ErrorCode;
  * ```php
  * use KaririCode\AI\Platform\Exception\InvalidResponseSchemaException;
  * use KaririCode\AI\Platform\Exception\PlatformCode;
- * use KaririCode\AI\Platform\Schema\StringSchema;
+ * use KaririCode\AI\Platform\ValueObject\StringSchema;
  *
  * try {
  *     new StringSchema(minLength: 10, maxLength: 1);

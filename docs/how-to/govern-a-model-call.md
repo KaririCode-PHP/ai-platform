@@ -10,26 +10,26 @@ server, a model or a key.
 <?php
 
 use Composer\InstalledVersions;
-use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\BudgetScope;
-use KaririCode\AI\Platform\Budget\Reservation;
-use KaririCode\AI\Platform\Budget\ReservationKey;
-use KaririCode\AI\Platform\Chat\BoundedChatModel;
-use KaririCode\AI\Platform\Chat\CapabilitySet;
-use KaririCode\AI\Platform\Chat\ChatCapability;
-use KaririCode\AI\Platform\Chat\ChatRequest;
-use KaririCode\AI\Platform\Chat\StructuredValue;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
 use KaririCode\AI\Platform\Contract\ChatProvider;
 use KaririCode\AI\Platform\Contract\SemanticRule;
-use KaririCode\AI\Platform\Governance\GovernedInferenceExecutor;
-use KaririCode\AI\Platform\Governance\SettlementStatus;
+use KaririCode\AI\Platform\Core\BoundedChatModel;
+use KaririCode\AI\Platform\Core\GovernedInferenceExecutor;
+use KaririCode\AI\Platform\Enum\ChatCapability;
+use KaririCode\AI\Platform\Enum\ProviderOutcome;
+use KaririCode\AI\Platform\Enum\SettlementStatus;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
-use KaririCode\AI\Platform\Provider\ProviderOutcome;
-use KaririCode\AI\Platform\Provider\ProviderResponse;
-use KaririCode\AI\Platform\Provider\ResponsePolicy;
-use KaririCode\AI\Platform\Schema\ObjectSchema;
-use KaririCode\AI\Platform\Schema\StringSchema;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\BudgetScope;
+use KaririCode\AI\Platform\ValueObject\CapabilitySet;
+use KaririCode\AI\Platform\ValueObject\ChatRequest;
+use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+use KaririCode\AI\Platform\ValueObject\ProviderResponse;
+use KaririCode\AI\Platform\ValueObject\Reservation;
+use KaririCode\AI\Platform\ValueObject\ReservationKey;
+use KaririCode\AI\Platform\ValueObject\ResponsePolicy;
+use KaririCode\AI\Platform\ValueObject\StringSchema;
+use KaririCode\AI\Platform\ValueObject\StructuredValue;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
 

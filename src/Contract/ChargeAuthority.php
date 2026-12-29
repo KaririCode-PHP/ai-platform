@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Contract;
 
-use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\Reservation;
 
 /**
  * Says what one call really cost. The application writes this class, because only
@@ -25,11 +25,11 @@ use KaririCode\AI\Platform\Budget\Reservation;
  * Example:
  *
  * ```php
- * use KaririCode\AI\Platform\Budget\BudgetEntry;
- * use KaririCode\AI\Platform\Budget\BudgetScope;
- * use KaririCode\AI\Platform\Budget\Reservation;
- * use KaririCode\AI\Platform\Budget\ReservationKey;
  * use KaririCode\AI\Platform\Contract\ChargeAuthority;
+ * use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+ * use KaririCode\AI\Platform\ValueObject\BudgetScope;
+ * use KaririCode\AI\Platform\ValueObject\Reservation;
+ * use KaririCode\AI\Platform\ValueObject\ReservationKey;
  *
  * // the model runs on a machine of your own, so no call costs anything
  * $authority = new class implements ChargeAuthority {

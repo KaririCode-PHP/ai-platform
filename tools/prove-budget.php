@@ -16,20 +16,20 @@ declare(strict_types=1);
  *   password of MARIADB_PASSWORD. KC_BUDGET_PROOF_MARIA=1 confirms that this server is there for the proof.
  */
 
-use KaririCode\AI\Platform\Budget\BudgetDecision;
-use KaririCode\AI\Platform\Budget\BudgetEntry;
-use KaririCode\AI\Platform\Budget\BudgetScope;
-use KaririCode\AI\Platform\Budget\ChargeReceipt;
-use KaririCode\AI\Platform\Budget\Reservation;
-use KaririCode\AI\Platform\Budget\ReservationKey;
-use KaririCode\AI\Platform\Chat\ChatCapability;
-use KaririCode\AI\Platform\Chat\ChatRequest;
-use KaririCode\AI\Platform\Chat\RequestDigest;
 use KaririCode\AI\Platform\Contract\ChargeAuthority;
+use KaririCode\AI\Platform\Enum\BudgetDecision;
+use KaririCode\AI\Platform\Enum\ChatCapability;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
-use KaririCode\AI\Platform\Schema\ObjectSchema;
+use KaririCode\AI\Platform\ValueObject\BudgetEntry;
+use KaririCode\AI\Platform\ValueObject\BudgetScope;
+use KaririCode\AI\Platform\ValueObject\ChargeReceipt;
+use KaririCode\AI\Platform\ValueObject\ChatRequest;
+use KaririCode\AI\Platform\ValueObject\ObjectSchema;
+use KaririCode\AI\Platform\ValueObject\RequestDigest;
+use KaririCode\AI\Platform\ValueObject\Reservation;
+use KaririCode\AI\Platform\ValueObject\ReservationKey;
 use KaririCode\Database\Contract\Connection;
 use KaririCode\Database\Core\Connection\ConnectionFactory;
 use KaririCode\Database\ValueObject\ConnectionParams;
