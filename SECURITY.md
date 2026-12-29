@@ -1,72 +1,155 @@
-# Security Policy
+# Security Policy: kariricode/ai-platform
 
-This repository contains pre-release design, verification material and a partial
-runtime implementation, not a released runtime. Report weaknesses in the official specifications privately
-through [GitHub security advisories](https://github.com/KaririCode-PHP/ai-platform/security/advisories/new)
-or [security@kariricode.org](mailto:security@kariricode.org).
-Do not submit credentials, customer information, or production dumps.
+Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target level 2, with three requirements of level 3
+for a text that two programs read (V1.5.3) and for calls at the same time (V15.4.2, V15.4.3). KaririCode Specification
+V4.11.0 §12, §20–§24 and §32.
 
-Application teams are responsible for their integration and operations. This
-policy is not an additional warranty, a service-level commitment, incident
-response for third-party systems, or permission to test any system. It does
-not change the applicable license or legal obligations.
+## Policy boundaries
 
-No runtime version is supported yet. No ASVS level is declared; a draft schema
-is not certification. Runtime releases require independent evidence, the
-official security gate and the release-admission process.
+This policy covers official KaririCode releases and this repository's published material. An upstream flaw is in scope
+even if it was first found in an application. Use invented data in reports. Do not send credentials, customer data or
+production dumps.
 
-## P1 threat model
+Application teams check their integrations and operate their own deployments. This policy does not offer incident
+response for third-party systems, a fixed service level, or any additional warranty. It does not change the applicable
+license, separate written agreements, or rights and obligations under applicable law. This policy is not permission to
+test any system.
 
-Local development, not admitted. The model response is untrusted even if its
-transport was accepted, and no model runs a tool.
+## Reporting a vulnerability
 
-| Threat | Planned control | Evidence |
-| --- | --- | --- |
-| Unsupported feature or forged authority | Check explicit capabilities before dispatch; no model output grants a scope | P1-C02, P1-C08 — local boundary tests only |
-| Malformed, duplicated, coercive or out-of-range numeric fields | Strict reader, closed schema, native integer type and semantic rules | P1-C04, P1-C06, P1-C07 — local fixture comparison only |
-| Oversized, incomplete or wrong-revision response | Check bytes, depth, transport and terminal completion before decoding | P1-C05 — local boundary tests only |
-| Disclosure through errors | Fixed failure messages and no raw prompt, response or secret | P1-C08 — local fixed-message tests only |
-| Tampered dependencies or evidence | Pinned locks, verified DevKit, audits, SBOM and candidate-bound evidence | P1-C09 — NOT_RUN |
+E-mail [security@kariricode.org](mailto:security@kariricode.org) with a description, the affected version and a minimal
+reproduction. Do not open a public issue for a vulnerability.
 
-Applicable ASVS 5.0 review targets include V1.5.3 and V2.2.1 (strict input
-validation), V2.3.1 (terminal/semantic validation), and V8.3.1/V8.4.1 where a
-later authenticated tenant or effect boundary is used. The mapping is a plan,
-not verified coverage. The independent reviewer must confirm applicability.
-The owner-controlled scan configuration and policy remain external; neither
-an agent nor this repository can grant its own exception.
+A model that says something false is no vulnerability of this library. An answer that gets past a gate which had to
+refuse it is one, and so is a call that leaves without room in its account.
 
-## P2 budget decisions
+## Risk-based remediation targets
 
-Only the host supplies authenticated tenant, account, price and evidence.
-The decision engine operates on a locked snapshot. A replay is never a
-dispatch permit. Verify provider evidence before commit or release and
-retain uncertain charges. A transaction failure must prevent dispatch.
-The optional Database adapter checks an independently supplied tenant,
-uses bound parameters and rejects nested transactions. Never bind tenant
-identity from model output. The host must verify settlement authority,
-restrict access to the writer and avoid capturing SQL parameters in event
-listeners. The storage proof uses synthetic identities and cannot authorize
-live traffic.
+For supported releases, a confirmed vulnerability in this package, in a runtime dependency or in the tools that build a
+release is corrected within these calendar days, counted from the day its severity is confirmed (ASVS 5.0 V15.1.1):
 
-## The key of a provider
+| Priority | Remediation target |
+|---|---|
+| Critical or actively exploited | Immediate triage; within 7 days |
+| High | Within 30 days |
+| Medium | Within 90 days |
+| Low | Within 180 days |
 
-`ChatCompletionsEndpoint` gives a key to the HTTP client and shows it to nobody
-else: it is not in a dump, in an exception or in the trace of one. A key that
-would go over plain HTTP to another computer is refused. Without a key, plain
-HTTP is allowed, and then everybody in that network can read the questions and
-the answers.
+They are targets, not guarantees. Specification §24.6 applies as well: a report is acknowledged within 7 days and
+triaged within 14, in private, and disclosure is coordinated. A stricter deadline of another policy comes first. An
+exception records its reason, the mitigation, an owner and an expiry date.
 
-Take the key from the secret store of your application, and never from the text
-of a question. An HTTP client of your own has to keep the key out of its logs
-itself.
+## Supported Versions
 
-## What an exception tells
+| Version | Status |
+|---|---|
+| 0.1.x | Supported. Experimental: a correction may change the API |
 
-The message of an exception is a fixed sentence. It holds no prompt, no answer
-and no name of a tenant.
+## Threat Model
 
-`BudgetStorageException` also carries what the database said, as its previous
-exception. An operator needs it to find the cause. It can name a tenant, a
-reservation or an SQL statement, so write it to your own log and never into an
-answer to a client. Production sets `zend.exception_ignore_args=On`, which
-keeps the arguments of the calls out of the trace.
+The library stands between an application and a model that nobody can trust. It protects the decisions that the
+application makes with an answer, the money of each tenant, the texts of questions and answers, and the key of the
+provider.
+
+Trusted are the code of the application with its schemas and rules, the tenant that it names, its prices and limits, the
+authority that confirms a cost, and the database with its administrator. Not trusted are the answer of a model,
+everything else that a provider sends, the texts inside of a question, and a receipt until its signature is checked.
+
+```
+person ─► your application ─► tenant, reservation, question
+                                    │
+                                    │  1. reserve the most that it may cost   one transaction, the account is locked
+                                    │  2. one request over TLS ──────────────► provider ─► model
+                                    │                                                        │
+                                    │  3. four gates ◄───────────────────────────────────────┘  not trusted
+                                    │     the answer is withheld
+                                    │  4. is the cost confirmed? ◄── receipt ◄── billing process, which signs it
+                                    ▼
+                                  value
+```
+
+| Threat | Control in this package | What remains with you | ASVS 5.0 |
+|---|---|---|---|
+| An answer in another form: a text instead of a number, a field too many, a name twice, thousands of levels | Size and depth are checked before the text is read. The reader refuses a name that occurs twice, also in two spellings, and converts nothing. The schema is closed: no field is missing or added, and every value is between its limits | Narrow limits in the schema and in `ResponsePolicy` | V1.5.3, V2.2.1, V15.3.5 |
+| A false answer in the right form, for example because a text in the question told the model what to say | Your `SemanticRule` sees the whole answer and decides last. An answer is data: the library runs nothing and gives no right because of it | Decide about every action yourself. The library cannot see that an answer is false | V2.2.3 |
+| An answer that was cut off or refused, and looks complete | The provider has to say that the answer is complete. Otherwise there is no value, and the text is not read | A result without a value is no answer | V2.3.1 |
+| Calls at the same time that spend more than the limit together | One transaction locks the account, compares, and reserves the most that the call may cost. The call leaves after that. A sum that does not fit into an integer is refused and not rounded | The ceiling. One that is too low shows only with the bill, and blocks the account then | V1.4.2, V2.3.2, V2.3.4, V15.4.2, V15.4.3 |
+| One question that is paid twice, because a queue delivers it again or a worker starts again | A reservation serves one question and is used once, and a question has one open attempt. One call is one request, and nothing is repeated | The same names for the same question | V2.3.4, V2.4.1 |
+| A charge that somebody invents, to get an answer out or to free money | Only the authority that you chose confirms a cost, never the provider or the answer. A receipt has an Ed25519 signature over the call, the amount and its reference, and the signature is checked each time that the receipt is read | Keep the secret key in the billing process, and let it alone write receipts | V2.2.3, V2.3.1 |
+| The key of the provider gets out | The key is in one header. It does not go over plain HTTP to another computer, to a server without a valid certificate or to the address of a redirect. No dump, exception or trace shows it | Take it from a secret store (V13.3.1). An HTTP client that you build yourself has to protect it itself | V14.2.1, V15.3.2, V16.5.1 |
+| A question or an answer in a log or on an error page | The message of an exception is a fixed sentence, and the words of a provider are left out. A trace hides the arguments that hold a question or an answer. A `WithheldAnswer` shows nothing and cannot be serialized | What the database said is the previous exception of a `BudgetStorageException`. It can name a tenant, a reservation or a statement: keep it in your own log | V16.2.5, V16.5.1 |
+| SQL injection | Every statement is a constant, and every value is a bound parameter | Nothing | V1.2.4 |
+| The money or the answer of another tenant | Your application names the tenant in every call, and it has to be the one of the reservation. Every statement names it too, and no answer can change it | Take the tenant from the verified identity | V8.3.1, V8.4.1 |
+| A row that somebody or something changed | A row that cannot be right is an exception, never an empty account or a free reservation. A sum is not corrected silently | An account has no signature, so whoever may write to it can raise its limit. [Give each process its rights](docs/how-to/run-the-budget.md#give-each-process-its-rights) | V2.2.3 |
+| A call that takes too much time, memory or money | Every request of `ChatCompletionsProvider` has an output limit and a timeout, and a body ends at 2 MiB. An answer ends at your limits of size and depth, and a list of open calls at 1,000 | The timeout limits each wait, not the whole call. Limit how often one person may ask | V2.4.1, V15.2.2 |
+| A step that ends half done: the database does not answer, or the process dies during the call | The ceiling is reserved before the call leaves, and each step is one transaction. A later failure keeps the ceiling reserved and gives no answer out. `unresolved()` finds what a dead process left | [A job that settles these calls](docs/how-to/run-the-budget.md#end-the-calls-of-a-process-that-died) | V2.3.3, V16.5.2, V16.5.3 |
+
+These are outside of what the library can do:
+
+- **Instructions inside a text.** A letter, a web page or a person can tell the model what to answer. The gates limit
+  the form of the answer and do not see the intention. Let no answer decide alone about something that cannot be undone.
+- **What a provider learns.** The question, the system text, the schema and the name of the model go to the address that
+  you configured. The library adds no name of a tenant, a person or a reservation. Whether a text may go there is for
+  you and your provider to settle.
+- **How often somebody asks.** A budget limits the money of a tenant. It does not limit the number of calls or the share
+  of one person.
+- **A log.** The library writes none, also not of refusals (V16.3.2). `GovernedResult` says how a call ended. Record
+  what matters to you, without the texts.
+
+## ASVS 5.0
+
+The controls above map to these tests. A conformance test checks that each of them exists, and that every requirement in
+the last column above is here.
+
+| Requirement | Control | Tests |
+|---|---|---|
+| V1.2.4 | Constant statements, bound values | `CodingRulesTest::everySqlStatementIsAConstantText`, `BoundValuesTest::everyStatementIsAFixedTextAndEachValueIsBoundAsWhatItIs` |
+| V1.4.2 | Amounts that do not fit into an integer | `BudgetLedgerTest::admissionUsesRemainingHeadroomWithoutOverflow`, `DatabaseBudgetStoreTest::chargesThatDoNotFitIntoAnIntegerTogetherExceedEveryLimit`, `DatabaseChargeAuthorityTest::maximumChargeIsNotRounded` |
+| V1.5.3 | One meaning of a JSON text | `StructuredResponseDecoderTest::everySharedAnswerGetsTheVerdictOfTheOtherReader`, `SerializerBoundaryTest::oneNameInTwoSpellingsIsADuplicate`, `SerializerBoundaryTest::anEscapedNameIsTheNameThatItSpells`, `ResponsePolicyTest::onlyRealNestingCountsAsDepth` |
+| V2.2.1, V15.3.5 | The form of answers, schemas, names and amounts | `StructuredResponseDecoderTest::aFailureNamesTheRuleThatTheAnswerBreaks`, `BoundedChatModelTest::allIndependentCasesReachOnlyTheirExpectedGate`, `SchemaDefinitionTest::aFieldWithAnotherNameIsRefusedAtEveryLevel`, `ReservationTest::anIdOfAnotherFormIsRefused`, `ReservationTest::aNameOfAnotherFormIsRefusedAndTheFailureSaysWhichOne`, `BudgetEntryTest::aChargeIsAWholeNumberOfMicroUnits` |
+| V2.2.3 | Values that belong together: answers, rows and receipts | `BoundedChatModelTest::allIndependentCasesReachOnlyTheirExpectedGate`, `StoredBudgetTest::malformedPersistedRowsAreRejected`, `DatabaseBudgetStoreTest::aRowThatCannotBeRightIsAFailureAndNotAnOpenReservation`, `DatabaseBudgetStoreTest::aSumThatDoesNotCountAReservationIsNotCorrectedSilently`, `DatabaseChargeAuthorityTest::aChangedRowConfirmsNothing`, `DatabaseChargeAuthorityTest::anotherSourceOrAnotherKeyConfirmsNothing`, `DatabaseChargeAuthorityTest::aReceiptOfZeroIsNeitherAReleaseNorGoodForAnotherCall` |
+| V2.3.1 | The order of the gates and of the steps of a call | `ResponsePrecedenceTest::anotherRevisionCountsBeforeARefusalAndBeforeBrokenJson`, `BoundedChatModelTest::transportBoundsPrecedeTerminalStatus`, `BoundedChatModelTest::refusalAndIncompleteDoNotParseOrExposeBody`, `GovernedInferenceExecutorTest::withoutAReservationNoModelIsCalled`, `GovernedInferenceExecutorTest::withoutEvidenceTheAnswerIsWithheld`, `DatabaseChargeAuthorityTest::aSignedReleaseWaitsUntilTheCallIsOver` |
+| V2.3.2 | The limits of an account and of a question | `DatabaseBudgetStoreTest::theLimitOfAnInvocationCountsWhatItsEarlierAttemptsCost`, `DatabaseBudgetStoreTest::overrunBlocksNewCallsWithoutLosingLaterCharges`, `DatabaseBudgetStoreTest::blockedAccountRefusesEvenFreeDispatch`, `AccountStatementsTest::aLimitBelowWhatIsSpentAndReservedIsRefused` |
+| V2.3.3, V16.5.2, V16.5.3 | Whole steps, and failures that keep the money counted | `DatabaseBudgetStoreTest::failedAccountWriteRollsBackTheReservationAndKeepsTheCauseApart`, `DatabaseBudgetStoreTest::aWriteThatTheDatabaseDidNotKeepIsAFailureAndUndoesTheRest`, `DatabaseBudgetStoreTest::anOpenTransactionOfTheCallerIsRefusedAndLeftAlone`, `GovernedCallTest::aReservationWhoseConfirmationWasLostLeadsToNoCall`, `GovernedCallTest::aDatabaseThatFailsAfterTheCallLosesNeitherTheCeilingNorTheAnswer`, `GovernedInferenceExecutorTest::whateverTheModelThrowsTheCeilingIsHeld`, `DatabaseChargeAuthorityTest::aDatabaseThatFailsIsNotAMissingReceipt`, `CrashRecoveryTest::aChargeSettlesTheCallOfADeadProcess` |
+| V2.3.4, V15.4.2, V15.4.3 | Processes at the same time | `DatabaseBudgetStoreTest::aSecondAttemptWaitsForEvidenceAboutTheFirst`, `DatabaseBudgetStoreTest::nonUniqueAccountLockCannotAuthorizeAWrite`, `GovernedCallTest::aSecondWorkerWithTheSameReservationCallsNoModel`. CI also runs `tools/prove-budget.php` with 4 and 16 processes on every database |
+| V2.4.1, V15.2.2 | The number, the time and the size of requests | `ChatCompletionsProviderTest::anAnswerIsUsedAfterOneRequestOnly`, `ChatCompletionsProviderTest::theRequestWaitsAsLongAsTheApplicationSaid`, `ChatCompletionsProviderTest::theLimitGoesOutUnderTheNameThatTheApplicationChose`, `ChatCompletionsProviderTest::aBodyIsMeasuredHereToo`, `BoundedChatModelTest::byteAndDepthBoundsAreInclusiveAndQuotedBracesAreNotDepth`, `DatabaseBudgetStoreTest::aListWithoutAnEndIsRefused` |
+| V8.3.1, V8.4.1 | One tenant for each call | `CodingRulesTest::everySqlStatementNamesTheTenant`, `DatabaseBudgetStoreTest::anotherTenantAndAnUnknownAccountReserveNothing`, `GovernedCallTest::anotherTenantCannotTakeTheAnswer`, `BudgetLedgerTest::reservationBindingIsStrictAndTenantScoped` |
+| V14.2.1, V15.3.2 | Where the key goes | `ChatCompletionsEndpointTest::aKeyDoesNotGoOverPlainHttpToAnotherComputer`, `ChatCompletionsTest::aServerThatNobodyVouchesForGetsNeitherTheKeyNorTheQuestion`, `ChatCompletionsTest::aRemoteServiceGetsOneRequestAndEveryEndHasItsName`, `ChatCompletionsProviderTest::aStatusSaysWhoHasToAct` |
+| V16.2.5, V16.5.1 | What failures, dumps and traces show | `ExceptionShapeTest::everyRuleHasItsOwnSentence`, `ChatCompletionsProviderTest::aFailureOfTheClientGetsItsNameAndLosesTheRequest`, `ChatCompletionsEndpointTest::nothingThatShowsTheEndpointOrItsClientShowsTheKey`, `ChatCompletionsEndpointTest::aKeyThatNoHeaderCanCarryIsRefusedAndNotRepeated`, `ChatCompletionsEndpointTest::aClientWithAKeyCannotBeWrittenAway`, `BoundedChatModelTest::providerFailureIsFixedAndDoesNotChainUntrustedDiagnostic`, `BoundedChatModelTest::semanticFaultDoesNotExposeUntrustedException`, `WithheldAnswerTest::nothingThatShowsAnObjectShowsTheAnswer`, `WithheldAnswerTest::itCannotBeWrittenAway` |
+
+The refusals among them are in the group `fail-closed`, which `composer security` runs on its own.
+
+## Supply Chain
+
+- Two packages are required. `kariricode/exception` has the families of the exceptions, and `kariricode/serializer` is
+  the strict reader of JSON. They bring `kariricode/contract` and nothing else. `kariricode/service-client` (HTTP) and
+  `kariricode/database` (SQL) are suggested.
+- The library opens no file. Only `ChatCompletionsProvider` opens a network connection, to the address that you
+  configured.
+- `composer.lock` and the lock of the tools (`devkit.lock`) are committed. The first is resolved from Packagist, with no
+  path repository and no quality tool in `require-dev`.
+- `composer security` validates the manifest, audits both locks for advisories, scans the tree for secrets and runs the
+  tests of the refusals. CI audits both locks in every run, and an abandoned package fails there.
+- `composer sbom` writes a CycloneDX 1.5 document with the runtime, the development packages and the tools
+  (`kcode sbom`). CI writes it in every run too.
+- The tools are pinned in `devkit.php`. CI installs the kcode release that `.github/workflows/ci.yml` names, after it
+  checked the signature of its tag, its SHA-256 and its attestation. Every action is pinned by its full commit SHA, and
+  every test database by the digest of its image.
+- Release tags are signed by the maintainer (Specification V4.11.0 §32).
+
+## Hardening checklist for applications
+
+- Take the tenant from the verified identity, never from the body of a request or from an answer.
+- Let your own authorization decide about every action, as if the author of the text had asked for it.
+- [Compute the ceiling](docs/how-to/govern-a-model-call.md#compute-the-ceiling) from the longest question, the output
+  limit and the prices of the provider.
+- Give the web application, the billing process and whoever opens the accounts
+  [a database login each](docs/how-to/run-the-budget.md#give-each-process-its-rights) (V13.2.2).
+- Keep the key of the provider in a secret store, and exchange it when somebody may have seen it. Use another key for
+  each environment, with a limit at the provider.
+- Keep the secret key of the billing process away from the web application.
+- Look at every blocked account, at every `AIP_5707` and at every `Conflict`: an amount was higher than planned, a row
+  was changed, or two bills name one call.
+- Limit how often one person may ask, and how long the text may be.
+- Set `zend.exception_ignore_args=On` in production.
+- Record how a call ended. Leave the question and the answer out of the log.

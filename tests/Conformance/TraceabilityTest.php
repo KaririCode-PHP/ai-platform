@@ -8,7 +8,7 @@ use KaririCode\AI\Platform\Tests\Support\SourceTree;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/** The specification KC-AI-010, tests/traceability.csv, the guides and the code say the same. */
+/** The specification KC-AI-010, tests/traceability.csv, the security policy, the guides and the code say the same. */
 final class TraceabilityTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../../';
@@ -43,6 +43,38 @@ final class TraceabilityTest extends TestCase
                 }
             }
         }
+    }
+
+    /** Specification §22 and §24.5: a requirement without a test is not claimed. */
+    #[Test]
+    public function theSecurityPolicyClaimsOnlyWhatATestShows(): void
+    {
+        $policy = self::read('SECURITY.md');
+        preg_match_all('/^\| \w.* \| (V\d[^|]*) \|$/m', $policy, $threats);
+        preg_match_all('/^\| (V\d[^|]*) \| .* \| (.+) \|$/m', $policy, $claims);
+        self::assertNotSame([], $claims[1]);
+        self::assertEqualsCanonicalizing(self::requirements($threats[1]), self::requirements($claims[1]));
+
+        $code = [];
+        foreach (SourceTree::files('tests') as $file => $text) {
+            $code[basename($file, '.php')] = $text;
+        }
+        foreach ($claims[2] as $proofs) {
+            self::assertGreaterThan(0, preg_match_all('/`(\w+Test)::(\w+)`/', $proofs, $tests, \PREG_SET_ORDER), $proofs);
+            foreach ($tests as [$name, $class, $method]) {
+                self::assertStringContainsString("    public function {$method}(", $code[$class] ?? '', $name);
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $cells
+     *
+     * @return list<string> each requirement that they name, once
+     */
+    private static function requirements(array $cells): array
+    {
+        return array_values(array_unique(explode(', ', implode(', ', $cells))));
     }
 
     /** Too few rights would stop the library, and too many would let a stolen login do more than it has to. */
