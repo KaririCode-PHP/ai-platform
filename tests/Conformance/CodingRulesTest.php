@@ -11,7 +11,7 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-/** Specification §16, §18, §29.2 and §30: how types, members and calls are written. */
+/** Specification §16, §18, §23.1, §29.2 and §30: how types, members and calls are written. */
 final class CodingRulesTest extends TestCase
 {
     #[Test]
@@ -103,6 +103,16 @@ final class CodingRulesTest extends TestCase
         }
 
         self::assertSame([], $positional);
+    }
+
+    /** A value inside of the text could change what the statement does. BoundValuesTest shows where the values are. */
+    #[Test]
+    public function everySqlStatementIsAConstantText(): void
+    {
+        $texts = SourceTree::sql();
+
+        self::assertSame([], array_keys($texts, null, true));
+        self::assertGreaterThan(10, \count($texts), 'The statements were found.');
     }
 
     /** @return list<Node\Stmt> */

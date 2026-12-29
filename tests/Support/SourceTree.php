@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\AI\Platform\Tests\Support;
 
+use KaririCode\Database\Contract\Connection;
+use PhpParser\Node;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
+
 /** The files and the types of this repository, for the conformance tests. */
 final readonly class SourceTree
 {
@@ -48,6 +53,33 @@ final readonly class SourceTree
         }
 
         return $types;
+    }
+
+    /**
+     * Finds the calls of the methods of a connection that take SQL.
+     *
+     * @return array<string, ?string> the text of each statement in src/ by the place of its call, or null if it is put
+     * together there
+     */
+    public static function sql(): array
+    {
+        $takesSql = array_filter(
+            (new \ReflectionClass(Connection::class))->getMethods(),
+            static fn(\ReflectionMethod $method): bool => 'sql' === ($method->getParameters()[0] ?? null)?->getName(),
+        );
+        $names = array_map(static fn(\ReflectionMethod $method): string => $method->getName(), $takesSql);
+        $texts = [];
+
+        foreach (self::files('src') as $file => $code) {
+            foreach ((new NodeFinder())->findInstanceOf((new ParserFactory())->createForHostVersion()->parse($code) ?? [], Node\Expr\MethodCall::class) as $call) {
+                if ($call->name instanceof Node\Identifier && \in_array($call->name->toString(), $names, true)) {
+                    $sql = $call->args[0] ?? null;
+                    $texts["{$file}:{$call->getStartLine()}"] = $sql instanceof Node\Arg && $sql->value instanceof Node\Scalar\String_ ? $sql->value->value : null;
+                }
+            }
+        }
+
+        return $texts;
     }
 
     /**
