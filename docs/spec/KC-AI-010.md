@@ -44,9 +44,11 @@ application does not make the call.
   the outcome that the provider states; strict JSON and the schema; the semantic rule of the application. Duplicate
   names MUST be refused before the schema is checked. No type is converted.
 - **KC-AI-010-R09** MUST keep the whole ceiling reserved while the cost of a call is unknown. A timeout, an error or
-  an interrupted answer proves no absence of a charge. An uncertain call MUST NOT be repeated blindly: a new attempt
-  of the same invocation waits until evidence has ended the one before. It is then a call of its own, with its own
-  authorization and its own reservation, and the application states that it may be repeated.
+  an interrupted answer proves no absence of a charge. Only evidence from the charge authority of the application
+  settles a call. Until then its answer MUST be withheld, and MUST NOT be thrown away. An uncertain call MUST NOT be
+  repeated blindly: a new attempt of the same invocation waits until evidence has ended the one before. It is then a
+  call of its own, with its own authorization and its own reservation, and the application states that it may be
+  repeated.
 - **KC-AI-010-R10** MUST count money in integer micro-units, and MUST bind a price revision and a currency to each
   reservation. A charge above the ceiling is stored as it is, blocks new reservations of the account and waits for a
   person. It is not cut and not discarded.
@@ -73,6 +75,7 @@ fixtures are synthetic.
 | KC-AI-010-R08 | KC-AI-010-T08 | Coerced, duplicate, malformed and semantically wrong answers stop at their own gate |
 | KC-AI-010-R09 | KC-AI-010-T09 | An unknown cost keeps the reservation until evidence arrives |
 | KC-AI-010-R09 | KC-AI-010-T13 | A second attempt of an invocation is refused while the first one is open, also when many processes ask at once |
+| KC-AI-010-R09 | KC-AI-010-T14 | An answer whose cost is not confirmed is withheld, and comes out with the evidence, without a second call |
 | KC-AI-010-R10 | KC-AI-010-T10 | A fraction of a micro-unit is refused; a charge above the ceiling is kept and blocks the next reservation |
 | KC-AI-010-R12 | KC-AI-010-T12 | A response without usage gives no token count, and no guess |
 

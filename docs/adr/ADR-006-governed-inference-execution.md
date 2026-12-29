@@ -1,85 +1,112 @@
-# ADR-006: Governed Inference Execution Outside BoundedChatModel
+# ADR-006: Settle a governed call by evidence alone
 
-- **Status:** Candidate (pending CI and DevKit verification; not admitted)
-- **Date:** 2026-12-27
-- **Issue:** AI-003
+- Status: Proposed. The maintainer confirms it with the first release
+- Date: 2026-12-29
 
 ## Context
 
-`BoundedChatModel` enforces the P1 four-gate structured chat boundary without touching persistence, SQL, or budget state. `DatabaseBudgetStore` manages transactional reservation and settlement independently.
+`BoundedChatModel` checks an answer and knows nothing about money. `DatabaseBudgetStore` keeps an account and knows
+nothing about models. An application that joins the two by hand can go wrong at every step: it calls without a
+reservation, or it frees the ceiling after a timeout.
 
-Without an official composition layer, callers could invoke `BoundedChatModel` directly while bypassing mandatory budget reservation or mishandling post-dispatch timeouts, interrupted streams, or invalid responses with known provider charges.
+Three facts make this hard. A call can cost money although it failed on this side. The bill arrives later than the
+answer, and from another place. And the process can end at any moment between the two.
+
+A first draft took the cost from the code that made the call and compared it with evidence. When the evidence was
+missing, a good answer was thrown away, and the only way to it was a second paid call. Everybody who had the store
+could also book "no charge", and a real bill that came later found the reservation closed.
 
 ## Decision
 
-1. **Port boundary:** Introduce `KaririCode\AI\Platform\Contract\BudgetStore` so governed execution depends on a capability port, never on SQL or `DatabaseBudgetStore`. `DatabaseBudgetStore` implements `BudgetStore`.
-2. **External composition:** Keep `BoundedChatModel` untouched. Introduce `KaririCode\AI\Platform\Governance\GovernedInferenceExecutor`, `DispatchOutcome`, `GovernedResult`, and `SettlementStatus`.
-3. **Transaction boundary:** `reserve` executes in one short transaction before calling `$dispatch`. `$dispatch` executes outside any database transaction. `settle` (`commit`, `release`, or `hold`) executes in a separate short transaction afterward.
-4. **Crash recovery between dispatch and settlement:** If `settle()` throws (e.g. `BudgetStorageException`), the exception propagates without releasing the reservation. The row remains durably `reserved` so any subsequent retry of the same attempt returns `BudgetDecision::Replay` and never dispatches twice.
-5. **Outcome matrix:**
+1. **One class runs the whole call.** `GovernedInferenceExecutor` holds the model, the budget store and the charge
+   authority. `execute()` reserves the ceiling, calls the model, holds the reservation and settles it. Each step in
+   the store is one short transaction, and none is open while the model works.
+2. **Only evidence settles.** The store asks the `ChargeAuthority` of the application what the call cost. The answer
+   is a charge of zero or more, or the statement that nothing was charged. No method of the store takes an amount or
+   a release from its caller. Without evidence the whole ceiling stays reserved.
+3. **The answer waits for its cost.** While the cost is not confirmed, the application gets a `WithheldAnswer`. It
+   shows neither the answer nor a part of it. `settle()` asks the authority again, and gives the answer out as soon
+   as the cost is confirmed, also when another process has settled the reservation. The model is not called again.
+4. **A charge settles at any time, a release only after the call.** A charge that arrives while the reservation is
+   still `reserved` is booked. "Nothing was charged" is refused in that state, because the call may still be running.
+5. **An error of the model never leaves `execute()`.** After the call has started, every outcome is a result. An
+   exception means one thing only: the reservation failed, and nothing was sent.
 
-| Outcome | Required behavior |
-|---|---|
-| Reservation denied / conflict | Do not call provider (`NotDispatched`) |
-| Repeat of same attempt (`Replay`) | Do not call provider (`NotDispatched`) |
-| Proven no-charge failure | `Release` |
-| Inference with known cost | `Commit` cost and return `ChatResult` |
-| Timeout / uncaught exception after possible dispatch | `Hold` (never zero) |
-| Invalid response with known cost | `Commit` cost and reject response (`CommittedRejected`) |
-| Interrupted stream with unknown cost | `Hold` (never zero) |
-| Invalid/negative `actualMicros` on commit outcome | Fail closed to `Hold` |
-
-## Independent charge confirmation
-
-Dispatch outcomes are claims. The host supplies a separate ChargeAuthority
-that looks up authenticated evidence by reservation, independently of dispatch.
-A commit or release must match the full reservation, final state and exact
-amount. A confirmed zero charge differs from a release. Missing, conflicting
-or unavailable evidence results in a hold, including when no authority is
-configured. No provider receipt adapter is admitted by this change.
-
-## Optional signed billing evidence
-
-Install resources/database/charge-receipts.sql after budget.sql. This internal
-profile requires PHP Sodium and a dedicated autocommit writer. The trusted
-host pins the raw Ed25519 public key and a stable source identifier for one
-provider billing account and environment. The signing key stays outside the
-model process. Neither the request nor the dispatch callback chooses the key.
-
-The billing authority independently verifies an authoritative per-attempt
-record and maps it to the original dispatch, price revision and reservation.
-It signs the exact bytes of ChargeReceipt::message using Serializer CanonicalJson.
-Integer micro-units are decimal strings to preserve values above 2^53.
-The receipt reference must be stable and unique within the source. Only a
-final charge (including zero) or explicit evidence of no charge is admissible.
-An aggregate cost bucket, local estimate, token report, timeout or missing
-invoice line cannot establish either outcome. This is a host attestation
-profile. No native OpenAI or Anthropic receipt format is assumed.
-
-DatabaseChargeAuthority::record verifies the detached signature and original
-reservation before persisting an append-only receipt. Restrict table writes to
-the trusted ingestion path. Conflicting receipts require investigation. Retain
-the source and historical verification key for outstanding reservations.
-A separate read verifies the signature again before settlement. After a
-connection loss the host can call DatabaseBudgetStore::reconcile with the
-authenticated tenant, original reservation and trusted authority. The ledger
-checks the held state under its existing lock and returns Replay for an
-identical final settlement. A reserved attempt still awaiting dispatch cannot
-be settled by this recovery path. No provider call or automatic retry occurs.
-
-The integration tests use ephemeral keys and synthetic evidence. Live provider
-correlation, key rotation and operational admission remain open.
-
-## Verification Status
-
-| Gate | Status | Notes |
+| What happened | The account | What `execute()` returns |
 |---|---|---|
-| `php -l` / PHPUnit / PHPStan / Psalm | `NOT_RUN` | Historical baseline before the charge authority change |
-| DevKit `kcode complexity` / mutation / `perf-cachegrind` | `NOT_RUN` | Pending CI execution |
-| PostgreSQL / MariaDB integration test | `NOT_RUN` | Pending CI / DB environment |
+| The store refuses the reservation, or has it already | unchanged | `NotDispatched` with the decision of the store. No call |
+| The store fails at the reservation | perhaps reserved | nothing: it throws `BudgetStorageException`. No call |
+| An answer, and a confirmed charge | the charge is booked | `Committed` with the answer and the amount |
+| No usable answer, and a confirmed charge | the charge is booked | `CommittedRejected` with the failure and the amount |
+| The provider charged nothing | the ceiling is free | `Released` with the answer or the failure |
+| No evidence, or the authority fails | the ceiling is held | `HeldUnknown` with the withheld answer or the failure |
+| The store fails or refuses after the call | the ceiling stays reserved | `SettlementUnconfirmed` with the withheld answer or the failure |
+
+"No usable answer" is a timeout, a provider that failed, or an answer that did not pass a gate. A model that refuses
+or stops early has answered, and that answer waits for its cost like any other.
+
+### Signed charges
+
+`DatabaseChargeAuthority` is an authority for an application whose billing process can tell what one call cost. It
+needs `resources/database/charge-receipts.sql`, installed after `budget.sql`, and ext-sodium.
+
+- The billing process finds the provider's record of one attempt, checks that it belongs to the reservation, and
+  signs the bytes of `ChargeReceipt::message()` with Ed25519.
+- The signing key stays in that process. The application configures the public key and the name of the source. No
+  request and no answer chooses them.
+- The signed text names its purpose, the source, the reference of the record, the tenant, the reservation, the
+  invocation, the attempt, the currency, the price revision, the ceiling, the outcome and the amount. Amounts are
+  decimal strings, because many JSON readers round an integer above 2^53.
+- `record()` checks the signature and the reservation, and stores the receipt. A reservation takes one receipt, and
+  a reference is used once in its source. The same receipt again is a replay. Another one is a conflict, and a
+  person has to look at it.
+- The signature is checked again at each read, so a changed row confirms nothing. Give only the billing process the
+  right to write to this table.
+- Keep the name of the source and the old public key while a reservation from their time is open.
+
+The library knows no receipt format of any provider. The billing process of the application translates.
+
+### What proves nothing
+
+A sum for a day or a project, an estimate, a token count, a timeout and a missing line on an invoice prove neither a
+charge nor its absence.
+
+### Amendment of 2026-12-29: a provider without a record for each call
+
+Proposed by the coordinator of the release, for the maintainer to confirm.
+
+Some providers state a cost for a day or a project, never for one call. What happens then is decided by the authority
+of the application, not by the library. It has one rule: the only amount that it may confirm without a record is the
+whole ceiling, never less. Less would be an estimate, and it would free money that may be spent. The account then
+limits the sum of the ceilings, not the sum of the bills.
 
 ## Consequences
 
-- `BoundedChatModel` remains free of persistence coupling.
-- Unknown charges are never coerced to zero.
-- Admission remains blocked until CI and DevKit gates pass.
+- An answer can be ready and out of reach for as long as the bill takes. For a model on your own machine the
+  authority confirms a cost of zero at once, and nothing waits.
+- A withheld answer lives in the memory of its process. When the process ends, the answer is lost and the reservation
+  stays. The library writes no answer to a disk.
+- The executor cannot see whether the model was reached. A request that fails before it is sent, for example because
+  the schema is deeper than the policy allows, holds its ceiling as well. Try a new configuration with
+  `BoundedChatModel` alone.
+- A call costs three short transactions.
+
+## Alternatives Considered
+
+- **Give the answer out at once and settle later.** Rejected: an application that has its answer has no reason left
+  to settle, and the held ceilings add up until the account refuses everything.
+- **Throw the answer away while the cost is unknown.** Rejected: the next step would be a second call for the same
+  answer.
+- **Let the calling code report the cost.** Rejected: evidence overrules every report, so a wrong report could only
+  keep a proven charge out of the account.
+- **Let the calling code release a call that it believes was never sent.** Rejected: one wrong belief frees money
+  that was spent, and the later bill finds the reservation closed.
+- **Store the withheld answer in the database.** Rejected: the library would keep what a person asked and got, and
+  nobody would have decided for how long.
+
+## References
+
+- [KC-AI-010](../spec/KC-AI-010.md), R06, R09, R10 and R12.
+- [ADR-005](ADR-005-reservation-attempt-cardinality.md): reservations, attempts and replays.
+- [How the budget counts](../explanation/accounting.md): the four states of a reservation.
+- RFC 8032, Ed25519.
