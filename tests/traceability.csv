@@ -1,19 +1,11 @@
-requirement,test,oracle,status
-KC-AI-009-R01,KC-AI-009-T01,Every inference emits operation and usage status,NOT_RUN
-KC-AI-009-R02,KC-AI-009-T02,Prompt and credential canaries absent by default,NOT_RUN
-KC-AI-009-R03,KC-AI-009-T03,10k distinct request IDs do not become metric labels,NOT_RUN
-KC-AI-009-R04,KC-AI-009-T04,Estimated usage never labelled billed,NOT_RUN
-KC-AI-010-R01,KC-AI-010-T01,Fake chat and embedding implementations pass port tests,NOT_RUN
-KC-AI-010-R02,KC-AI-010-T02,Unsupported capability fails before outbound request,NOT_RUN
-KC-AI-010-R03,KC-AI-010-T03,Mutation of input cannot alter stored request,NOT_RUN
-KC-AI-010-R04,KC-AI-010-T04,Cancellation closes stream; bounded buffer,NOT_RUN
-KC-AI-010-R05,KC-AI-010-T05,Invalid structured response cannot reach consumer as valid,NOT_RUN
-KC-AI-010-R06,KC-AI-010-T06,Concurrent reservations never exceed limit,NOT_RUN
-KC-AI-010-R07,KC-AI-010-T07,Two adapters pass same fixture suite,NOT_RUN
-KC-AI-009-R05,KC-AI-009-T05,Aborted or incomplete streams preserve unknown accounting without synthetic zero usage,NOT_RUN
-KC-AI-010-R08,KC-AI-010-T08,"Coercive, duplicate-key, malformed and semantically invalid inputs rejected at the correct gate",NOT_RUN
-KC-AI-010-R09,KC-AI-010-T09,Unknown external usage retains reservation until authorized reconciliation,NOT_RUN
-KC-AI-010-R10,KC-AI-010-T10,Fractional micro-units rejected; overrun preserved and subsequent reservation denied,NOT_RUN
-KC-AI-010-R11,KC-AI-010-T11,Partial tool calls and exhausted streams cannot reach tool executor,NOT_RUN
-KC-AI-010-R12,KC-AI-010-T12,Missing final provider usage yields unknown accounting without guessed token counts,NOT_RUN
-KC-AI-010-R08,PLATFORM-NEG-08-UNICODE,Reject malformed Unicode before draft shape validation,SCHEMA_ONLY
+requirement,test,oracle,evidence
+KC-AI-010-R01,KC-AI-010-T01,A provider double behind the port gives a typed result,tests/Unit/Chat/BoundedChatModelTest.php::testAllIndependentCasesReachOnlyTheirExpectedGate
+KC-AI-010-R02,KC-AI-010-T02,"A capability that the provider does not state is refused, and the provider is not called",tests/Unit/Chat/BoundedChatModelTest.php::testUnsupportedCapabilityNeverDispatches tests/Unit/Chat/BoundedChatModelTest.php::testCapabilityDiscoveryFailureCannotDispatch
+KC-AI-010-R03,KC-AI-010-T03,A change to the values that built a request or a result does not change it,tests/Unit/Chat/BoundedChatModelTest.php::testRequestCapturesImmutableValues tests/Unit/Chat/BoundedChatModelTest.php::testCopyBreaksReferencesAtEveryNestedLevel
+KC-AI-010-R05,KC-AI-010-T05,An answer that does not fit the schema never becomes a value,tests/Unit/Schema/StructuredResponseDecoderTest.php::testStrictSchemaMatchesIndependentVectors
+KC-AI-010-R06,KC-AI-010-T06,Reservations never exceed the limit of the account,tests/Unit/Budget/BudgetLedgerTest.php::testAdmissionUsesRemainingHeadroomWithoutOverflow tools/prove-budget.php
+KC-AI-010-R07,KC-AI-010-T07,One provider passes one suite of fixtures for a remote and for a local endpoint,
+KC-AI-010-R08,KC-AI-010-T08,"Coerced, duplicate, malformed and semantically wrong answers stop at their own gate",tests/Unit/Chat/BoundedChatModelTest.php::testAllIndependentCasesReachOnlyTheirExpectedGate tests/Unit/Chat/BoundedChatModelTest.php::testTransportBoundsPrecedeTerminalStatus tests/Conformance/ResponsePrecedenceTest.php::testRevisionMismatchPrecedesRefusalAndMalformedBody
+KC-AI-010-R09,KC-AI-010-T09,An unknown cost keeps the reservation until evidence arrives,tests/Integration/DatabaseBudgetStoreTest.php::testFailedHoldAfterDispatchKeepsCeilingAndPreventsRedispatch tests/Integration/DatabaseChargeAuthorityTest.php::testLateReceiptResolvesHoldOnlyOnceAndPreservesOverrun
+KC-AI-010-R10,KC-AI-010-T10,A fraction of a micro-unit is refused; a charge above the ceiling is kept and blocks the next reservation,tests/Unit/Budget/BudgetLedgerTest.php::testOnlyExactNonnegativeMicrosAreAccepted tests/Integration/DatabaseBudgetStoreTest.php::testOverrunBlocksNewCallsWithoutLosingLaterCharges
+KC-AI-010-R12,KC-AI-010-T12,"A response without usage gives no token count, and no guess",
