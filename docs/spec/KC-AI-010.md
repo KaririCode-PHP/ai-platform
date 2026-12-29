@@ -84,8 +84,8 @@ for anything else.
 ## Acceptance
 
 Each row is one acceptance criterion. [tests/traceability.csv](../../tests/traceability.csv) names the test that
-proves it, and a conformance test holds that every requirement has a row and that every named test exists. All
-fixtures are synthetic.
+proves it, and a conformance test holds that every requirement has a row and that every named test exists. The
+fixtures are invented: they hold no text of a person, a customer or a provider.
 
 | Requirement | Test ID | What the test shows |
 |---|---|---|

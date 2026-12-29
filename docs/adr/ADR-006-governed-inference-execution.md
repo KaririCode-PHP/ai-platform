@@ -94,7 +94,7 @@ charge nor its absence.
 
 ### Amendment of 2026-12-29: a provider without a record for each call
 
-Proposed by the coordinator of the release, for the maintainer to confirm.
+Proposed for the maintainer to confirm.
 
 Some providers state a cost for a day or a project, never for one call. What happens then is decided by the authority
 of the application, not by the library. It has one rule: the only amount that it may confirm without a record is the
