@@ -45,10 +45,10 @@ charges, never this column.
 
 ## Tokens are not a bill
 
-A provider reports how many tokens a call used. The library passes that on as information and settles nothing with
-it, for three reasons: a price can depend on more than the count, a report can be missing when an answer is cut off,
-and the report comes from the same side that sends the bill. A cost that somebody computed from tokens is an
-estimate. If no count was reported, the count is unknown. It is not zero.
+A provider reports how many tokens a call used. A `ChatResult` passes that on in `$inputTokens` and `$outputTokens`.
+It is information, and nothing is settled with it, for three reasons: a price can depend on more than the count, a
+report can be missing when an answer is cut off, and the report comes from the same side that sends the bill. A cost
+that somebody computed from tokens is an estimate. If no count was reported, it is null. It is not zero.
 
 ## Records for other systems
 

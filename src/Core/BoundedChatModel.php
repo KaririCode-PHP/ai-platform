@@ -114,8 +114,8 @@ final readonly class BoundedChatModel implements ChatModel
         $this->policy->admit($response);
 
         return match ($response->outcome) {
-            ProviderOutcome::Refused => ChatResult::refused(),
-            ProviderOutcome::Incomplete => ChatResult::incomplete(),
+            ProviderOutcome::Refused => ChatResult::refused($response->inputTokens, $response->outputTokens),
+            ProviderOutcome::Incomplete => ChatResult::incomplete($response->inputTokens, $response->outputTokens),
             ProviderOutcome::Completed => $this->structured($request, $response),
         };
     }
@@ -146,7 +146,7 @@ final readonly class BoundedChatModel implements ChatModel
             throw InvalidSemanticResponseException::refused();
         }
 
-        return ChatResult::completed($value);
+        return ChatResult::completed(value: $value, inputTokens: $response->inputTokens, outputTokens: $response->outputTokens);
     }
 
     private function semanticAcceptance(#[\SensitiveParameter] StructuredValue $value): bool

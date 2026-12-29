@@ -7,11 +7,20 @@ namespace KaririCode\AI\Platform\ValueObject;
 use KaririCode\AI\Platform\Enum\ProviderOutcome;
 
 /**
- * Response envelope. Identity, protocol revision and outcome are separate
- * from the untrusted body. No validity is implied by constructing it.
+ * What a provider brings back from one call. It is not checked yet: that is the
+ * work of BoundedChatModel.
  *
- * Preconditions: the adapter fills the identity and the outcome; the body is
- * untrusted.
+ * - $provider and $revision say who has answered. A ResponsePolicy names the
+ *   ones that your application admits.
+ * - $outcome is how the answer ended, as the server says it.
+ * - $body is the text of the model. Nobody trusts it.
+ * - $inputTokens and $outputTokens are the counts that the server reports. They
+ *   are information and settle no charge. Null means that it reports none. It
+ *   never means zero.
+ *
+ * Preconditions: the provider fills the identity, the outcome and the counts
+ * from what the server says around the answer, never from the text of the model.
+ * A count is not negative.
  *
  * Thread-safety: immutable, so safe to share.
  *
@@ -28,12 +37,14 @@ use KaririCode\AI\Platform\Enum\ProviderOutcome;
  *     revision: '2026-01',
  *     outcome: ProviderOutcome::Completed,
  *     body: '{"quantity":3}',
+ *     inputTokens: 38,
  * );
  *
- * assert(json_validate($response->body) && $response->provider === 'local');   // not yet admitted
+ * assert($response->inputTokens === 38);
+ * assert($response->outputTokens === null);   // not reported
  * ```
  *
- * References: KC-AI-010-R07, R08; ADR-004.
+ * References: KC-AI-010-R07, R08, R12; ADR-004.
  *
  * @api
  */
@@ -45,5 +56,7 @@ final readonly class ProviderResponse
         public ProviderOutcome $outcome,
         #[\SensitiveParameter]
         public string $body,
+        public ?int $inputTokens = null,
+        public ?int $outputTokens = null,
     ) {}
 }

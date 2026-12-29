@@ -30,6 +30,8 @@ use PHPUnit\Framework\TestCase;
 
 final class BoundedChatModelTest extends TestCase
 {
+    private const string ANSWER = '{"classification":{"category":"fiction","confidence":15}}';
+
     #[Test]
     #[DataProvider('vectors')]
     public function allIndependentCasesReachOnlyTheirExpectedGate(string $body, string $gate): void
@@ -113,6 +115,35 @@ final class BoundedChatModelTest extends TestCase
             yield [$outcome, $status, 'not json; untrusted raw text'];
             yield [$outcome, $status, '{"classification":{"category":"fiction","confidence":15}}'];
         }
+    }
+
+    /** Also an answer that is of no use has cost something. */
+    #[Test]
+    #[DataProvider('outcomes')]
+    public function theTokenCountsOfTheProviderComeWithEveryResult(ProviderOutcome $outcome, ChatStatus $expected): void
+    {
+        $response = new ProviderResponse(provider: 'demo', revision: 'fixed-1', outcome: $outcome, body: self::ANSWER, inputTokens: 38, outputTokens: 0);
+        $result = self::agreeableModel($response)->chat(self::request());
+
+        self::assertSame([$expected, 38, 0], [$result->status, $result->inputTokens, $result->outputTokens]);
+    }
+
+    /** Null is not zero: nobody may read it as a call that used nothing. */
+    #[Test]
+    #[DataProvider('outcomes')]
+    public function aResponseWithoutUsageGivesNoTokenCountAndNoGuess(ProviderOutcome $outcome, ChatStatus $expected): void
+    {
+        $result = self::agreeableModel(self::response(self::ANSWER, $outcome))->chat(self::request());
+
+        self::assertSame([$expected, null, null], [$result->status, $result->inputTokens, $result->outputTokens]);
+    }
+
+    /** @return iterable<string, array{ProviderOutcome, ChatStatus}> */
+    public static function outcomes(): iterable
+    {
+        yield 'completed' => [ProviderOutcome::Completed, ChatStatus::Succeeded];
+        yield 'refused' => [ProviderOutcome::Refused, ChatStatus::Refused];
+        yield 'incomplete' => [ProviderOutcome::Incomplete, ChatStatus::Incomplete];
     }
 
     #[Test]
@@ -348,6 +379,18 @@ final class BoundedChatModelTest extends TestCase
         $rule->expects(self::never())->method('accepts');
 
         return new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule);
+    }
+
+    /** Its semantic rule accepts everything. */
+    private static function agreeableModel(ProviderResponse $response): BoundedChatModel
+    {
+        $provider = self::createStub(ChatProvider::class);
+        $provider->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
+        $provider->method('complete')->willReturn($response);
+        $rule = self::createStub(SemanticRule::class);
+        $rule->method('accepts')->willReturn(true);
+
+        return new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: $rule);
     }
 
     private static function request(): ChatRequest
