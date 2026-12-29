@@ -69,6 +69,14 @@ jobs:
             awk '/src\/.*\.php:[0-9]+/ && ++n <= 120 { print substr($0,1,240) }' build/infection/infection.log
           fi
           kcode --no-docker sbom "$RUNNER_TEMP/p1.cdx.json"
+      - name: The configuration of the specification, without the two levels that a maintainer has to approve
+        run: |
+          if kcode --no-docker spec:check --json > "$RUNNER_TEMP/spec-check.json"; then
+            echo 'The levels are declared. Replace this step with: kcode --no-docker spec:check'
+            exit 1
+          fi
+          jq -e '[.checks[] | select(.status != "passed") | .check]
+            == ["extra.kariricode.arfa.level", "extra.kariricode.asvs.level"]' "$RUNNER_TEMP/spec-check.json"
       - name: Verify instruction baseline on its recorded PHP build
         if: matrix.php == '8.4.29'
         run: |
