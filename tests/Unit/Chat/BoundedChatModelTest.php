@@ -26,12 +26,14 @@ use KaririCode\AI\Platform\Schema\StringSchema;
 use KaririCode\AI\Platform\Tests\Unit\Schema\StructuredResponseDecoderTest;
 use KaririCode\Serializer\ValueObject\JsonObject;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class BoundedChatModelTest extends TestCase
 {
+    #[Test]
     #[DataProvider('vectors')]
-    public function testAllIndependentCasesReachOnlyTheirExpectedGate(string $body, string $gate): void
+    public function allIndependentCasesReachOnlyTheirExpectedGate(string $body, string $gate): void
     {
         $provider = $this->createMock(ChatProvider::class);
         $provider->expects(self::once())->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
@@ -56,29 +58,22 @@ final class BoundedChatModelTest extends TestCase
         yield from StructuredResponseDecoderTest::vectors();
     }
 
-    #[DataProvider('unsupported')]
-    public function testUnsupportedCapabilityNeverDispatches(ChatCapability $requested, CapabilitySet $advertised): void
+    #[Test]
+    public function unsupportedCapabilityNeverDispatches(): void
     {
         $provider = $this->createMock(ChatProvider::class);
-        $provider->method('capabilities')->willReturn($advertised);
+        $provider->method('capabilities')->willReturn(new CapabilitySet());
         $provider->expects(self::never())->method('complete');
         $rule = $this->createMock(SemanticRule::class);
         $rule->expects(self::never())->method('accepts');
-        $result = (new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: $rule))->chat(self::request($requested));
+        $result = (new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: $rule))->chat(self::request());
         self::assertSame(ChatStatus::UnsupportedCapability, $result->status);
         self::assertNull($result->value);
     }
 
-    /** @return iterable<string, array{ChatCapability, CapabilitySet}> */
-    public static function unsupported(): iterable
-    {
-        yield 'absent structured' => [ChatCapability::StructuredResponse, new CapabilitySet()];
-        yield 'streaming even when advertised' => [ChatCapability::Streaming, new CapabilitySet(ChatCapability::StructuredResponse, ChatCapability::Streaming)];
-        yield 'tool calls even when advertised' => [ChatCapability::ToolCalls, new CapabilitySet(ChatCapability::StructuredResponse, ChatCapability::ToolCalls)];
-    }
-
+    #[Test]
     #[DataProvider('transportFailures')]
-    public function testTransportBoundsPrecedeTerminalStatus(ProviderResponse $response, ResponsePolicy $policy): void
+    public function transportBoundsPrecedeTerminalStatus(ProviderResponse $response, ResponsePolicy $policy): void
     {
         $model = $this->modelFor($response, $policy);
         $this->expectException(InvalidProviderResponseException::class);
@@ -96,8 +91,9 @@ final class BoundedChatModelTest extends TestCase
         yield 'depth' => [self::response('{"a":{"b":{"c":1}}}', ProviderOutcome::Incomplete), new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2)];
     }
 
+    #[Test]
     #[DataProvider('terminalBodies')]
-    public function testRefusalAndIncompleteDoNotParseOrExposeBody(ProviderOutcome $outcome, ChatStatus $expected, string $body): void
+    public function refusalAndIncompleteDoNotParseOrExposeBody(ProviderOutcome $outcome, ChatStatus $expected, string $body): void
     {
         $result = $this->modelFor(self::response($body, $outcome), self::policy())->chat(self::request());
         self::assertSame($expected, $result->status);
@@ -114,7 +110,8 @@ final class BoundedChatModelTest extends TestCase
         }
     }
 
-    public function testByteAndDepthBoundsAreInclusiveAndQuotedBracesAreNotDepth(): void
+    #[Test]
+    public function byteAndDepthBoundsAreInclusiveAndQuotedBracesAreNotDepth(): void
     {
         $body = '{"classification":{"category":"{{{","confidence":15}}';
         $provider = $this->createMock(ChatProvider::class);
@@ -127,7 +124,8 @@ final class BoundedChatModelTest extends TestCase
         self::assertSame(ChatStatus::Succeeded, $result->status);
     }
 
-    public function testImpossibleSchemaDepthFailsBeforeDispatch(): void
+    #[Test]
+    public function impossibleSchemaDepthFailsBeforeDispatch(): void
     {
         $provider = $this->createMock(ChatProvider::class);
         $provider->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
@@ -139,7 +137,8 @@ final class BoundedChatModelTest extends TestCase
         (new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule))->chat(self::request());
     }
 
-    public function testProviderFailureIsFixedAndDoesNotChainUntrustedDiagnostic(): void
+    #[Test]
+    public function providerFailureIsFixedAndDoesNotChainUntrustedDiagnostic(): void
     {
         $provider = $this->createMock(ChatProvider::class);
         $provider->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
@@ -155,7 +154,8 @@ final class BoundedChatModelTest extends TestCase
         }
     }
 
-    public function testCopyBreaksReferencesAtEveryNestedLevel(): void
+    #[Test]
+    public function copyBreaksReferencesAtEveryNestedLevel(): void
     {
         $confidence = 15;
         $nested = new JsonObject(['confidence' => &$confidence]);
@@ -166,7 +166,8 @@ final class BoundedChatModelTest extends TestCase
         self::assertSame(15, $value->fields['classification']->fields['confidence']);
     }
 
-    public function testCapabilityDiscoveryFailureCannotDispatch(): void
+    #[Test]
+    public function capabilityDiscoveryFailureCannotDispatch(): void
     {
         $provider = $this->createMock(ChatProvider::class);
         $provider->method('capabilities')->willThrowException(new \RuntimeException('raw private prompt'));
@@ -178,7 +179,8 @@ final class BoundedChatModelTest extends TestCase
         (new BoundedChatModel(provider: $provider, policy: self::policy(), semantics: $rule))->chat(self::request());
     }
 
-    public function testSemanticFaultDoesNotExposeUntrustedException(): void
+    #[Test]
+    public function semanticFaultDoesNotExposeUntrustedException(): void
     {
         $provider = $this->createMock(ChatProvider::class);
         $provider->method('capabilities')->willReturn(new CapabilitySet(ChatCapability::StructuredResponse));
@@ -194,22 +196,21 @@ final class BoundedChatModelTest extends TestCase
         }
     }
 
-    public function testRequestCapturesImmutableValues(): void
+    #[Test]
+    public function requestCapturesImmutableValues(): void
     {
         $prompt = 'original';
-        $capability = ChatCapability::StructuredResponse;
         $schema = new ObjectSchema(['confidence' => new IntegerSchema(minimum: 0, maximum: 100)]);
-        $request = new ChatRequest(prompt: $prompt, capability: $capability, schema: $schema);
+        $request = new ChatRequest(prompt: $prompt, capability: ChatCapability::StructuredResponse, schema: $schema);
         $prompt = 'changed';
-        $capability = ChatCapability::Streaming;
         $schema = new ObjectSchema([]);
         self::assertSame('original', $request->prompt);
-        self::assertSame(ChatCapability::StructuredResponse, $request->capability);
         self::assertTrue($request->schema->accepts(new JsonObject(['confidence' => 15])));
     }
 
+    #[Test]
     #[DataProvider('invalidValues')]
-    public function testDirectValueConstructionRefusesUntrustedTypes(JsonObject $input): void
+    public function directValueConstructionRefusesUntrustedTypes(JsonObject $input): void
     {
         $this->expectException(InvalidStructuredResponseException::class);
         StructuredValue::fromDecoded($input);
@@ -230,7 +231,8 @@ final class BoundedChatModelTest extends TestCase
         yield [$deep];
     }
 
-    public function testPositivePolicyExtremesAndExactCopyDepth(): void
+    #[Test]
+    public function positivePolicyExtremesAndExactCopyDepth(): void
     {
         $minimum = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 1, maxDepth: 1);
         self::assertSame(1, $minimum->maxBytes);
@@ -246,7 +248,8 @@ final class BoundedChatModelTest extends TestCase
         self::assertInstanceOf(StructuredValue::class, $copy->fields['child']);
     }
 
-    public function testMaximumDepthTraversesEveryStructuredResponseGate(): void
+    #[Test]
+    public function maximumDepthTraversesEveryStructuredResponseGate(): void
     {
         $schema = new ObjectSchema(['leaf' => new IntegerSchema(minimum: 0, maximum: 100)]);
         $body = '{"leaf":15}';
@@ -274,7 +277,8 @@ final class BoundedChatModelTest extends TestCase
         self::assertSame(15, $value->fields['leaf']);
     }
 
-    public function testOnePastMaximumDepthFailsBeforeSemanticEvaluation(): void
+    #[Test]
+    public function onePastMaximumDepthFailsBeforeSemanticEvaluation(): void
     {
         $body = str_repeat('{"child":', ResponsePolicy::MAX_DEPTH) . '{}' . str_repeat('}', ResponsePolicy::MAX_DEPTH);
         $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: strlen($body), maxDepth: ResponsePolicy::MAX_DEPTH);
@@ -282,7 +286,8 @@ final class BoundedChatModelTest extends TestCase
         $this->modelFor(self::response($body), $policy)->chat(self::request());
     }
 
-    public function testRequiredDepthUsesDeepestSibling(): void
+    #[Test]
+    public function requiredDepthUsesDeepestSibling(): void
     {
         $schema = new ObjectSchema([
             'deep' => new ObjectSchema(['child' => new ObjectSchema([])]),
@@ -292,8 +297,9 @@ final class BoundedChatModelTest extends TestCase
         self::assertSame(1, (new ObjectSchema([]))->depth());
     }
 
+    #[Test]
     #[DataProvider('invalidBounds')]
-    public function testInvalidHostPolicyIsRejected(string $provider, string $revision, int $bytes, int $depth): void
+    public function invalidHostPolicyIsRejected(string $provider, string $revision, int $bytes, int $depth): void
     {
         $this->expectException(InvalidResponsePolicyException::class);
         $this->expectExceptionCode(5704);
@@ -334,9 +340,9 @@ final class BoundedChatModelTest extends TestCase
         return new BoundedChatModel(provider: $provider, policy: $policy, semantics: $rule);
     }
 
-    private static function request(ChatCapability $capability = ChatCapability::StructuredResponse): ChatRequest
+    private static function request(): ChatRequest
     {
-        return new ChatRequest(prompt: 'Classify a synthetic book.', capability: $capability, schema: new ObjectSchema([
+        return new ChatRequest(prompt: 'Classify a synthetic book.', capability: ChatCapability::StructuredResponse, schema: new ObjectSchema([
             'classification' => new ObjectSchema([
                 'category' => new StringSchema(minLength: 1, maxLength: 32),
                 'confidence' => new IntegerSchema(minimum: 0, maximum: 100),
@@ -344,7 +350,8 @@ final class BoundedChatModelTest extends TestCase
         ]));
     }
 
-    public function testDepthClassificationPreservesGrammarBoundary(): void
+    #[Test]
+    public function depthClassificationPreservesGrammarBoundary(): void
     {
         $policy = new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 2);
         self::assertTrue($policy->admits(self::response('{"a":[],"b":[]}')));

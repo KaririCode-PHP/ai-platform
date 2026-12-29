@@ -22,7 +22,7 @@ namespace KaririCode\AI\Platform\Chat;
  * $capabilities = new CapabilitySet(ChatCapability::StructuredResponse);
  *
  * assert($capabilities->supports(ChatCapability::StructuredResponse));
- * assert(!$capabilities->supports(ChatCapability::ToolCalls));
+ * assert(!(new CapabilitySet())->supports(ChatCapability::StructuredResponse));
  * ```
  *
  * References: KC-AI-010-R02.

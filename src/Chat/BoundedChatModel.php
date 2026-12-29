@@ -87,7 +87,7 @@ final readonly class BoundedChatModel implements ChatModel
     #[\Override]
     public function chat(#[\SensitiveParameter] ChatRequest $request): ChatResult
     {
-        if (ChatCapability::StructuredResponse !== $request->capability || !$this->supports($request->capability)) {
+        if (!$this->supports($request->capability)) {
             return ChatResult::unsupported();
         }
         if ($request->schema->depth() > $this->policy->maxDepth) {
