@@ -216,44 +216,34 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
         return $this->verifyRow(reservation: $reservation, reference: $row['receipt_id'], row: $row);
     }
 
-    /** @param array<string,mixed> $row */
-    private function verifyRow(Reservation $reservation, string $reference, array $row): ?ChargeReceipt
-    {
-        $signature = self::decodeSignature($row['signature_hex'] ?? null);
-        $entry = self::statedBy($row, $reservation);
-        if (null === $signature || null === $entry) {
-            return null;
-        }
-
-        try {
-            $receipt = ChargeReceipt::forEntry($entry, $reference);
-        } catch (InvalidChargeException) {
-            return null;
-        }
-
-        return $this->authentic($receipt, $signature) ? $receipt : null;
-    }
-
     /**
-     * What a row says about the call, or null when no receipt can say that: somebody has changed the row.
+     * The receipt in a row, or null when the row proves nothing.
      *
      * @param array<string,mixed> $row
      */
-    private static function statedBy(array $row, Reservation $reservation): ?BudgetEntry
+    private function verifyRow(Reservation $reservation, string $reference, array $row): ?ChargeReceipt
     {
-        if (!\array_key_exists('amount_micros', $row)) {
+        $signature = self::decodeSignature($row['signature_hex'] ?? null);
+
+        try {
+            $entry = self::statedBy($row, $reservation);
+            $receipt = null === $entry ? null : ChargeReceipt::forEntry($entry, $reference);
+        } catch (InvalidChargeException) {
+            // No receipt has such an amount or such a reference: somebody has changed the row.
             return null;
         }
 
-        try {
-            return match ($row['outcome'] ?? null) {
-                BudgetState::Committed->value => BudgetEntry::commit($reservation, $row['amount_micros']),
-                BudgetState::Released->value => null === $row['amount_micros'] ? BudgetEntry::release($reservation) : null,
-                default => null,
-            };
-        } catch (InvalidChargeException) {
-            return null;
-        }
+        return null !== $receipt && null !== $signature && $this->authentic($receipt, $signature) ? $receipt : null;
+    }
+
+    /** @param array<string,mixed> $row */
+    private static function statedBy(array $row, Reservation $reservation): ?BudgetEntry
+    {
+        return match ($row['outcome'] ?? null) {
+            BudgetState::Committed->value => BudgetEntry::commit($reservation, $row['amount_micros'] ?? null),
+            BudgetState::Released->value => isset($row['amount_micros']) ? null : BudgetEntry::release($reservation),
+            default => null,
+        };
     }
 
     private static function decodeSignature(mixed $hex): ?string
