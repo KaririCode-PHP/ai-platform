@@ -349,14 +349,13 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         $spent = StoredBudget::amount($account['admission_spent'] ?? null);
         $reserved = StoredBudget::amount($account['reserved_micros'] ?? null);
         $held = self::held($next, $reserved);
-        // Each immutable actual remains exact. Saturate only the admission counter.
+        // The charge stays exact in its own row. Only the sum of the account stops at the largest integer.
         $cost = $next->actual ?? 0;
         $overflow = $cost > PHP_INT_MAX - $spent;
         $wasBlocked = StoredBudget::flag($account['blocked'] ?? null);
         $blocked = $wasBlocked || $next->exceedsCeiling() || $overflow;
         $total = $overflow ? PHP_INT_MAX : $spent + $cost;
-        // Drivers may report zero changed rows on a no-op. Keep the tenant
-        // lock and require exactly one affected row for every actual change.
+        // MySQL and MariaDB count changed rows. A write that changes nothing would look like one that was lost.
         if ([$spent, $reserved, $wasBlocked] === [$total, $held, $blocked]) {
             return;
         }

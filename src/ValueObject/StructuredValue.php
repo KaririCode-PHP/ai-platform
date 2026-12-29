@@ -90,7 +90,9 @@ final readonly class StructuredValue
     }
 
     /**
-     * Depth-first post-order traversal resuming at the first nested child.
+     * Copies an object with other objects in it, from the first of them on. The objects around it wait in a list, so
+     * that 512 levels are not 512 calls inside of each other.
+     *
      * @param list<array-key> $names
      * @param int<0,max> $index
      * @param array<string,self|string|int> $fields
@@ -132,7 +134,7 @@ final readonly class StructuredValue
 
     private static function checkChildDepth(int $suspendedParents): void
     {
-        // The root and current object occupy two levels before a child is opened.
+        // The root and the current object are two levels already.
         if ($suspendedParents + 2 >= ResponsePolicy::MAX_DEPTH) {
             throw InvalidStructuredResponseException::tooDeep();
         }

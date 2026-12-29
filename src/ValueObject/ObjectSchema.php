@@ -126,7 +126,7 @@ final readonly class ObjectSchema
         return true;
     }
 
-    /** Traverse the closed object schema without consuming one PHP call frame per level. */
+    /** Keeps the levels in a list of its own, so that 512 of them are not 512 calls inside of each other. */
     private function acceptsObject(JsonObject $value): bool
     {
         /** @var list<array{ObjectSchema,mixed}> $pending */
@@ -139,7 +139,6 @@ final readonly class ObjectSchema
                 return false;
             }
             foreach ($schema->fields as $name => $field) {
-                // A child is either scheduled or checked immediately, never both.
                 if ($field instanceof self) {
                     $pending[] = [$field, $object->members[$name] ?? null];
                 } elseif (!$field->accepts($object->members[$name] ?? null)) {
@@ -151,7 +150,7 @@ final readonly class ObjectSchema
         return true;
     }
 
-    /** Return a child only if it is an object with the required member count. */
+    /** The value, if it is an object with as many members as this schema has fields. */
     private function matchingObject(mixed $value): ?JsonObject
     {
         return $value instanceof JsonObject && \count($value->members) === \count($this->fields)

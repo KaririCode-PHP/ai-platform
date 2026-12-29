@@ -10,9 +10,11 @@ use KaririCode\AI\Platform\ValueObject\BudgetEntry;
 use KaririCode\AI\Platform\ValueObject\BudgetScope;
 
 /**
- * Decision on one locked account snapshot (KC-AI-010-R06/R09/R10).
- * The store must lock before reading, persist Apply in that transaction
- * and discard the snapshot before unlocking. No provider I/O inside it.
+ * Decides about one step on one account (KC-AI-010-R06, R09, R10).
+ *
+ * It knows the account as it was read. So a store reads it with the row locked,
+ * writes the step in the same transaction when the answer is Apply, and builds
+ * a new ledger for the next step. No model is called in between.
  *
  * @internal
  */
