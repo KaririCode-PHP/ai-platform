@@ -208,7 +208,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
             limit: StoredBudget::amount($account['limit_micros'] ?? null),
             spent: StoredBudget::amount($account['admission_spent'] ?? null),
             reserved: StoredBudget::amount($account['reserved_micros'] ?? null),
-            blocked: self::blocked($account['blocked'] ?? null),
+            blocked: StoredBudget::flag($account['blocked'] ?? null),
         );
     }
 
@@ -240,36 +240,16 @@ final readonly class DatabaseBudgetStore implements BudgetStore
             [$r->scope->tenant, $r->key->invocation],
         )->fetchFirstColumn();
 
-        return $r->ceiling <= self::remaining(
-            limit: StoredBudget::amount($limit['limit_micros'] ?? null),
-            charges: \array_map(StoredBudget::amount(...), $charges),
-        );
-    }
-
-    /**
-     * Subtracts instead of adding, so that no sum can overflow. It is negative when nothing is left.
-     *
-     * @param array<int, int> $charges
-     */
-    private static function remaining(int $limit, array $charges): int
-    {
-        foreach ($charges as $charge) {
-            $limit -= $charge;
-            if ($limit < 0) {
-                return -1;
+        $left = StoredBudget::amount($limit['limit_micros'] ?? null);
+        foreach (\array_map(StoredBudget::amount(...), $charges) as $charge) {
+            $left -= $charge;
+            // The next difference could leave the range of an integer.
+            if ($left < 0) {
+                return false;
             }
         }
 
-        return $limit;
-    }
-
-    private static function blocked(mixed $flag): bool
-    {
-        return match ($flag) {
-            0 => false,
-            1 => true,
-            default => throw BudgetStorageException::unconfirmed(),
-        };
+        return $r->ceiling <= $left;
     }
 
     private static function one(int $count): void
@@ -307,7 +287,7 @@ final readonly class DatabaseBudgetStore implements BudgetStore
         // Each immutable actual remains exact. Saturate only the admission counter.
         $cost = $next->actual ?? 0;
         $overflow = $cost > PHP_INT_MAX - $spent;
-        $wasBlocked = self::blocked($account['blocked'] ?? null);
+        $wasBlocked = StoredBudget::flag($account['blocked'] ?? null);
         $blocked = $wasBlocked || $next->overrun() || $overflow;
         $total = $overflow ? PHP_INT_MAX : $spent + $cost;
         // Drivers may report zero changed rows on a no-op. Keep the tenant

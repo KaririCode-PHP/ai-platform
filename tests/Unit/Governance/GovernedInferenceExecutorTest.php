@@ -141,6 +141,19 @@ final class GovernedInferenceExecutorTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
+    public function aStoreThatStillShowsARunningCallWithholdsTheAnswerToo(): void
+    {
+        $store = new RecordingBudgetStore(settled: BudgetEntry::reserve(self::reservation()));
+
+        $result = self::executor(new ScriptedChatModel(ChatResult::refused()), $store, self::charged(25))->execute('acme', self::reservation(), self::request());
+
+        self::assertSame(SettlementStatus::HeldUnknown, $result->status);
+        self::assertNull($result->result);
+        self::assertNotNull($result->withheld);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
     #[DataProvider('failures')]
     public function whateverTheModelThrowsTheCeilingIsHeld(\Throwable $failure): void
     {

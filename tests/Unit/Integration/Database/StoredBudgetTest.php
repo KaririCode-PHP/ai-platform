@@ -8,6 +8,7 @@ use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\StoredBudget;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -61,6 +62,22 @@ final class StoredBudgetTest extends TestCase
         self::assertNull($reserved->actual);
         self::assertSame(BudgetState::Committed, $committed->state);
         self::assertSame(0, $committed->actual);
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anAccountIsBlockedOrNotAndNothingElse(): void
+    {
+        self::assertFalse(StoredBudget::flag(0));
+        self::assertTrue(StoredBudget::flag(1));
+        foreach ([null, '0', '1', 2, -1, false, true] as $other) {
+            try {
+                StoredBudget::flag($other);
+                self::fail('Accepted ' . var_export($other, true));
+            } catch (BudgetStorageException $refused) {
+                self::assertSame(5705, $refused->getCode());
+            }
+        }
     }
 
     /** @return array<string, mixed> */

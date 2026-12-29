@@ -13,6 +13,7 @@ use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Chat\ChatCapability;
 use KaririCode\AI\Platform\Chat\ChatRequest;
 use KaririCode\AI\Platform\Chat\RequestDigest;
+use KaririCode\AI\Platform\Exception\BudgetStorageException;
 use KaririCode\AI\Platform\Integration\Database\DatabaseBudgetStore;
 use KaririCode\AI\Platform\Integration\Database\DatabaseChargeAuthority;
 use KaririCode\AI\Platform\Schema\ObjectSchema;
@@ -166,6 +167,34 @@ final class DatabaseChargeAuthorityTest extends TestCase
         $this->db->executeStatement("UPDATE kc_ai_charge_receipt SET amount_micros = 20, signature_hex = 'not-hex'");
         self::assertEquals(BudgetEntry::hold($r), $this->store->settle('acme', $r, $this->authority));
         self::assertSame([0, 40, 0], $this->balance());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function anOutcomeThatNobodyKnowsConfirmsNothing(): void
+    {
+        $r = self::reservation();
+        $receipt = self::receipt($r, 20);
+        $this->reserve($r);
+        self::assertSame(BudgetDecision::Apply, $this->authority->record('acme', $receipt, $this->sign($receipt)));
+
+        $this->db->executeStatement('PRAGMA ignore_check_constraints = ON');
+        $this->db->executeStatement("UPDATE kc_ai_charge_receipt SET outcome = 'waived'");
+
+        self::assertNull($this->authority->confirmed($r));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aReceiptThatTheDatabaseDidNotKeepIsAFailure(): void
+    {
+        $r = self::reservation();
+        $receipt = self::receipt($r, 20);
+        $this->reserve($r);
+        $this->db->executeStatement('CREATE TRIGGER forget BEFORE INSERT ON kc_ai_charge_receipt BEGIN SELECT RAISE(IGNORE); END');
+
+        $this->expectException(BudgetStorageException::class);
+        $this->authority->record('acme', $receipt, $this->sign($receipt));
     }
 
     /** The name of the source is part of the signed text, so it has one plain form. */

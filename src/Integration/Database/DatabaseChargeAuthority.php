@@ -85,10 +85,7 @@ final readonly class DatabaseChargeAuthority implements ChargeAuthority
             'SELECT receipt_id, receipt_key, outcome, amount_micros, signature_hex FROM kc_ai_charge_receipt WHERE tenant_id = ? AND reservation_id = ? AND source_key = ?',
             [$reservation->scope->tenant, $reservation->key->id, hash('sha256', $this->source)],
         )->fetchAssociative();
-        if ($row === false || !isset($row['receipt_id']) || !\is_string($row['receipt_id'])) {
-            return null;
-        }
-        if (hash('sha256', $row['receipt_id']) !== ($row['receipt_key'] ?? null)) {
+        if (false === $row || !\is_string($row['receipt_id']) || hash('sha256', $row['receipt_id']) !== $row['receipt_key']) {
             return null;
         }
 

@@ -57,6 +57,20 @@ final class DatabaseBudgetStoreTest extends TestCase
 
     #[Test]
     #[Group('fail-closed')]
+    public function whatWasNeverReservedIsNeitherHeldNorSettled(): void
+    {
+        foreach (['acme', 'initech'] as $tenant) {
+            $unknown = self::request(tenant: $tenant);
+
+            self::assertSame(BudgetDecision::Denied, $this->store->hold($tenant, $unknown));
+            self::assertSame(BudgetDecision::Denied, $this->settle(BudgetEntry::release($unknown)));
+        }
+        self::assertSame([0, 0, 0], $this->balance('acme'));
+        self::assertSame(0, $this->reservations());
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
     public function anOpenTransactionOfTheCallerIsRefusedAndLeftAlone(): void
     {
         $r = self::request();
@@ -396,6 +410,11 @@ final class DatabaseBudgetStoreTest extends TestCase
         self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $attempt(4, 26)));
         self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $attempt(4, 25)));
         self::assertSame([35, 25, 0], $this->balance('acme'));
+
+        // Nothing is left, and a call that costs nothing needs nothing.
+        $this->charge($attempt(4, 25), 25);
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', $attempt(5, 1)));
+        self::assertSame(BudgetDecision::Apply, $this->reserve('acme', $attempt(5, 0)));
     }
 
     #[Test]
@@ -431,11 +450,23 @@ final class DatabaseBudgetStoreTest extends TestCase
     public function chargesThatDoNotFitIntoAnIntegerTogetherExceedEveryLimit(): void
     {
         $this->limitInvocation('inv-1', PHP_INT_MAX);
-        foreach (['r1', 'r2'] as $id) {
-            $this->db->executeStatement("INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros) VALUES ('acme', ?, 'inv-1', ?, ?, 'USD', 'one', 1, 'committed', ?)", ['reservation-of-' . $id, $id, self::question()->value, PHP_INT_MAX]);
+        foreach (['a1', 'a2', 'a3'] as $attempt) {
+            $this->insertCharge($attempt, PHP_INT_MAX);
         }
 
-        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('r3', ceiling: 0, invocation: 'inv-1', attempt: 'a3')));
+        self::assertSame(BudgetDecision::Denied, $this->reserve('acme', self::request('r4', ceiling: 0, invocation: 'inv-1', attempt: 'a4')));
+    }
+
+    #[Test]
+    #[Group('fail-closed')]
+    public function aNegativeChargeInTheDatabaseGivesNoRoom(): void
+    {
+        $this->limitInvocation('inv-1', 60);
+        $this->db->executeStatement('PRAGMA ignore_check_constraints = ON');
+        $this->insertCharge('a1', -40);
+
+        $this->expectException(BudgetStorageException::class);
+        $this->reserve('acme', self::request('r2', ceiling: 100, invocation: 'inv-1', attempt: 'a2'));
     }
 
     private function limitInvocation(string $invocation, int $limit, string $tenant = 'acme', string $currency = 'USD', string $priceRevision = 'one'): void
@@ -451,6 +482,15 @@ final class DatabaseBudgetStoreTest extends TestCase
     private function reserve(string $tenant, Reservation $reservation, ?RequestDigest $request = null): BudgetDecision
     {
         return $this->store->reserve($tenant, $reservation, $request ?? self::question());
+    }
+
+    /** A charge of the invocation "inv-1" that the store did not write. */
+    private function insertCharge(string $attempt, int $actual): void
+    {
+        $this->db->executeStatement(
+            sql: "INSERT INTO kc_ai_reservation (tenant_id, reservation_id, invocation_id, attempt_id, request_digest, currency, price_revision, ceiling_micros, state, actual_micros) VALUES ('acme', ?, 'inv-1', ?, ?, 'USD', 'one', 1, 'committed', ?)",
+            params: ['reservation-of-' . $attempt, $attempt, self::question()->value, $actual],
+        );
     }
 
     /** Settles the way a billing process does: with the evidence for one reservation. */
