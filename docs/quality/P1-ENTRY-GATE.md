@@ -109,7 +109,9 @@ and actual implementation, including PHP 8.5 and all required evidence.
 
 ## Planned acceptance oracles
 
-All remain NOT_RUN until a runtime implementation and conformance suite exist.
+Runtime slice under construction. The schema gate and local bounded-chat pipeline have tests; see
+[P1 pipeline review](P1-CHAT-PIPELINE.md). The named consumer, independent
+security review, measurements and exact candidate admission remain NOT_RUN.
 
 | ID | Requirement | Acceptance |
 | --- | --- | --- |
@@ -130,7 +132,7 @@ lanes must be measured under Spec §13.4 before admission.
 ## Next step
 
 The maintainer has accepted ADR-004 and the named consumer. The library
-package files were resolved with the pinned toolchain. Write the red
-conformance tests before runtime code. The independent security policy is
+package files were resolved with the pinned toolchain. The schema gate is now developed test-first. See [P1 schema gate](P1-SCHEMA-GATE.md) for scope.
+The ordered pipeline has local tests. Complete the named consumer next. The independent security policy is
 still owned by the maintainer under ADR-003. Do not publish a runtime, declare
 levels, or admit a release with missing evidence.

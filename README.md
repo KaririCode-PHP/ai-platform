@@ -3,14 +3,17 @@
 [![CI](https://github.com/KaririCode-PHP/ai-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/ai-platform/actions/workflows/ci.yml)
 [![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Status](https://img.shields.io/badge/status-specification%20draft-orange)](#limits)
+[![Status](https://img.shields.io/badge/status-runtime%20candidate-orange)](#limits)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20target-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20target-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.9.0-blue)](https://github.com/KaririCode-PHP/specification/tree/d65c082fabee0f950452ce92a07cff472a04cc9e)
+[![Spec](https://img.shields.io/badge/Spec-4.10.3%20review%20target-blue)](https://github.com/KaririCode-PHP/specification/tree/v4.10.3)
 
 Provider-neutral model inference, bounded streaming, usage accounting and atomic budget reservation for KaririCode.
 
-**Specification draft v0.3.0.** Intended namespace: `KaririCode\AI\Platform`. No PHP API or Composer package has been released.
+**Specification draft v0.3.0; PHP runtime candidates.**
+The development branches implement parts of the platform under
+`KaririCode\AI\Platform`. They are not admitted or published releases.
+Do not infer production readiness from a green development workflow.
 
 ## Contents
 
@@ -32,37 +35,120 @@ Provider-neutral model inference, bounded streaming, usage accounting and atomic
 
 ## Overview
 
-The proposed component defines the following capabilities:
+The reviewed development stack has three distinct candidate boundaries:
 
-- Chat and embedding capability contracts, with explicit provider capability negotiation.
-- Bounded streaming and structured responses: incomplete or invalid tool proposals never execute.
-- Atomic budget reservation with integer micro-units, price revisions and explicit accounting states.
-- Provider-neutral observability with redaction and bounded cardinality.
+| Candidate | Implemented development scope |
+| --- | --- |
+| [P1–P4, PR #12](https://github.com/KaririCode-PHP/ai-platform/pull/12) | Synthetic bounded structured responses; reservation decisions and optional transactional Database storage; internal stream accounting, bounded tool-proposal data and two internal text-stream normalization adapters (Chat Completions and Anthropic Messages). |
+| [Reservation identity, PR #13](https://github.com/KaririCode-PHP/ai-platform/pull/13) | Adds composite reservation-attempt identity and invocation-level budget controls. |
+| [Governed inference, PR #14](https://github.com/KaririCode-PHP/ai-platform/pull/14) | Adds host-owned reserve, dispatch and settle composition through an explicit budget store. |
+
+Only the capabilities present in the checked-out branch are available.
+Provider responses and proposed tool arguments are untrusted data, not
+authority. The branch-specific developments are not a published compatibility
+promise. Embeddings, broader provider integration, local and hybrid inference,
+and production observability and streaming are roadmap scope, not features
+demonstrated by this candidate stack.
 
 ## Requirements
 
-- PHP ^8.4 for the planned implementation and local DevKit checks.
-- [KaririCode Specification 4.9.0](https://github.com/KaririCode-PHP/specification/tree/d65c082fabee0f950452ce92a07cff472a04cc9e), ARFA 1.3 and OWASP ASVS 5.0 as prospective admission standards.
-- [KaririCode Contract](https://github.com/KaririCode-PHP/contract) for applicable shared abstractions.
-- Python 3.10+ for specification fixtures only; no production dependency is introduced.
+- PHP ^8.4, `kariricode/contract` ^2.17.2, `kariricode/exception` ^3.0.1
+  and `kariricode/serializer` ^5.0, as declared in the current
+  [Composer manifest](composer.json).
+- `kariricode/database` ^5.1.1 is optional for the transactional budget
+  store and is included in the development lock.
+- Composer for installing a source checkout. Development evidence uses
+  [KaririCode Specification 4.10.3](https://github.com/KaririCode-PHP/specification/tree/v4.10.3),
+  ARFA 1.3, OWASP ASVS 5.0 and the official pinned DevKit. Python 3.10+
+  is used for specification fixtures, not runtime inference.
+- No mandatory Framework, DevKit runtime or remote provider dependency.
+  The internal streaming loopback proofs use Service Client as a separate,
+  pinned development integration, not a required Composer runtime dependency.
 
 ## Installation
 
-This repository holds design artifacts. It is not published on Packagist, and
-there is no runtime installation command yet. To examine the draft:
+The library is not a published, admitted Composer release. To try the
+P1–P4 development candidate from its source branch, install its committed
+dependencies:
 
 ```bash
-git clone https://github.com/KaririCode-PHP/ai-platform.git
+git clone --branch work/ai-integration https://github.com/KaririCode-PHP/ai-platform.git
 cd ai-platform
+composer install --no-interaction --no-plugins --no-scripts
 ```
 
-The pre-release library manifest and development locks prepare the accepted
-P1 slice. No runtime classes or published Composer package exist yet.
-The namespace is reserved for the future implementation.
+For a reproducible review use the exact candidate commit from the PR rather
+than relying on a moving branch. The #13 and #14 branches add the capabilities
+described above; they are not required for the following P1 example.
 
 ## Usage
 
-The validator reads the [budget](schemas/budget.json), [usage](schemas/usage.json) and [engineering evidence](schemas/engineering-evidence.json) schemas. For example, an interrupted stream without authoritative usage must remain unknown: the reservation cannot be released by assuming zero consumption. Synthetic positive and negative fixtures exercise the record shapes.
+This first example returns a deterministic book classification through the
+real, bounded P1 model. It requires no provider account, credentials, network
+request or paid inference. Save it as `example.php` in the source checkout and
+run `php -d zend.assertions=1 -d assert.exception=1 example.php`.
+
+```php
+<?php
+require_once getcwd() . '/vendor/autoload.php';
+
+use KaririCode\AI\Platform\Chat\{BoundedChatModel, CapabilitySet, ChatCapability, ChatRequest, ChatStatus, StructuredValue};
+use KaririCode\AI\Platform\Contract\{ChatProvider, SemanticRule};
+use KaririCode\AI\Platform\Provider\{ProviderOutcome, ProviderResponse, ResponsePolicy};
+use KaririCode\AI\Platform\Schema\{ObjectSchema, StringSchema};
+
+$provider = new class implements ChatProvider {
+    public function capabilities(): CapabilitySet
+    {
+        return new CapabilitySet(ChatCapability::StructuredResponse);
+    }
+
+    public function complete(ChatRequest $request): ProviderResponse
+    {
+        return new ProviderResponse(
+            provider: 'synthetic',
+            revision: 'fixed-1',
+            outcome: ProviderOutcome::Completed,
+            body: '{"category":"fiction"}',
+        );
+    }
+};
+
+$semantics = new class implements SemanticRule {
+    public function accepts(StructuredValue $value): bool
+    {
+        return in_array($value->fields['category'] ?? null, ['fiction', 'nonfiction'], true);
+    }
+};
+
+$model = new BoundedChatModel(
+    provider: $provider,
+    policy: new ResponsePolicy(provider: 'synthetic', revision: 'fixed-1', maxBytes: 256, maxDepth: 8),
+    semantics: $semantics,
+);
+
+$result = $model->chat(new ChatRequest(
+    prompt: 'Classify a synthetic book.',
+    capability: ChatCapability::StructuredResponse,
+    schema: new ObjectSchema(['category' => new StringSchema(minLength: 1, maxLength: 32)]),
+));
+
+assert($result->status === ChatStatus::Succeeded);
+assert($result->value?->fields['category'] === 'fiction');
+```
+
+The host supplies the capability, structural constraints and semantic rule.
+Only a valid completed response becomes a structured value. This example
+does not reserve or settle a budget, contact a real provider or invoke a tool.
+See [P1 pipeline evidence](docs/quality/P1-CHAT-PIPELINE.md) and
+[P2 budget experiment and adapter](docs/quality/P2-BUDGET-EXPERIMENT.md)
+for the separate boundaries.
+
+The validator also reads the [budget](schemas/budget.json),
+[usage](schemas/usage.json) and [engineering evidence](schemas/engineering-evidence.json)
+schemas. An interrupted stream without authoritative usage remains unknown:
+a reservation cannot be released by assuming zero consumption. To run the
+synthetic record fixtures:
 
 ```bash
 python3 -m venv .venv
@@ -71,12 +157,27 @@ python3 -m pip install -r tools/requirements.txt
 python3 tools/validate-schemas.py
 ```
 
-These commands exercise synthetic development fixtures without a provider account
-or production credentials.
-
 ## Limits
 
-No model adapter, live provider, token accounting ledger or storage implementation exists. JSON Schema checks cannot establish atomicity, provider behavior or performance. This is not a certified implementation.
+- The P1 model accepts only the structured-response capability. Its buffered
+  limit is checked after the local provider returns, not a network transport
+  deadline or allocation guarantee
+  ([P1 pipeline evidence](docs/quality/P1-CHAT-PIPELINE.md)).
+- Internal text-stream adapters normalize bounded text, not a general
+  streaming or tool-execution API. They do not establish live provider
+  connectivity, endpoint authentication, independent cancellation or
+  production streaming admission. See the [POST loopback proof](docs/quality/P4-POST-COMPATIBILITY.md)
+  and [Anthropic loopback proof](docs/quality/P4-ANTHROPIC-MESSAGES.md).
+- Usage observations are not authoritative charges; unknown usage retains
+  its hold. Currency and pricing authority, authentication, receipt
+  validation and reconciliation remain host responsibilities
+  ([budget experiment](docs/quality/P2-BUDGET-EXPERIMENT.md)).
+- Proposed tool arguments are data only, never authorization to execute
+  ([proposal stream](docs/quality/P3-TOOL-PROPOSAL-STREAM.md)).
+- Embeddings, local and hybrid inference, other provider adapters, production
+  evaluations and full runtime admission are still roadmap or unverified
+  scope. JSON Schema fixtures cannot establish transactional or provider
+  behavior. There is no admitted package or production-readiness claim.
 
 ## Architecture
 
@@ -102,25 +203,32 @@ mandatory dependencies on them.
 
 | Standard | Status |
 | --- | --- |
-| Specification 4.9.0 | Design baseline; runtime admission pending |
+| Specification 4.10.3 | Current engineering review target; manifest remains 4.9.0; admission pending |
 | ARFA 1.3 | No level declared |
 | ASVS 5.0 | No level declared |
 | Draft fixture checks | See [local verification](docs/quality/DRAFT-VALIDATION.md) |
-| Runtime quality, security and performance | NOT_RUN |
+| Runtime quality, security and performance | Development evidence only; full admission BLOCKED |
 
-See the [admission plan](docs/quality/ADMISSION.md) and the accepted
-[P1 entry gate](docs/quality/P1-ENTRY-GATE.md). Documentation and schema
-validation are not runtime certification.
+See the [admission plan](docs/quality/ADMISSION.md), accepted
+[P1 entry gate](docs/quality/P1-ENTRY-GATE.md), and individual development
+evidence below. These records describe their measured revisions, not an
+admission certificate for a successor. The current PR workflows pin the
+admitted DevKit 1.14.0; its bundled Specification 4.10.1 is not the full
+current review target. Documentation and schema validation do not certify
+runtime admission.
 
 ## Compatibility
 
-Draft schemas may change before the first approved release. No public PHP API,
-wire-format compatibility promise or release tag exists. Future compatibility
-is governed by Semantic Versioning and Specification §32.
+Public candidate types tagged `@api` are available in the source branches,
+but no signed, admitted release establishes a stable API or wire-format
+compatibility promise yet. Candidate schemas and signatures can change
+between these drafts. Types marked `@internal` are not consumer APIs.
+Compatibility begins with the first admitted release and follows Semantic
+Versioning and Specification §32.3.
 
 ## Development
 
-Use the verified official DevKit and Composer, then run the same draft checks
+Use the verified official DevKit release pinned by the branch workflow and Composer, then run the same candidate checks
 locally before pushing:
 
 ```bash
@@ -131,8 +239,11 @@ kcode --no-docker secret:scan
 python3 tools/validate-schemas.py
 ```
 
-The [CI workflow](.github/workflows/ci.yml) verifies these draft checks on PHP
-8.4 and 8.5. Full runtime gates apply when implementation begins.
+The [CI workflow](.github/workflows/ci.yml) verifies the pinned DevKit and runs
+development checks on PHP 8.4 and 8.5, including quality, coverage, complexity,
+mutation, security dependency audit, SBOM and applicable performance controls.
+Full runtime admission also requires the owner-controlled security gate and
+maintainer-approved level evidence.
 
 ## Documentation
 
@@ -149,6 +260,12 @@ The [CI workflow](.github/workflows/ci.yml) verifies these draft checks on PHP
 - [Traceability](tests/traceability.csv)
 - [Portfolio index](https://github.com/KaririCode-PHP/ai-platform/blob/main/docs/architecture/PORTFOLIO.md)
 - [Admission plan](docs/quality/ADMISSION.md)
+- [P1 chat pipeline](docs/quality/P1-CHAT-PIPELINE.md)
+- [P2 budget transaction experiment and optional adapter](docs/quality/P2-BUDGET-EXPERIMENT.md)
+- [P3 stream-budget and usage controls](docs/quality/P3-STREAM-BUDGET.md)
+- [P3 tool-proposal stream](docs/quality/P3-TOOL-PROPOSAL-STREAM.md)
+- [P4 Chat Completions POST loopback](docs/quality/P4-POST-COMPATIBILITY.md)
+- [P4 Anthropic Messages loopback](docs/quality/P4-ANTHROPIC-MESSAGES.md)
 - [Local draft validation](docs/quality/DRAFT-VALIDATION.md)
 
 ## Security

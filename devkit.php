@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 // Exact versions: every run uses the tools the gates were last verified with (Spec §19.6).
 return [
+    'performance' => [
+        'benchmarks' => [
+            'bounded-chat' => ['script' => 'tools/quality/lane-chat.php'],
+        ],
+        'modes' => ['opcache', 'jit'],
+        'tolerance' => 0.01,
+        'instruction_baseline' => 'tools/quality/devkit-instructions.json',
+    ],
     'quality_profile' => 'kariricode',
     'root_configs' => true,
     'tools' => [
@@ -14,6 +22,5 @@ return [
         'psalm' => '6.19.1',
         'php-cs-fixer' => '3.95.27',
         'infection/infection' => '0.35.10',
-        'tomasvotruba/cognitive-complexity' => '1.2.0',
     ],
 ];

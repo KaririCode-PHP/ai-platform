@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\AI\Platform\Schema;
+
+use KaririCode\AI\Platform\Exception\InvalidStructuredResponseException;
+use KaririCode\Serializer\Core\StrictJsonReader;
+use KaririCode\Serializer\Exception\MalformedPayloadException;
+use KaririCode\Serializer\ValueObject\JsonObject;
+
+/**
+ * Gate three only: strict input and the closed schema. Transport, terminal
+ * status and semantics belong to the surrounding admission pipeline.
+ *
+ * @internal
+ */
+final readonly class StructuredResponseDecoder
+{
+    /** @param int<1, 2147483647> $depth */
+    public function decode(#[\SensitiveParameter] string $json, ObjectSchema $schema, int $depth): JsonObject
+    {
+        try {
+            $value = StrictJsonReader::read(json: $json, depth: $depth);
+        } catch (MalformedPayloadException) {
+            throw InvalidStructuredResponseException::rejected();
+        }
+
+        if (!$value instanceof JsonObject || !$schema->accepts($value)) {
+            throw InvalidStructuredResponseException::rejected();
+        }
+
+        return $value;
+    }
+}
