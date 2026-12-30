@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "991df97a46ad42e318dc4adfdca05ad5",
+    "content-hash": "ddb5c89133fc5f24a12eb43168af751a",
     "packages": [
         {
             "name": "kariricode/contract",
@@ -302,16 +302,16 @@
         },
         {
             "name": "kariricode/service-client",
-            "version": "v6.0.0",
+            "version": "v6.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KaririCode-PHP/service-client.git",
-                "reference": "5287615dac3227e754236ceafb8daf32f69c454d"
+                "reference": "a54ce942b56204989447afd33cc7a0ff5619530a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KaririCode-PHP/service-client/zipball/5287615dac3227e754236ceafb8daf32f69c454d",
-                "reference": "5287615dac3227e754236ceafb8daf32f69c454d",
+                "url": "https://api.github.com/repos/KaririCode-PHP/service-client/zipball/a54ce942b56204989447afd33cc7a0ff5619530a",
+                "reference": "a54ce942b56204989447afd33cc7a0ff5619530a",
                 "shasum": ""
             },
             "require": {
@@ -335,7 +335,7 @@
                         "level": 2,
                         "version": "5.0"
                     },
-                    "spec": "4.11.0",
+                    "spec": "4.11.1",
                     "error-code-range": "SC 6400–6499"
                 },
                 "branch-alias": {
@@ -377,8 +377,8 @@
                 "security": "https://github.com/KaririCode-PHP/service-client/blob/main/SECURITY.md",
                 "source": "https://github.com/KaririCode-PHP/service-client"
             },
-            "time": "2026-12-29T02:58:41+00:00",
-            "published-time": "2026-12-29T03:03:36+00:00"
+            "time": "2026-12-30T18:33:59+00:00",
+            "published-time": "2026-12-30T18:43:52+00:00"
         },
         {
             "name": "psr/event-dispatcher",

@@ -21,17 +21,17 @@
         "ext-posix": "*",
         "ext-sodium": "*",
         "kariricode/database": "^5.2",
-        "kariricode/service-client": "^6.0"
+        "kariricode/service-client": "^6.1"
     },
     "conflict": {
         "kariricode/database": "<5.2 || >=6.0",
-        "kariricode/service-client": "<6.0 || >=7.0"
+        "kariricode/service-client": "<6.1 || >=7.0"
     },
     "suggest": {
         "ext-openssl": "Reaches a model over https",
         "ext-sodium": "Checks the signature of a charge, in Integration\\Database\\DatabaseChargeAuthority",
         "kariricode/database": "Keeps budgets, reservations and charges in PostgreSQL, MySQL, MariaDB or SQLite (^5.2)",
-        "kariricode/service-client": "Asks a model that answers in the Chat Completions format, in Integration\\ServiceClient\\ChatCompletionsProvider (^6.0)"
+        "kariricode/service-client": "Asks a model that answers in the Chat Completions format, in Integration\\ServiceClient\\ChatCompletionsProvider (^6.1)"
     },
     "scripts": {
         "spec-check": "kcode --no-docker spec:check",

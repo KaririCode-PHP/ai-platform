@@ -110,7 +110,7 @@ several steps with approvals, take [`kariricode/ai-agent`](https://github.com/Ka
 |---|---|
 | PHP ^8.4 with ext-mbstring, ext-dom and ext-libxml | everything (the last two for `kariricode/serializer`) |
 | `kariricode/exception` ^3.0, `kariricode/serializer` ^5.0 | everything (Composer installs them) |
-| `kariricode/service-client` ^6.0, and ext-openssl for https | `ChatCompletionsProvider` |
+| `kariricode/service-client` ^6.1, and ext-openssl for https | `ChatCompletionsProvider` |
 | `kariricode/database` ^5.2, and PostgreSQL, MySQL, MariaDB or SQLite with its PDO driver | the budget and the signed charges |
 | ext-sodium | the signed charges |
 
@@ -271,7 +271,7 @@ The library does not:
   semantic rule narrows a text down.
 - An answer that passes all four gates can still be wrong. The gates check its form and your rule, not the truth.
 - `ResponsePolicy` sees an answer when it is already in memory. `ChatCompletionsProvider` stops at 2 MiB of body before
-  that, and the headers of a response have a limit from `kariricode/service-client` 6.1.0 on. In a provider of your own,
+  that, and `kariricode/service-client` stops at 256 KiB of headers. In a provider of your own,
   limiting the download is your work.
 - The timeout of `ChatCompletionsProvider` limits each wait for data, not the whole call
   ([ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md)).
