@@ -1,6 +1,6 @@
 # ADR-005: Keep one attempt of an invocation open at a time
 
-- Status: Proposed. The maintainer confirms it with the first release
+- Status: Accepted (maintainer decision, 2026-12-30)
 - Date: 2026-12-29
 
 ## Context

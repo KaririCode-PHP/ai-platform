@@ -117,8 +117,7 @@ validator written by somebody else, in Python, gives the same verdicts.
 
 ## ARFA 1.3
 
-This is what the library does for each principle at level 1. The level itself is declared in `composer.json`, when the
-maintainer decides it.
+This is what the library does for each principle at level 1, the level that `composer.json` declares.
 
 | Principle | Where it is |
 |---|---|

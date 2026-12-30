@@ -14,7 +14,7 @@ by version and SHA-256.
 PHP needs the extensions openssl, pcntl, pdo_sqlite, posix and sodium for the suites, and pcov or Xdebug for the
 mutation tests. No server is needed: the budget runs on SQLite, and the tests start the provider that they ask.
 
-## Gates (KaririCode Specification 4.11.1 §29.1)
+## Gates (KaririCode Specification 4.12.0 §29.1)
 
 | Command | Passes when |
 |---|---|
@@ -27,6 +27,7 @@ mutation tests. No server is needed: the budget runs on SQLite, and the tests st
 | `composer mutation` | at least 80% of the mutants are found, of all and of those that are covered |
 | `composer docs-check` | the documents pass the linter, their links and their examples work |
 | `composer check` | all of the above, in this order |
+| `composer spec-check` | the package fits the specification: its manifest, its configuration and its documents |
 | `composer security` | valid manifest, no advisory in both locks, no secret in the tree, the refusals are green |
 
 CI runs them on PHP 8.4 and 8.5, and the suites once more with the lowest versions that `composer.json` allows. It does

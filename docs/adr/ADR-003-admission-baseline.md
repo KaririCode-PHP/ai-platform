@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Amended: 2026-12-22. Decision 1 now waits for evidence
+- The maintainer approved the two levels for the four libraries on 2026-12-30, each with its first release
 
 ## Context
 

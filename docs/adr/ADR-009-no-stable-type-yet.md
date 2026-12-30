@@ -1,6 +1,6 @@
 # ADR-009: Promise no stable type in 0.1, and make public what an application uses
 
-- Status: Proposed. The maintainer confirms it with the first release
+- Status: Accepted (maintainer decision, 2026-12-30)
 - Date: 2026-12-29
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-006: Settle a governed call by evidence alone
 
-- Status: Proposed. The maintainer confirms it with the first release
+- Status: Accepted (maintainer decision, 2026-12-30)
 - Date: 2026-12-29
 
 ## Context
@@ -95,7 +95,7 @@ charge nor its absence.
 
 ### Amendment of 2026-12-29: a provider without a record for each call
 
-Proposed for the maintainer to confirm.
+Accepted with this record.
 
 Some providers state a cost for a day or a project, never for one call. What happens then is decided by the authority
 of the application, not by the library. It has one rule: the only amount that it may confirm without a record is the

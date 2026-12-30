@@ -1,4 +1,4 @@
-# The gates of the KaririCode Specification 4.11.1 (§13.3, §24, §29.1), run with the official DevKit, and the proof of
+# The gates of the KaririCode Specification 4.12.0 (§13.3, §24, §29.1), run with the official DevKit, and the proof of
 # the budget on every database that the library names. Not here: the taint analysis and the code rules of §24.2
 # (kcode security:scan), and the coverage floor of §19.5. Pinned are: the actions by commit SHA, the databases by the
 # digest of their image, the tools of the gates in devkit.php, and kcode by its signed tag, source commit, SHA-256 and
@@ -75,19 +75,8 @@ jobs:
             awk '/src\/.*\.php:[0-9]+/ && ++n <= 120 { print substr($0,1,240) }' build/infection/infection.log
           fi
           kcode --no-docker sbom "$RUNNER_TEMP/sbom.cdx.json"
-      - name: The configuration of the specification, without the two levels that a maintainer has to approve
-        run: |
-          if kcode --no-docker spec:check --json > "$RUNNER_TEMP/spec-check.json"; then
-            echo 'The levels are declared. Replace this step with: kcode --no-docker spec:check'
-            exit 1
-          fi
-          # The warning is allowed word for word: DevKit 1.15.0 carries the rules of 4.11.0, and the erratum of 4.11.1
-          # (E-102) concerns kariricode/contract only.
-          jq -e '[.checks[] | select(.status != "passed") | "\(.status) \(.check): \(.message)"] == [
-            "failed extra.kariricode.arfa.level: not declared; the specification requires it",
-            "failed extra.kariricode.asvs.level: not declared; the specification requires it",
-            "warning extra.kariricode.spec: verified against the specification 4.11.1; kcode checks against 4.11.0"
-          ]' "$RUNNER_TEMP/spec-check.json"
+      - name: The configuration that the Specification asks for
+        run: kcode --no-docker spec:check
       - name: The instruction baseline, on the PHP version that it was recorded on
         if: matrix.php == '8.4.29'
         run: |

@@ -3,7 +3,7 @@
 [![CI](https://github.com/KaririCode-PHP/ai-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/ai-platform/actions/workflows/ci.yml)
 [![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Spec](https://img.shields.io/badge/Spec-4.11.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.1)
+[![Spec](https://img.shields.io/badge/Spec-4.12.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.12.0)
 
 Typed answers from a language model, checked before you use them, with a cost limit for each tenant.
 
@@ -359,9 +359,9 @@ ceiling stays reserved until the cost is confirmed.
 
 | Standard | |
 |---|---|
-| [KaririCode Specification](https://github.com/KaririCode-PHP/specification) | 4.11.1 |
-| ARFA 1.3 | No level is declared yet |
-| OWASP ASVS 5.0 | No level is declared yet. [SECURITY.md](SECURITY.md) has a place for each requirement of levels 1 and 2: its tests, or the reason why it is yours or does not apply |
+| [KaririCode Specification](https://github.com/KaririCode-PHP/specification) | 4.12.0. The [quality record](docs/quality/QD-V4120-COMPLIANCE.md) has the measured value of each gate |
+| ARFA 1.3 | Level 1. [KC-AI-010](docs/spec/KC-AI-010.md#arfa-13) says where each principle is |
+| OWASP ASVS 5.0 | Level 2. [SECURITY.md](SECURITY.md#asvs-50) has a place for each requirement of levels 1 and 2: its tests, or the reason why it is yours or does not apply |
 
 The requirements of the library itself are in [KC-AI-010](docs/spec/KC-AI-010.md), and
 [tests/traceability.csv](tests/traceability.csv) names the test behind each of them.

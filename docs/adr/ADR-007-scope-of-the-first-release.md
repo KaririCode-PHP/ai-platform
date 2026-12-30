@@ -1,6 +1,6 @@
 # ADR-007: Release the chat boundary with one provider, and leave the rest out
 
-- Status: Proposed. The maintainer confirms it with the first release
+- Status: Accepted (maintainer decision, 2026-12-30)
 - Date: 2026-12-29
 
 ## Context

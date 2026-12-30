@@ -116,7 +116,15 @@
     "prefer-stable": true,
     "extra": {
         "kariricode": {
-            "spec": "4.11.1",
+            "arfa": {
+                "version": "1.3",
+                "level": 1
+            },
+            "asvs": {
+                "version": "5.0",
+                "level": 2
+            },
+            "spec": "4.12.0",
             "error-code-range": "AIP 5700–5799"
         }
     }

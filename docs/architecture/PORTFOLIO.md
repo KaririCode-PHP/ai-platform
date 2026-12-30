@@ -50,7 +50,7 @@ The maintainer accepted these on 2026-12-22. The linked record is the decision; 
 | D-04 | The idempotency key of a tool call travels as a `_meta` key under `org.kariricode/` | [mcp ADR-003][adr-key] |
 | D-05 | A stream opened by a POST belongs to `kariricode/service-client` | [ADR-002][adr-shared] |
 | D-06 | Each library has its own block of error codes | [ADR-003][adr-baseline] |
-| D-07 | The target is ARFA level 1 and ASVS level 2, with level 3 for the isolation of tenants. A library declares a level after the maintainer has approved its evidence | [ADR-003][adr-baseline] |
+| D-07 | ARFA level 1 and ASVS level 2, with level 3 for the isolation of tenants. A library declares its levels with its first release, after the maintainer has approved the evidence | [ADR-003][adr-baseline] |
 | D-08 | Waiting for an approval or for a reconciliation is not a stored state of a run | [Agent ADR-001][adr-waiting] |
 | D-09 | Vector search is exact first | [Knowledge ADR-001][adr-search] |
 | D-10 | Specifications live in `docs/spec/`, and a decision record has five sections | [ADR-003][adr-baseline] |
