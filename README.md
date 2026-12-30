@@ -108,7 +108,7 @@ several steps with approvals, take [`kariricode/ai-agent`](https://github.com/Ka
 
 | Requirement | Needed for |
 |---|---|
-| PHP ^8.4 with ext-mbstring, ext-dom and ext-libxml | everything (the last two for `kariricode/serializer`) |
+| PHP ^8.4 (64-bit) with ext-mbstring, ext-dom and ext-libxml | everything (the last two for `kariricode/serializer`) |
 | `kariricode/exception` ^3.0, `kariricode/serializer` ^5.0 | everything (Composer installs them) |
 | `kariricode/service-client` ^6.1, and ext-openssl for https | `ChatCompletionsProvider` |
 | `kariricode/database` ^5.2, and PostgreSQL, MySQL, MariaDB or SQLite with its PDO driver | the budget and the signed charges |
