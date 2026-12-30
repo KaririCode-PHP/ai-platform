@@ -13,7 +13,8 @@ use KaririCode\AI\Platform\Exception\InvalidResponsePolicyException;
  * change it.
  *
  * It looks at an answer that has arrived. How much the network may deliver, and
- * how long you wait for it, are settings of the provider.
+ * how long you wait for it, are settings of the provider. Reading an answer can
+ * take 110 times its bytes in memory, so keep maxBytes near what you need.
  *
  * Preconditions: provider and revision are not empty; 1 <= maxBytes <= 1 MiB, 1
  * <= maxDepth <= 512.

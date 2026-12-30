@@ -1,11 +1,11 @@
-# ADR-004: Admit a bounded, synthetic chat slice before provider integration
+# ADR-004: Build the bounded chat with a synthetic consumer before a provider
 
 - Status: Accepted by the maintainer on 2026-12-24 (America/Recife)
 - Date: 2026-12-25
 
 ## Context
 
-KC-AI-010-R01, R02, R03, R05 and R08 define the first chat slice. A malformed
+KC-AI-010-R01, R02, R03, R05 and R08 define a chat without a provider. A malformed
 model answer must not become a typed result. No consumer has yet demonstrated
 the first chat port. The existing Examples books lab already demonstrates an
 independently authorized effect over HTTP and MCP; it must not gain an implicit
@@ -41,13 +41,13 @@ fixture oracle is more general than this runtime numeric representation.
    semantics suffice. Do not copy MCP's schema compiler or create a general
    JSON Schema interpreter. A structured-response decoder needs an explicit
    acceptance contract and an independent differential oracle for the subset;
-   an unsupported schema stops admission, not merely validation of a response.
+   an unsupported schema fails before the call, and not only when a response is checked.
 5. Check transport identity/revision, byte and depth limits, terminal outcome,
    strict parsing and schema, then semantic invariants, in that order.
    Record the first failing gate without logging the response, prompt or secret.
-   No live provider adapter can enter P1; the budget ledger, cancellation and
-   streaming remain P2/P3, and provider network transport remains P4.
-   No assertion of security, performance, ARFA or ASVS admission is implicit.
+   No adapter for a real provider belongs to this step. The budget, cancellation,
+   streaming and the network need decisions of their own.
+   This step says nothing about security, performance, ARFA or ASVS.
 
 ## Consequences
 
@@ -56,19 +56,19 @@ fixture oracle is more general than this runtime numeric representation.
   of schema validity and the lexical/native type rules, not pretend that they
   are identical by definition.
 - A model result cannot authorize an effect. The existing MCP tool boundary
-  retains independent authorization. P1 cannot be used for paid provider
-  traffic until the accounting and transport requirements have their evidence.
+  retains independent authorization. This step has neither accounting
+  nor transport: [ADR-006](ADR-006-governed-inference-execution.md) and
+  [ADR-008](ADR-008-one-bounded-request-per-call.md) brought them.
 - If the consumer requires a schema outside this deliberately closed subset,
   the owner of that mechanism must be decided independently before extending
   the runtime; no parallel generic validator is introduced.
 - The maintainer explicitly accepted this decision and the named synthetic
-  consumer on 2026-12-24, with no production provider or effects. The package entry gate
-  and the six production-readiness gates remain distinct.
+  consumer on 2026-12-24, with no production provider or effects.
 
 ## Alternatives Considered
 
-- **A live provider first.** Rejected: neither budget reservation nor
-  reconciliation and streaming admission has evidence yet.
+- **A live provider first.** Rejected: neither the reservation of a
+  budget nor its reconciliation nor streaming had been tested then.
 - **Accept an arbitrary JSON Schema or a caller-supplied permissive validator.**
   Rejected: the contract could then label malformed or unsupported output
   successful; no existing Contract promises closed schema equivalence.
@@ -83,6 +83,5 @@ fixture oracle is more general than this runtime numeric representation.
 
 - [KC-AI-010](../spec/KC-AI-010.md), R01, R02, R03, R05, R08; [accounting and streaming](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/accounting-and-streaming.md).
 - [ADR-002](ADR-002-shared-mechanism-owners.md), [ADR-003](ADR-003-admission-baseline.md).
-- [P1 entry gate and measured reuse review](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/quality/P1-ENTRY-GATE.md).
 - [Serializer 3.3.0 StrictJsonReader](https://github.com/KaririCode-PHP/serializer/blob/0e0b60c4c934fe565af17bbe3b0ccec122b3ac6b/src/Core/StrictJsonReader.php).
 - [MCP ADR-004](https://github.com/KaririCode-PHP/mcp/blob/34290d9101a16ad9e61cd44c7bcb24662feb2185/docs/adr/ADR-004-closed-tool-schemas.md).

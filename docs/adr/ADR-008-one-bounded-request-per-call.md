@@ -28,8 +28,8 @@ under the newer name, it wrote 201 and said nothing (tried on 2026-12-29).
    answer. The schema goes out with its fields and their types, in the order in which the application wrote them. The
    length of a text and the range of a number stay here: servers know different parts of JSON Schema, a strict one
    refuses the whole request for a part that it does not know, and the answer is checked here in any case.
-4. **An answer is used when it is whole.** Its body has at most 2 MiB, which is checked before it is decoded. It is
-   strict JSON with one answer in it, and it says how that answer ended. Everything else has a name:
+4. **An answer is used when it is whole.** Its body has at most 2 MiB and at most 10,000 lists, objects and
+   members, and both are checked before it is decoded. It is strict JSON with one answer in it, and it says how that answer ended. Everything else has a name:
 
    | What comes back | What the application gets |
    |---|---|

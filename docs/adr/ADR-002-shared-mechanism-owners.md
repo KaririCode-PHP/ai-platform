@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-22
-- Amendment: 2026-12-25 (K1, maintainer accepted)
+- Amended: 2026-12-25, for `ai-knowledge`, and accepted by the maintainer
 
 ## Context
 
@@ -31,28 +31,26 @@ does not carry a copy.
 
 | Mechanism | Owner | Needed by |
 | --- | --- | --- |
-| A JSON reader that refuses duplicate keys, and RFC 8785 canonicalization | `kariricode/serializer` | The first slices of `mcp`, `ai-platform`, `ai-agent` and `ai-knowledge` (M1, P1, A1, K1) |
-| The `Authorizer` port | `kariricode/contract`, as a proposal | M1 and A1, which use an adapter in `Integration/` until Contract accepts it |
-| A stream opened by a POST | `kariricode/service-client`, in a minor release | The provider adapters of `ai-platform` (P4) |
+| A JSON reader that refuses duplicate keys, and RFC 8785 canonicalization | `kariricode/serializer` | The first versions of `mcp`, `ai-platform`, `ai-agent` and `ai-knowledge` |
+| The `Authorizer` port | `kariricode/contract`, as a proposal | `mcp` and `ai-agent`, which use an adapter in `Integration/` until Contract accepts it |
+| A stream opened by a POST | `kariricode/service-client`, in a minor release | A later version of `ai-platform` that streams |
 
-The K1 amendment records the decision already accepted in [AI Knowledge
-ADR-002][knowledge-lineage]. Its lineage digest follows RFC 8785 using the
+The amendment records what `ai-knowledge` has decided in its
+[ADR-002][knowledge-lineage]. Its lineage digest follows RFC 8785 using the
 original validated values. Validate exact numeric values before canonicalizing;
 reject values that the selected canonicalizer cannot faithfully represent. The
-digest does not replace source, invocation or authorization checks. Storage
-domain ranges and dependency admission remain K1 entry obligations.
+digest does not replace source, invocation or authorization checks. The
+ranges of stored values and the choice of its dependencies stay with `ai-knowledge`.
 
 This record sets the direction. It does not authorize a change in those
 repositories: each one takes its own pull request, decision record and gates.
-The transport also waits for the Service Client compatibility spike that the
-[portfolio](../architecture/PORTFOLIO.md) requires.
 
 ## Consequences
 
-- M1, P1, A1 and K1 cannot be delivered before a release of `kariricode/serializer`
+- None of the four libraries can be released before a release of `kariricode/serializer`
   has the strict reader and the canonicalization. That work comes first.
 - `mcp`, `ai-platform`, `ai-agent` and `ai-knowledge` require a compatible
-  admitted release of `kariricode/serializer`, which requires `ext-dom`, `ext-libxml` and
+  release of `kariricode/serializer`, which requires `ext-dom`, `ext-libxml` and
   `ext-mbstring`.
 - The proposal to Contract has to settle `AuthorizationContext`,
   `AuthorizationResult` and `ResourceIdentifier` too, so it is more than moving

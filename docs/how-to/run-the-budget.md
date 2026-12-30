@@ -150,15 +150,18 @@ $authority = new DatabaseChargeAuthority($db, source: 'billing', publicKey: sodi
 
 // The billing process, for the calls older than ten minutes that nobody has settled. One that has its receipt already
 // gives Replay.
-foreach ($store->unresolved('acme', new DateTimeImmutable('2026-12-29 10:10 UTC'), limit: 100) as $reservation) {
-    // Here it looks for the record of this call. The record "2026-12-0042" says 1,200 micro-units.
-    $charge = BudgetEntry::commit($reservation, 1_200);
-    $receipt = ChargeReceipt::forEntry($charge, reference: '2026-12-0042');
-    $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'billing'), $secretKey);
+$before = new DateTimeImmutable('2026-12-29 10:10 UTC');
+for ($seen = 0; [] !== $open = $store->unresolved('acme', $before, limit: 100, skip: $seen); $seen += count($open)) {
+    foreach ($open as $reservation) {
+        // Here it looks for the record of this call. The record "2026-12-0042" says 1,200 micro-units.
+        $charge = BudgetEntry::commit($reservation, 1_200);
+        $receipt = ChargeReceipt::forEntry($charge, reference: '2026-12-0042');
+        $signature = sodium_crypto_sign_detached(ChargeReceiptJson::write($receipt, 'billing'), $secretKey);
 
-    $kept = $authority->record('acme', $receipt, $signature);
-    if ($kept !== BudgetDecision::Apply && $kept !== BudgetDecision::Replay) {
-        throw new RuntimeException('A person has to look at ' . $reservation->key->id . ': ' . $kept->name);
+        $kept = $authority->record('acme', $receipt, $signature);
+        if ($kept !== BudgetDecision::Apply && $kept !== BudgetDecision::Replay) {
+            throw new RuntimeException('A person has to look at ' . $reservation->key->id . ': ' . $kept->name);
+        }
     }
 }
 ```

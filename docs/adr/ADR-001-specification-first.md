@@ -14,9 +14,9 @@ storage choices, making drift and circular coupling likely.
 Keep four repositories with distinct ownership. Consolidate the supplied
 v0.1.0–v0.3.0 requirements and schemas, with explicit tests and pending runtime
 oracles. Existing KaririCode contracts are the first reuse point. Keep
-engineering evidence distinct from retrieval provenance. Use the current
-Specification 4.9.0 and ARFA 1.3 as admission criteria; do not declare an
-ARFA or ASVS level with only draft artifacts.
+engineering evidence distinct from retrieval provenance. Follow the current
+Specification 4.9.0 and ARFA 1.3, and do not declare an ARFA or ASVS level with
+only drafts.
 
 ## Consequences
 
@@ -39,8 +39,6 @@ requires evidence and its own focused ADR.
 
 ## References
 
-- [Portfolio](../architecture/PORTFOLIO.md),
-  [candidate capability boundaries](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/architecture/CANDIDATE_PORTS.md) and
-  [admission plan](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/quality/ADMISSION.md).
+- [Portfolio](../architecture/PORTFOLIO.md).
 - [KaririCode Specification 4.9.0 and ARFA 1.3](https://github.com/KaririCode-PHP/specification/tree/d65c082fabee0f950452ce92a07cff472a04cc9e).
 - [KaririCode Contract](https://github.com/KaririCode-PHP/contract/tree/4a3263ef4f2353ec5f5e23020032aa49c144fd51).

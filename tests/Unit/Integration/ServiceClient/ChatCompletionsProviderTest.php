@@ -39,6 +39,7 @@ use KaririCode\ServiceClient\ValueObject\ServiceResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class ChatCompletionsProviderTest extends TestCase
@@ -146,6 +147,41 @@ final class ChatCompletionsProviderTest extends TestCase
         $this->expectException(UnusableCompletionException::class);
         $this->expectExceptionMessage('[AIP_5715] The response of the provider is too long, and it was not decoded.');
         self::provider(self::client(new ScriptedTransport(new ServiceResponse(200, $body))))->complete(self::question());
+    }
+
+    /** Once they are read, many small lists need a hundred times as much memory as their text. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[TestWith(['[]', 5_000])]
+    #[TestWith(['{}', 5_000])]
+    #[TestWith(['1', 9_994])]
+    #[TestWith(['"x"', 9_994])]
+    public function aBodyWithTooManyPartsIsNotDecoded(string $part, int $times): void
+    {
+        $body = self::withMore($part, $times);
+
+        $this->expectException(UnusableCompletionException::class);
+        $this->expectExceptionMessage('[AIP_5715] The response of the provider is too long, and it was not decoded.');
+        self::provider(self::client(new ScriptedTransport(new ServiceResponse(200, $body))))->complete(self::question());
+    }
+
+    #[Test]
+    public function aBodyWithTenThousandPartsIsRead(): void
+    {
+        $body = self::withMore('1', 9_993);
+
+        self::assertSame('{}', self::provider(self::client(new ScriptedTransport(new ServiceResponse(200, $body))))->complete(self::question())->body);
+    }
+
+    /** The answer of the model is a text inside of the response, and the policy limits it. */
+    #[Test]
+    public function bracketsInTheAnswerAreNoPartsOfTheResponse(): void
+    {
+        $signs = str_repeat('[{,', 5_000);
+        $answer = "{$signs}\"{$signs}\\{$signs}";
+        $body = str_replace(['{"model"', '"{}"'], ['{"id":"","note":"\\\\","model"', json_encode($answer, JSON_THROW_ON_ERROR)], self::ANSWER);
+
+        self::assertSame($answer, self::provider(self::client(new ScriptedTransport(new ServiceResponse(200, $body))))->complete(self::question())->body);
     }
 
     #[Test]
@@ -318,6 +354,12 @@ final class ChatCompletionsProviderTest extends TestCase
         self::provider(self::client($transport), timeoutSeconds: 3_600.0)->complete(self::question());
 
         self::assertCount(1, $transport->requests);
+    }
+
+    /** The answer has six parts of its own, and the list around the others is two more. */
+    private static function withMore(string $part, int $times): string
+    {
+        return substr(self::ANSWER, 0, -1) . ',"more":[' . implode(',', array_fill(0, $times, $part)) . ']}';
     }
 
     private static function answered(): ServiceResponse

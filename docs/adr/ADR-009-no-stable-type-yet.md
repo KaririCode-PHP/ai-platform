@@ -53,6 +53,6 @@ change of what a version promises is a change of that test too.
 
 ## References
 
-- KaririCode Specification 4.11.0, section 32.3.
+- KaririCode Specification 4.12.0, section 32.3.
 - [ADR-006](ADR-006-governed-inference-execution.md): why an answer is withheld.
 - [ADR-007](ADR-007-scope-of-the-first-release.md): what 0.1.0 holds.

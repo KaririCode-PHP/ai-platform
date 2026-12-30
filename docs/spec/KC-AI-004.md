@@ -17,9 +17,6 @@ Arbitrary command; malicious project; oversized output. Treat model output and r
 ## Acceptance
 Protocol fixtures; command injection negative tests; timeout tests. Each requirement MUST have a traceable test or explicit independent review record.
 
-## Admission
-Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify current DevKit gates without weakening them. Test PHP 8.4 and 8.5. Record commit SHA, tool versions, test results, limitations and artifact digests. No release on missing mandatory evidence.
-
 ## Verification protocol
 
 | Requirement | Test ID | Acceptance oracle |
@@ -29,4 +26,4 @@ Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify 
 | KC-AI-004-R03 | KC-AI-004-T03 | Deadline and byte limit terminate child and mark truncated |
 | KC-AI-004-R04 | KC-AI-004-T04 | Cancellation yields explicit terminal status or unsupported capability |
 
-All tests MUST run against a pinned candidate revision. Missing evidence is NOT_RUN and blocks admission. Test fixtures MUST be synthetic and contain no production secrets.
+Test fixtures MUST be synthetic and contain no production secrets.

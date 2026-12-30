@@ -118,10 +118,12 @@ several steps with approvals, take [`kariricode/ai-agent`](https://github.com/Ka
 
 ```bash
 composer config repositories.kariricode-ai-platform vcs https://github.com/KaririCode-PHP/ai-platform
-composer require kariricode/ai-platform
-composer require kariricode/service-client   # to reach a model
-composer require kariricode/database         # to limit the cost
+composer require -W kariricode/ai-platform kariricode/service-client kariricode/database
 ```
+
+`kariricode/service-client` reaches a model and `kariricode/database` limits the cost: leave out what you do not use.
+Both need `kariricode/contract` 2.x. With `-W` Composer may put it in the place of 3.0, when your project has that
+already.
 
 The first line is needed for as long as the package is not listed on Packagist. The tables of the budget are two SQL
 files in [`resources/database/`](resources/database).
@@ -270,9 +272,11 @@ The library does not:
 - The schema knows objects, texts and integers. There is no list, no decimal number, no boolean and no enumeration; a
   semantic rule narrows a text down.
 - An answer that passes all four gates can still be wrong. The gates check its form and your rule, not the truth.
-- `ResponsePolicy` sees an answer when it is already in memory. `ChatCompletionsProvider` stops at 2 MiB of body before
-  that, and `kariricode/service-client` stops at 256 KiB of headers. In a provider of your own,
-  limiting the download is your work.
+- `ResponsePolicy` sees an answer when it is already in memory. `ChatCompletionsProvider` stops before that, at 2 MiB of
+  body or at 10,000 lists, objects and members in it, and `kariricode/service-client` stops at 256 KiB of headers. In a
+  provider of your own, limiting the download is your work.
+- Reading an answer can take 110 times its bytes in memory: about 110 MB at the highest `maxBytes`, which is 1 MiB, and
+  half a megabyte at 4,096.
 - The timeout of `ChatCompletionsProvider` limits each wait for data, not the whole call
   ([ADR-008](docs/adr/ADR-008-one-bounded-request-per-call.md)).
 - `ChatCompletionsProvider` sends no name of the reservation and does not pass on the id of a response. To match a bill
@@ -338,7 +342,7 @@ could not be made or a step could not be done, and its family says who can chang
 | `AIP_5707` | `CorruptRecordException` | Runtime | A row of the budget that cannot be right. A person has to look at it |
 | `AIP_5708` | `OpenTransactionException` | Configuration | The connection of the budget is inside a transaction of your application, or its autocommit is off |
 | `AIP_5709` | `InvalidChargeAuthorityException` | Configuration | An authority that could never confirm a receipt |
-| `AIP_5710` | `InvalidLimitException` | Configuration | A list of open calls was asked for with a limit out of its range |
+| `AIP_5710` | `InvalidLimitException` | Configuration | A list of open calls was asked for with a limit out of its range, or with a number to skip below zero |
 | `AIP_5711` | `ProviderUnavailableException` | Runtime | The provider cannot answer now, and later it may |
 | `AIP_5712` | `ProviderRefusedException` | Configuration | The provider refused the key, the address, the model or the request |
 | `AIP_5713` | `ProviderTimeoutException` | DeadlineExceeded | No answer came in time. The model may have worked |

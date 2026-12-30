@@ -23,6 +23,12 @@ final readonly class ChatCompletionsResponse
     /** The format needs about five levels, and a server may add something of its own. */
     private const int DEPTH = 64;
 
+    /**
+     * The most lists, objects and members of a response. The format needs fewer than a hundred. PHP takes up to 220 bytes
+     * for each of them, so without this limit a body of 2 MiB can need more memory than a process has.
+     */
+    private const int MAX_PARTS = 10_000;
+
     private function __construct() {}
 
     /** @throws UnusableCompletionException when the body is not one whole answer in this format */
@@ -57,11 +63,41 @@ final readonly class ChatCompletionsResponse
 
     private static function decoded(#[\SensitiveParameter] string $json): JsonObject
     {
+        if (self::hasTooManyParts($json)) {
+            throw UnusableCompletionException::bodyTooLong();
+        }
+
         try {
             return self::object(StrictJsonReader::read(json: $json, depth: self::DEPTH));
         } catch (MalformedPayloadException) {
             throw UnusableCompletionException::notTheFormat();
         }
+    }
+
+    /** Each part begins with a bracket or comes after a comma. The answer of the model is a text, so what is in it does not count. */
+    private static function hasTooManyParts(#[\SensitiveParameter] string $json): bool
+    {
+        $parts = 0;
+        $position = 0;
+        while ($position < \strlen($json) && $parts <= self::MAX_PARTS) {
+            $length = strcspn($json, '"', $position);
+            foreach (['[', '{', ','] as $sign) {
+                $parts += substr_count(haystack: $json, needle: $sign, offset: $position, length: $length);
+            }
+            $position = self::endOfText($json, $position + $length + 1);
+        }
+
+        return $parts > self::MAX_PARTS;
+    }
+
+    /** The position after the quotation mark that ends a text. A backslash takes the character after it along. */
+    private static function endOfText(#[\SensitiveParameter] string $json, int $position): int
+    {
+        while ('\\' === ($json[$position += strcspn($json, '"\\', $position)] ?? '')) {
+            $position += 2;
+        }
+
+        return $position + 1;
     }
 
     private static function onlyChoice(#[\SensitiveParameter] mixed $choices): JsonObject

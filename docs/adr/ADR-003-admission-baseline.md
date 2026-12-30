@@ -1,4 +1,4 @@
-# ADR-003: Set one admission baseline for the four AI packages
+# ADR-003: Set one baseline for the four AI packages
 
 - Status: Accepted
 - Date: 2026-12-22
@@ -23,8 +23,8 @@ Specification 4.9.0 already fixes part of the answer:
 1. **Levels.** Each package aims at ARFA 1.3 level 1 and ASVS 5.0 level 2, and at
    level 3 for tenant isolation, as §22 says. It declares a level in
    `extra.kariricode` of its `composer.json` only after the maintainer approves
-   the evidence for that level. Neither the first runtime pull request nor the
-   end of a slice is evidence.
+   the evidence for that level. The first runtime pull request
+   is no evidence.
 2. **Error codes.** Each package claims one block in the registry of
    `kariricode/exception`:
 
@@ -66,8 +66,7 @@ Specification 4.9.0 already fixes part of the answer:
   need a worker runtime declares 3.
 - **Declare the levels in the first runtime pull request.** This record said so
   at first. Rejected: the declaration would come before any test of the
-  requirements that it stands for. Criterion C9 of slice M1 of `mcp` sets the
-  order.
+  requirements that it stands for.
 - **ASVS level 1.** Rejected: these packages decide access across tenants, and
   the cross-tenant requirement, V8.4.1, is level 2.
 - **ASVS level 3 for every requirement.** Rejected for now: 92 more
@@ -82,7 +81,6 @@ Specification 4.9.0 already fixes part of the answer:
 
 - [Conformance blueprint](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/how-to/conformance-blueprint.md), decisions D-06,
   D-07, D-10 and D-11.
-- [Admission plan](https://github.com/KaririCode-PHP/ai-platform/blob/a228d911f50c4d32d601aa338b13582185539b58/docs/quality/ADMISSION.md).
 - KaririCode Specification 4.9.0:
   [§4](https://github.com/KaririCode-PHP/specification/blob/d65c082fabee0f950452ce92a07cff472a04cc9e/spec/01-Foundations.md),
   [§17.2](https://github.com/KaririCode-PHP/specification/blob/d65c082fabee0f950452ce92a07cff472a04cc9e/spec/03-Code-Standardization.md),

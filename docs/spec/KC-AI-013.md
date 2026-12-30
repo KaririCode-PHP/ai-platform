@@ -17,9 +17,6 @@ Version drift; broken links; misleading examples. Treat model output and retriev
 ## Acceptance
 Build and link checks; clean-room copy-paste execution. Each requirement MUST have a traceable test or explicit independent review record.
 
-## Admission
-Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify current DevKit gates without weakening them. Test PHP 8.4 and 8.5. Record commit SHA, tool versions, test results, limitations and artifact digests. No release on missing mandatory evidence.
-
 ## Verification protocol
 
 | Requirement | Test ID | Acceptance oracle |
@@ -29,4 +26,4 @@ Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify 
 | KC-AI-013-R03 | KC-AI-013-T03 | Missing prerequisite reported before execution |
 | KC-AI-013-R04 | KC-AI-013-T04 | Every documented command resolves in installed CLI |
 
-All tests MUST run against a pinned candidate revision. Missing evidence is NOT_RUN and blocks admission. Test fixtures MUST be synthetic and contain no production secrets.
+Test fixtures MUST be synthetic and contain no production secrets.
