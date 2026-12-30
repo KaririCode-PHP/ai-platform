@@ -67,3 +67,11 @@ published Serializer still restricts Exception to 2.x; its independent
 compatibility candidate is [Serializer PR 25](https://github.com/KaririCode-PHP/serializer/pull/25).
 No runtime source, benchmark, baseline or gate was weakened. Fresh CI,
 full mutation and admission are still required.
+
+The AI-002 stack (PR #13, based on `ee939fc`) independently passed the
+same dependency migration: 1,690 tests / 8,618 assertions, PHPStan and
+Psalm, style, 163 methods within complexity budgets, 44 files with zero
+performance-audit findings, documentation and secret scan. Its formal
+lanes measured 11,565,083 and 8,820,288 instructions (−11.01% and −19.10%).
+The merge preserves the original AI-002 runtime and test source, and
+retains both parent histories. Exact merged-candidate CI remains required.

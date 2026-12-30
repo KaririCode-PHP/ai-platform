@@ -8,11 +8,17 @@ use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\BudgetState;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Exception\BudgetStorageException;
 
 /** Reject missing, coerced or out-of-range database fields. @internal */
 final class StoredBudget
 {
+    public static function state(mixed $value): BudgetState
+    {
+        return BudgetState::tryFrom(self::text($value)) ?? throw BudgetStorageException::unconfirmed();
+    }
+
     public static function amount(mixed $value): int
     {
         if (!\is_int($value) || $value < 0) {
@@ -45,7 +51,7 @@ final class StoredBudget
     public static function entry(array $row): BudgetEntry
     {
         $reservation = self::reservation($row);
-        $state = BudgetState::tryFrom(self::text($row['state'] ?? null)) ?? throw BudgetStorageException::unconfirmed();
+        $state = self::state($row['state'] ?? null);
         if (!\array_key_exists('actual_micros', $row) || (BudgetState::Committed !== $state && null !== $row['actual_micros'])) {
             throw BudgetStorageException::unconfirmed();
         }
@@ -63,8 +69,11 @@ final class StoredBudget
     {
         return Reservation::create(
             scope: self::scope($row),
-            id: self::text($row['reservation_id'] ?? null),
-            invocation: self::text($row['invocation_id'] ?? null),
+            key: new ReservationKey(
+                id: self::text($row['reservation_id'] ?? null),
+                invocation: self::text($row['invocation_id'] ?? null),
+                attempt: self::text($row['attempt_id'] ?? null),
+            ),
             ceiling: self::amount($row['ceiling_micros'] ?? null),
         ) ?? throw BudgetStorageException::unconfirmed();
     }

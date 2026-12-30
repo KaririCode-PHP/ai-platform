@@ -6,6 +6,7 @@ use KaririCode\AI\Platform\Budget\BudgetDecision;
 use KaririCode\AI\Platform\Budget\BudgetEntry;
 use KaririCode\AI\Platform\Budget\BudgetScope;
 use KaririCode\AI\Platform\Budget\Reservation;
+use KaririCode\AI\Platform\Budget\ReservationKey;
 use KaririCode\AI\Platform\Integration\ChatCompletions\TextStream;
 use KaririCode\AI\Platform\Integration\AnthropicMessages\TextStream as AnthropicTextStream;
 use KaririCode\AI\Platform\Exception\InvalidProviderResponseException;
@@ -90,7 +91,7 @@ $db->executeStatement(file_get_contents(dirname(__DIR__, 2) . '/resources/databa
 $db->executeStatement("INSERT INTO kc_ai_budget (tenant_id, currency, price_revision, limit_micros) VALUES ('a', 'USD', 'one', 100)");
 $store = new DatabaseBudgetStore($db);
 $scope = new BudgetScope(tenant: 'a', currency: 'USD', priceRevision: 'one');
-$reservation = Reservation::create(scope: $scope, id: 'r', invocation: 'call', ceiling: 60);
+$reservation = Reservation::create(scope: $scope, key: new ReservationKey(id: 'r', invocation: 'call', attempt: 'attempt-1'), ceiling: 60);
 checkProbe(null !== $reservation && BudgetDecision::Apply === $store->apply('a', BudgetEntry::reserve($reservation)));
 
 $budget = new StreamBudget(maxBytes: $provider ? 4096 : 256, maxEvents: $provider ? 16 : 4, deadlineNanoseconds: hrtime(true) + 3_000_000_000);

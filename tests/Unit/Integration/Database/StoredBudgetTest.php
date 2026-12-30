@@ -33,6 +33,8 @@ final class StoredBudgetTest extends TestCase
         yield 'non-string tenant' => [['tenant_id' => 42]];
         yield 'invalid UTF-8 tenant' => [['tenant_id' => "\xFF"]];
         yield 'empty reservation' => [['reservation_id' => '']];
+        yield 'empty attempt' => [['attempt_id' => '']];
+        yield 'missing attempt' => [[], 'attempt_id'];
         yield 'invalid price revision' => [['price_revision' => "v\0one"]];
         yield 'unknown state' => [['state' => 'invented']];
         yield 'missing state' => [[], 'state'];
@@ -64,6 +66,7 @@ final class StoredBudgetTest extends TestCase
             'tenant_id' => 'a',
             'reservation_id' => 'r',
             'invocation_id' => 'i',
+            'attempt_id' => 'attempt-1',
             'currency' => 'USD',
             'price_revision' => 'one',
             'ceiling_micros' => 60,
