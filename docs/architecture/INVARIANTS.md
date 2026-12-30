@@ -1,6 +1,7 @@
 # Cross-component invariants
 
-Draft v0.3.0. All normative implementation checks remain NOT_RUN.
+These rules hold in all four KaririCode AI libraries. Each library tests the rules that its own code can break; this
+page is not evidence for any of them.
 
 1. **Authority is external to a probabilistic model.** A proposal, an authorized
    decision, execution and independently verified evidence are distinct. The

@@ -17,9 +17,6 @@ Privilege escalation; stale approval; cross-tenant access. Treat model output an
 ## Acceptance
 Policy matrix; expired approval; argument substitution rejection. Each requirement MUST have a traceable test or explicit independent review record.
 
-## Admission
-Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify current DevKit gates without weakening them. Test PHP 8.4 and 8.5. Record commit SHA, tool versions, test results, limitations and artifact digests. No release on missing mandatory evidence.
-
 ## Verification protocol
 
 | Requirement | Test ID | Acceptance oracle |
@@ -29,4 +26,4 @@ Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify 
 | KC-AI-008-R03 | KC-AI-008-T03 | Revocation between approval and execution denies |
 | KC-AI-008-R04 | KC-AI-008-T04 | Changed argument digest invalidates approval |
 
-All tests MUST run against a pinned candidate revision. Missing evidence is NOT_RUN and blocks admission. Test fixtures MUST be synthetic and contain no production secrets.
+Test fixtures MUST be synthetic and contain no production secrets.

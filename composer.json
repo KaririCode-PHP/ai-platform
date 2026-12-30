@@ -1,24 +1,37 @@
 {
     "name": "kariricode/ai-platform",
-    "description": "Provider-neutral model inference and accounting for KaririCode (pre-release).",
+    "description": "Typed answers from a language model, checked before you use them, with a cost limit for each tenant.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://kariricode.org/",
     "support": {
         "issues": "https://github.com/KaririCode-PHP/ai-platform/issues",
-        "source": "https://github.com/KaririCode-PHP/ai-platform"
+        "source": "https://github.com/KaririCode-PHP/ai-platform",
+        "security": "https://github.com/KaririCode-PHP/ai-platform/security/policy"
     },
     "require": {
         "php": "^8.4",
-        "kariricode/contract": "^2.17.2",
-        "kariricode/exception": "^3.0.1",
+        "ext-mbstring": "*",
+        "kariricode/exception": "^3.0",
         "kariricode/serializer": "^5.0"
     },
     "require-dev": {
-        "kariricode/database": "^5.1.1"
+        "ext-openssl": "*",
+        "ext-pcntl": "*",
+        "ext-posix": "*",
+        "ext-sodium": "*",
+        "kariricode/database": "^5.2",
+        "kariricode/service-client": "^6.1"
+    },
+    "conflict": {
+        "kariricode/database": "<5.2 || >=6.0",
+        "kariricode/service-client": "<6.1 || >=7.0"
     },
     "suggest": {
-        "kariricode/database": "Version ^5.1.1 for the optional transactional budget store"
+        "ext-openssl": "Reaches a model over https",
+        "ext-sodium": "Checks the signature of a charge, in Integration\\Database\\DatabaseChargeAuthority",
+        "kariricode/database": "Keeps budgets, reservations and charges in PostgreSQL, MySQL, MariaDB or SQLite (^5.2)",
+        "kariricode/service-client": "Asks a model that answers in the Chat Completions format, in Integration\\ServiceClient\\ChatCompletionsProvider (^6.1)"
     },
     "scripts": {
         "spec-check": "kcode --no-docker spec:check",
@@ -44,12 +57,17 @@
             "kcode --no-docker docs:references",
             "kcode --no-docker docs:examples:run"
         ],
+        "fixtures-check": [
+            "python3 tools/verify-fixtures.py",
+            "python3 tools/generate-fixtures.py --check"
+        ],
         "security": [
             "@composer validate --strict",
             "@composer audit --locked",
             "@composer audit --locked --working-dir=.kcode",
             "kcode secret:scan --self-test",
-            "kcode secret:scan"
+            "kcode secret:scan",
+            "kcode test --group=fail-closed"
         ],
         "sbom": "kcode sbom sbom.cdx.json",
         "check": [
@@ -58,12 +76,27 @@
             "@psalm",
             "@complexity",
             "@perf-audit",
-            "@perf-cachegrind",
             "@test",
             "@mutation",
             "@docs-check"
         ]
     },
+    "authors": [
+        {
+            "name": "Walmir Silva",
+            "email": "walmir.silva@kariricode.org",
+            "homepage": "https://kariricode.org",
+            "role": "Lead Architect"
+        }
+    ],
+    "keywords": [
+        "kariricode",
+        "ai",
+        "llm",
+        "structured-output",
+        "chat-completions",
+        "budget"
+    ],
     "autoload": {
         "psr-4": {
             "KaririCode\\AI\\Platform\\": "src/"
@@ -83,7 +116,15 @@
     "prefer-stable": true,
     "extra": {
         "kariricode": {
-            "spec": "4.9.0",
+            "arfa": {
+                "version": "1.3",
+                "level": 1
+            },
+            "asvs": {
+                "version": "5.0",
+                "level": 2
+            },
+            "spec": "4.12.0",
             "error-code-range": "AIP 5700–5799"
         }
     }

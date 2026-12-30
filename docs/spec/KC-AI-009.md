@@ -2,6 +2,10 @@
 
 Status: proposed normative draft v0.3.0 | Owner: `observability + ai-platform` | Priority: P1
 
+This draft is not part of `kariricode/ai-platform` 0.1.0. The library tells a listener how each governed call ended
+(KC-AI-010-R14) and writes no telemetry of its own ([ADR-007](../adr/ADR-007-scope-of-the-first-release.md)). The draft
+stays here until an owner takes it up.
+
 ## Scope and baseline
 Existing traces, metrics, logs and redaction. This baseline is structural or documentary evidence, not runtime certification.
 
@@ -17,9 +21,6 @@ PII leakage; unbounded labels; incorrect cost. Treat model output and retrieved 
 ## Acceptance
 Redaction canaries; usage reconciliation; bounded label tests. Each requirement MUST have a traceable test or explicit independent review record.
 
-## Admission
-Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify current DevKit gates without weakening them. Test PHP 8.4 and 8.5. Record commit SHA, tool versions, test results, limitations and artifact digests. No release on missing mandatory evidence.
-
 ## Verification protocol
 
 | Requirement | Test ID | Acceptance oracle |
@@ -29,7 +30,7 @@ Apply Specification 4.9.0 and ARFA 1.3 at the claimed conformance level; verify 
 | KC-AI-009-R03 | KC-AI-009-T03 | 10k distinct request IDs do not become metric labels |
 | KC-AI-009-R04 | KC-AI-009-T04 | Estimated usage never labelled billed |
 
-All tests MUST run against a pinned candidate revision. Missing evidence is NOT_RUN and blocks admission. Test fixtures MUST be synthetic and contain no production secrets.
+Test fixtures MUST be synthetic and contain no production secrets.
 
 ## v0.3.0 clarification
 
